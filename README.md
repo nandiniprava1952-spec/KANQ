@@ -12,7 +12,7 @@ Installable, offline-capable app for NHM Odisha: Kayakalp assessor exam + NQAS O
 5. Open that link on a phone: Android Chrome → **Install app**; iPhone Safari → **Share → Add to Home Screen**.
 
 ## Updating
-Edit files, commit, then change `VERSION` in `sw.js` (e.g. `kanq-v7`) so phones fetch the new version. While a phone installs or updates, a small spinner badge appears in the header and disappears when finished.
+Edit files, commit, then change `VERSION` in `sw.js` (e.g. `kanq-v8`) so phones fetch the new version. While a phone installs or updates, a small spinner badge appears in the header and disappears when finished.
 
 ## Files
 - `index.html` – shell & styles · `app.js` – logic · `i18n.js` – English/Odia/Hindi text · `data.js` – Kayakalp question sets A–D
@@ -21,3 +21,8 @@ Edit files, commit, then change `VERSION` in `sw.js` (e.g. `kanq-v7`) so phones 
 
 ## Admin page
 Open `<app link>#admin` (or tap the version number on the cover 5 times). Enter the PIN set as `ADMIN_PIN` in `Kayakalp_Results_Code.gs`. Shows totals, facility-wise averages, searchable results and CSV download. After editing the script: Deploy > Manage deployments > Edit > New version.
+
+## Question sets (admin upload)
+Admin page → **Question sets**. Download the current sets as CSV (template), edit in Excel, choose the file, check the preview, **Publish to all phones**. Each set needs exactly 25 MCQ + 5 fill-in-the-blank. Phones fetch the published sets when online and keep them for offline use; if nothing is published the built-in `data.js` sets are used. **Go back to built-in questions** clears the published sets. The sets are also stored in the **Questions** tab of the Google Sheet.
+CSV columns: `Set, Type (MCQ/FIB), Question, Option 1-4, Answer (MCQ: 1-4; FIB: the text), Alt answers (separate with |)`.
+**One-time setup:** paste the updated `Kayakalp_Results_Code.gs` into Apps Script, keep your own `ADMIN_PIN`, then Deploy > Manage deployments > Edit > New version.

@@ -1,0 +1,181 @@
+/**
+ * Kayakalp / KANQ - result collector + admin data feed
+ * Bind this script to a Google Sheet (Extensions > Apps Script), then deploy as a Web app
+ * (Execute as: Me, Who has access: Anyone).
+ *  - doPost : each submitted exam becomes one row in the "Results" tab (duplicates ignored)
+ *  - doGet  : ?action=results&pin=XXXX returns all rows as JSON for the in-app Admin page
+ *  - doGet  : ?action=questions returns the published question sets (public; empty = app uses its built-in sets)
+ *  - doPost : {action:'saveQuestions',pin,sets} / {action:'resetQuestions',pin} - Admin page publishes or clears question sets
+ *             They are stored in the "Questions" tab (one row per question), so you can also review them in the Sheet.
+ */
+const SHEET_NAME = 'Results';
+const ADMIN_PIN  = 'CHANGE-ME';     // <-- set your own PIN (use 6+ characters). Admin page stays locked until changed.
+const HEADERS = ['Received at', 'Name', 'Designation', 'Facility / District', 'Set',
+                 'MCQ (of 25)', 'Fill blanks (of 5)', 'Total', 'Out of',
+                 'Submitted (participant device)', 'Attempt ID'];
+
+function getSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_NAME);
+    sh.appendRow(HEADERS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+  } else if (!sh.getRange(1, 11).getValue()) {          // older sheet without the Attempt ID column
+    sh.getRange(1, 11).setValue(HEADERS[10]).setFontWeight('bold');
+  }
+  return sh;
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);               // many participants may finish at the same moment
+  try {
+    const d = JSON.parse(e.postData.contents);
+    if (d.action === 'saveQuestions')  return saveQuestions_(d);
+    if (d.action === 'resetQuestions') return resetQuestions_(d);
+    const sh = getSheet_();
+    const id = String(d.id || '');
+    const last = sh.getLastRow();
+    if (id && last > 1) {             // same attempt sent twice (offline retry) -> ignore
+      const ids = sh.getRange(2, 11, last - 1, 1).getValues().flat().map(String);
+      if (ids.indexOf(id) !== -1) return ContentService.createTextOutput('ok (duplicate ignored)');
+    }
+    sh.appendRow([new Date(), d.name, d.designation, d.facility, d.set,
+                  d.mcq, d.fib, d.total, d.max, d.submitted, id]);
+    return ContentService.createTextOutput('ok');
+  } catch (err) {
+    return ContentService.createTextOutput('error: ' + err);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.action === 'questions') return getQuestions_();
+  if (p.action !== 'results')
+    return ContentService.createTextOutput('Kayakalp result collector is running.');
+
+  if (ADMIN_PIN === 'CHANGE-ME') return json_({ ok: false, error: 'Admin PIN is not set in the script.' });
+
+  const bad = checkPin_(p.pin);
+  if (bad) return json_({ ok: false, error: bad });
+
+  const sh = getSheet_();
+  const n = sh.getLastRow() - 1;
+  const vals = n > 0 ? sh.getRange(2, 1, n, 10).getValues() : [];
+  const rows = vals.map(v => ({
+    received: v[0] instanceof Date ? v[0].toISOString() : String(v[0]),
+    name: v[1], designation: v[2], facility: v[3], set: v[4],
+    mcq: v[5], fib: v[6], total: v[7], max: v[8], submitted: String(v[9])
+  }));
+  return json_({ ok: true, rows: rows });
+}
+
+/* ---------- PIN check (shared; 5 wrong tries lock for 10 minutes) ---------- */
+function checkPin_(pin) {
+  if (ADMIN_PIN === 'CHANGE-ME') return 'Admin PIN is not set in the script.';
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('pinfails') || 0);
+  if (fails >= 5) return 'Too many wrong PINs. Try again after 10 minutes.';
+  if (String(pin || '') !== String(ADMIN_PIN)) {
+    cache.put('pinfails', String(fails + 1), 600);
+    return 'Wrong PIN.';
+  }
+  cache.remove('pinfails');
+  return '';
+}
+
+/* ---------- question sets (Questions tab) ---------- */
+const Q_SHEET = 'Questions';
+const Q_HEADERS = ['Set', 'Type', 'Question', 'Option 1', 'Option 2', 'Option 3', 'Option 4',
+                   'Answer', 'Alt answers (separate with |)'];
+
+function validateSets_(sets) {
+  if (!sets || typeof sets !== 'object') return 'No question sets received.';
+  const ks = Object.keys(sets);
+  if (!ks.length || ks.length > 12) return 'Use 1 to 12 sets.';
+  for (const k of ks) {
+    const v = sets[k];
+    if (!String(k).trim() || String(k).length > 12) return 'Set names must be 1-12 characters.';
+    if (!v || !Array.isArray(v.mcq) || !Array.isArray(v.fib)) return 'Set ' + k + ' is not valid.';
+    if (v.mcq.length !== 25) return 'Set ' + k + ' needs exactly 25 MCQ (has ' + v.mcq.length + ').';
+    if (v.fib.length !== 5)  return 'Set ' + k + ' needs exactly 5 fill-in-the-blank (has ' + v.fib.length + ').';
+    for (const m of v.mcq)
+      if (!m || !String(m.q || '').trim() || !Array.isArray(m.o) || m.o.length !== 4 ||
+          m.o.some(x => !String(x).trim()) || !(m.a >= 0 && m.a <= 3 && m.a % 1 === 0))
+        return 'Set ' + k + ' has an incomplete MCQ.';
+    for (const f of v.fib)
+      if (!f || !String(f.q || '').trim() || !String(f.a == null ? '' : f.a).trim())
+        return 'Set ' + k + ' has an incomplete fill-in-the-blank.';
+  }
+  return '';
+}
+
+function readQuestions_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(Q_SHEET);
+  if (!sh || sh.getLastRow() < 2) return null;
+  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues();
+  const sets = {};
+  vals.forEach(r => {
+    const k = String(r[0]).trim(), type = String(r[1]).trim().toUpperCase(), q = String(r[2]).trim();
+    if (!k || !q) return;
+    const s = sets[k] = sets[k] || { mcq: [], fib: [] };
+    if (type === 'MCQ') s.mcq.push({ q: q, o: [r[3], r[4], r[5], r[6]].map(x => String(x).trim()), a: Number(r[7]) - 1 });
+    else if (type === 'FIB') s.fib.push({ q: q, a: String(r[7]).trim(),
+      alt: String(r[8] || '').split('|').map(x => x.trim()).filter(Boolean) });
+  });
+  return validateSets_(sets) ? null : sets;       // a damaged sheet is ignored -> app keeps its built-in sets
+}
+
+function getQuestions_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('qbank');
+  if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+  const out = JSON.stringify({ ok: true,
+    version: PropertiesService.getScriptProperties().getProperty('qver') || '0',
+    sets: readQuestions_() });
+  if (out.length < 95000) cache.put('qbank', out, 21600);
+  return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
+}
+
+function saveQuestions_(d) {
+  const bad = checkPin_(d.pin);
+  if (bad) return json_({ ok: false, error: bad });
+  const err = validateSets_(d.sets);
+  if (err) return json_({ ok: false, error: err });
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(Q_SHEET) || ss.insertSheet(Q_SHEET);
+  const rows = [];
+  Object.keys(d.sets).forEach(k => {
+    d.sets[k].mcq.forEach(m => rows.push([k, 'MCQ', m.q, m.o[0], m.o[1], m.o[2], m.o[3], String(m.a + 1), '']));
+    d.sets[k].fib.forEach(f => rows.push([k, 'FIB', f.q, '', '', '', '', String(f.a),
+      (f.alt || []).join(' | ')]));
+  });
+  sh.clear();
+  sh.getRange(1, 1, 1, Q_HEADERS.length).setValues([Q_HEADERS]).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  const body = sh.getRange(2, 1, rows.length, Q_HEADERS.length);
+  body.setNumberFormat('@');                      // keep answers like "8" as text
+  body.setValues(rows);
+  const ver = String(Date.now());
+  PropertiesService.getScriptProperties().setProperty('qver', ver);
+  CacheService.getScriptCache().remove('qbank');
+  return json_({ ok: true, version: ver });
+}
+
+function resetQuestions_(d) {
+  const bad = checkPin_(d.pin);
+  if (bad) return json_({ ok: false, error: bad });
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(Q_SHEET);
+  if (sh) sh.clear();
+  PropertiesService.getScriptProperties().setProperty('qver', String(Date.now()));
+  CacheService.getScriptCache().remove('qbank');
+  return json_({ ok: true, version: '0' });
+}
