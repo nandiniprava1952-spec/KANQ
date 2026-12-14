@@ -262,16 +262,21 @@ function result(){
 }
 
 /* ---------- admin: PIN, results table, facility averages, CSV (open with #admin, or tap the version on the cover 5 times) ---------- */
+const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYEOFF='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
 const AP='kq_admin_pin';let AD=[];
 const num=x=>Number(x)||0,pct=r=>num(r.total)/(num(r.max)||30)*100,f1=x=>(Math.round(x*10)/10).toFixed(1);
 const fdate=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})};
 function adminLock(msg){
   cur=admin;view();app.style.maxWidth='980px';
   app.innerHTML=`<h1>Admin</h1><p class="sub">Enter the admin PIN to view results.</p>
-  <div class="card"><label for="ap">PIN</label><input id="ap" type="password" autocomplete="off">
+  <div class="card"><label for="ap">PIN</label><div class="pinrow"><input id="ap" type="password" autocomplete="off" autocapitalize="off"><button type="button" class="ibtn" id="apv" aria-pressed="false" aria-label="Show PIN" title="Show PIN">${EYE}</button></div>
   <p class="err" id="ae">${esc(msg||'')}</p><button class="btn" id="ago">View results</button></div>
   <button class="btn ghost" id="ahm">${t('toHome')}</button>`;
   const go=()=>{const v=$('ap').value.trim();if(!v){$('ae').textContent='Enter the PIN.';return}adminLoad(v)};
+  $('apv').onclick=()=>{const i=$('ap'),show=i.type==='password';i.type=show?'text':'password';
+    $('apv').innerHTML=show?EYEOFF:EYE;$('apv').setAttribute('aria-pressed',show);
+    const l=show?'Hide PIN':'Show PIN';$('apv').setAttribute('aria-label',l);$('apv').title=l;i.focus()};
   $('ago').onclick=go;$('ap').onkeydown=e=>{if(e.key==='Enter')go()};$('ahm').onclick=leaveAdmin;
 }
 function leaveAdmin(){try{sessionStorage.removeItem(AP)}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()}
