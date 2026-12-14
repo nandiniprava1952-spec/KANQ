@@ -59,13 +59,36 @@ function paintSync(){
 }
 
 /* ---------- PWA install + service worker ---------- */
+/* Header badge: appears while the app is installing / updating, then shows "Done" briefly and disappears. */
+let bt,bMode=null;
+function badge(mode,done){
+  const el=$('busy');if(!el)return;clearTimeout(bt);
+  if(!mode){el.classList.remove('show','done');bMode=null;return}
+  bMode=mode;el.classList.add('show');el.classList.toggle('done',!!done);
+  el.querySelector('em').textContent=t(done?'bDone':mode==='upd'?'bUpd':'bInst');
+  if(done)bt=setTimeout(()=>badge(null),2200);
+  else bt=setTimeout(()=>badge(null),60000);          // safety: never get stuck on screen
+}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;const b=$('inst');if(b)b.hidden=false});
-addEventListener('appinstalled',()=>{deferred=null;const b=$('inst');if(b)b.hidden=true;toast(t('inst'))});
+addEventListener('appinstalled',()=>{deferred=null;const b=$('inst');if(b)b.hidden=true;badge('inst',true);toast(t('inst'))});
 const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+function trackWorker(w,isUpdate){
+  if(!w)return;const mode=isUpdate?'upd':'inst';
+  if(w.state==='activated'||w.state==='redundant')return;
+  badge(mode);
+  w.addEventListener('statechange',()=>{
+    if(w.state==='installed'&&isUpdate)toast(t('upd'));
+    if(w.state==='activated')badge(mode,true);                 // finished: show Done, then hide
+    if(w.state==='redundant')badge(null);                      // failed: just hide
+  });
+}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  const had=!!navigator.serviceWorker.controller;               // true = an older version already runs this page
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{
-    r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{
-      if(w.state==='installed')toast(t(navigator.serviceWorker.controller?'upd':'rdy'))})});
+    if(r.installing)trackWorker(r.installing,had);              // worker already busy when the page loaded
+    r.addEventListener('updatefound',()=>trackWorker(r.installing,!!navigator.serviceWorker.controller));
+    const check=()=>{r.update().catch(()=>{})};                  // look for a new version now and whenever the app is reopened
+    check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
   }).catch(()=>{}));
 }
 
@@ -74,7 +97,7 @@ function applyLang(){
   const h=document.documentElement;h.lang=LH[lang];h.dataset.lang=lang;
   $('langc').textContent=LC[lang];$('lang').setAttribute('aria-label',t('langT'));$('lang').title=t('langT');
   $('share').setAttribute('aria-label',t('shT'));$('share').title=t('shT');
-  document.title='KANQ – '+L.en.sub;paintNet();paintTheme();
+  document.title='KANQ – '+L.en.sub;paintNet();paintTheme();if(bMode&&$('busy'))badge(bMode,$('busy').classList.contains('done'));
 }
 function setLang(l){
   lang=l;try{localStorage.setItem(LK,l)}catch(e){}applyLang();
@@ -170,7 +193,7 @@ function home(){
   $('m2').onclick=()=>toast(t('soonT'));
   $('cv').onclick=()=>{try{sessionStorage.removeItem('kq_seen')}catch(e){}cover()};
   const b=$('inst');b.hidden=!deferred||standalone();
-  b.onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;b.hidden=true};
+  b.onclick=async()=>{if(!deferred)return;deferred.prompt();const c=await deferred.userChoice;deferred=null;b.hidden=true;if(c&&c.outcome==='accepted')badge('inst')};
 }
 const g=id=>$(id).value.trim();
 function landing(){

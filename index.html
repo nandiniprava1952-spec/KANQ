@@ -31,6 +31,13 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px
 .pill i{width:8px;height:8px;border-radius:50%;background:currentColor}
 .pill.off{color:var(--acc)}.pill.off i{animation:pulse 1.4s infinite}
 @keyframes pulse{50%{opacity:.3}}
+.pill.busy{display:none}
+.pill.busy.show{display:inline-flex}
+.pill.busy{color:var(--pri)}
+.pill.busy i{width:11px;height:11px;border:2px solid currentColor;border-right-color:transparent;background:none;animation:spin .8s linear infinite}
+.pill.busy.done{color:var(--ok)}.pill.busy.done i{border:0;background:currentColor;animation:none;width:8px;height:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+body.on-cover .pill.busy{color:#fff}body.on-cover .pill.busy.done{color:#fff}
 .ibtn{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 .ibtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* cover */
@@ -119,6 +126,7 @@ input:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px
   <button class="ibtn" id="share" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></button>
   <div class="brand"><img src="icons/favicon-48.png" alt=""><span>KANQ</span></div>
   <div class="pill" id="net" role="status" aria-live="polite"><i></i><em style="font-style:normal">Online</em></div>
+  <div class="pill busy" id="busy" role="status" aria-live="polite"><i></i><em style="font-style:normal"></em></div>
   <button class="ibtn" id="theme" aria-label="Change theme" title="Change theme"></button>
 </header>
 <main id="app"></main>
