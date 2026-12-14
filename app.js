@@ -1,4 +1,4 @@
-/* KANQ-kayakalp & NQAS OSCE : app logic (cover, home, theme, online/offline, Kayakalp exam) */
+/* KANQ (Kayakalp & NQAS OSCE) : app logic (cover, home, theme, online/offline, Kayakalp exam) */
 const CFG={SECONDS:30,MODE:'set',EARLY_NEXT:true,
   SUBMIT_URL:'https://script.google.com/macros/s/AKfycbzjzwfLGgNQqqi8xBCzYDen99uOY-f2QR9EBJAXnyPpJeJL0lWbfOTCKMyo7iM_Tjg8Cg/exec'};
 /* MODE 'set' = each person gets one random set (A-D); 'pool' = random mix of 25 MCQ + 5 blanks from all sets.
@@ -9,6 +9,10 @@ try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=id=>document.getElementById(id);
+/* ---------- language (English / Odia / Hindi, remembered) ---------- */
+const LK='kq_lang';let lang='en';
+try{const s=localStorage.getItem(LK);if(L[s])lang=s}catch(e){}
+const t=(k,...x)=>{const v=(L[lang][k]!==undefined?L[lang][k]:L.en[k]);return typeof v==='function'?v(...x):v};
 
 /* ---------- toast ---------- */
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3200)}
@@ -19,7 +23,7 @@ const MOON='<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
 function paintTheme(){
   const d=isDark();$('theme').innerHTML=d?SUN:MOON;
-  $('theme').setAttribute('aria-label',d?'Switch to light theme':'Switch to dark theme');
+  const al=t(d?'toLight':'toDark');$('theme').setAttribute('aria-label',al);$('theme').title=al;
   document.querySelector('meta[name=theme-color]').content=d?'#0a2523':'#0e5a52';
 }
 try{const t=localStorage.getItem(TH);if(t)document.documentElement.dataset.theme=t}catch(e){}
@@ -29,10 +33,10 @@ paintTheme();
 
 /* ---------- online / offline (automatic) ---------- */
 function paintNet(){
-  const on=navigator.onLine,p=$('net');p.classList.toggle('off',!on);p.querySelector('em').textContent=on?'Online':'Offline';
+  const on=navigator.onLine,p=$('net');p.classList.toggle('off',!on);p.querySelector('em').textContent=t(on?'online':'offline');
 }
-addEventListener('online',()=>{paintNet();toast('Back online'+(outbox().length?' — sending saved results…':''));flush()});
-addEventListener('offline',()=>{paintNet();toast('You’re offline — the app keeps working')});
+addEventListener('online',()=>{paintNet();toast(t('back')+(outbox().length?t('sending'):''));flush()});
+addEventListener('offline',()=>{paintNet();toast(t('offToast'))});
 paintNet();
 
 /* ---------- outbox: results are queued, sent when online ---------- */
@@ -51,71 +55,101 @@ function paintSync(){
   const el=$('sync');if(!el||!S||!S.res)return;
   const wait=outbox().some(p=>p.id===S.t0);
   el.className='sync'+(wait?' wait':'');
-  el.textContent=!CFG.SUBMIT_URL?'':wait?'Saved on this phone — will be submitted automatically when you are online.':'Result submitted ✓';
+  el.textContent=!CFG.SUBMIT_URL?'':t(wait?'syncWait':'syncOk');
 }
 
 /* ---------- PWA install + service worker ---------- */
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;const b=$('inst');if(b)b.hidden=false});
-addEventListener('appinstalled',()=>{deferred=null;const b=$('inst');if(b)b.hidden=true;toast('App installed')});
+addEventListener('appinstalled',()=>{deferred=null;const b=$('inst');if(b)b.hidden=true;toast(t('inst'))});
 const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone;
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{
     r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{
-      if(w.state==='installed')toast(navigator.serviceWorker.controller?'Update ready — reopen the app':'Ready to use offline ✓')})});
+      if(w.state==='installed')toast(t(navigator.serviceWorker.controller?'upd':'rdy'))})});
   }).catch(()=>{}));
 }
 
+/* ---------- header: language + share (QR / link) ---------- */
+function applyLang(){
+  const h=document.documentElement;h.lang=LH[lang];h.dataset.lang=lang;
+  $('langc').textContent=LC[lang];$('lang').setAttribute('aria-label',t('langT'));$('lang').title=t('langT');
+  $('share').setAttribute('aria-label',t('shT'));$('share').title=t('shT');
+  document.title='KANQ – '+L.en.sub;paintNet();paintTheme();
+}
+function setLang(l){
+  lang=l;try{localStorage.setItem(LK,l)}catch(e){}applyLang();
+  const keep=cur===landing?['n','d','f'].map(k=>$(k)?$(k).value:''):null;
+  if(S&&S.stage==='exam'){shown=-1;tick()}else if(S&&S.stage==='done')result();
+  else{cur();if(keep)['n','d','f'].forEach((k,x)=>{if($(k))$(k).value=keep[x]})}
+}
+function closeSheet(){const b=$('bk');if(b)b.remove()}
+function sheet(html){
+  closeSheet();const b=document.createElement('div');b.className='bk';b.id='bk';
+  b.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${html}<button class="btn ghost" id="sx">${t('close')}</button></div>`;
+  b.onclick=e=>{if(e.target===b)closeSheet()};document.body.appendChild(b);$('sx').onclick=closeSheet;return b;
+}
+$('lang').onclick=()=>{
+  const b=sheet(`<h2>${t('langT')}</h2>`+Object.keys(LN).map(k=>`<button class="lopt${k===lang?' on':''}" data-l="${k}"><span>${LN[k]}</span><span>${k===lang?'✓':''}</span></button>`).join(''));
+  b.querySelectorAll('.lopt').forEach(x=>x.onclick=()=>{setLang(x.dataset.l);closeSheet()});
+};
+$('share').onclick=()=>{
+  const u=location.href.split('#')[0].split('?')[0];let svg='';
+  try{const q=qrcode(0,'M');q.addData(u);q.make();svg=q.createSvgTag(4,0)}catch(e){}
+  const b=sheet(`<h2>${t('shT')}</h2><p class="sub" style="margin:0">${t('shD')}</p>${svg?`<div id="qr">${svg}</div>`:''}<div class="link">${esc(u)}</div>
+  ${navigator.share?`<button class="btn" id="shn">${t('shLink')}</button>`:''}<button class="btn${navigator.share?' ghost':''}" id="cp">${t('copy')}</button>`);
+  const sn=b.querySelector('#shn');if(sn)sn.onclick=()=>navigator.share({title:'KANQ',text:L.en.sub,url:u}).catch(()=>{});
+  b.querySelector('#cp').onclick=async()=>{
+    try{await navigator.clipboard.writeText(u)}catch(e){const x=document.createElement('textarea');x.value=u;document.body.appendChild(x);x.select();try{document.execCommand('copy')}catch(_){}x.remove()}
+    toast(t('copied'));
+  };
+};
+
 /* ---------- views ---------- */
+let cur=cover;
 function setCover(on){document.body.classList.toggle('on-cover',on)}
 function cover(){
-  setCover(true);scrollTo(0,0);
+  cur=cover;setCover(true);scrollTo(0,0);
   app.style.cssText='max-width:none;padding:0';
-  app.innerHTML=`<section class="cover"><img src="icons/cover-icon.png" alt="KANQ app icon">
-  <h1>KANQ-kayakalp<small>&amp; NQAS OSCE</small></h1>
-  <p>National Health Mission, Odisha</p><p>Quality assessment, made simple</p>
-  <div class="chips"><b>Kayakalp exam</b><b>NQAS OSCE</b><b>Works offline</b></div>
-  <button class="btn" id="enter">Get started</button><div class="ver">v1.0</div></section>`;
+  app.innerHTML=`<section class="cover"><img src="icons/cover-icon.png" alt="KANQ">
+  <h1>KANQ<small>${esc(t('sub'))}</small></h1>
+  <p>${t('org')}</p><p>${t('tag')}</p>
+  <div class="chips"><b>${t('chipK')}</b><b>NQAS OSCE</b><b>${t('chipO')}</b></div>
+  <button class="btn" id="enter">${t('start')}</button><div class="ver">v1.1</div></section>`;
   $('enter').onclick=()=>{try{sessionStorage.setItem('kq_seen',1)}catch(e){}home()};
 }
 function view(){setCover(false);app.style.cssText='';scrollTo(0,0)}
 function home(){
-  view();
+  cur=home;view();
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone();
-  app.innerHTML=`<h1>Welcome</h1><p class="sub">Choose a module to begin.</p>
-  <button class="mod" id="m1"><div class="ic">KY</div><div><h2>Kayakalp Assessor Exam</h2><p>30 questions · 30 seconds each</p></div><span class="tag">Open</span></button>
-  <button class="mod soon" id="m2"><div class="ic">OS</div><div><h2>NQAS OSCE</h2><p>Station-based clinical assessment</p></div><span class="tag">Soon</span></button>
-  <button class="btn" id="inst" hidden>Install app on this phone</button>
-  ${ios?'<p class="note">To install: tap Share, then “Add to Home Screen”.</p>':''}
-  <button class="btn ghost" id="cv">Back to cover</button>`;
+  app.innerHTML=`<h1>${t('welcome')}</h1><p class="sub">${t('choose')}</p>
+  <button class="mod" id="m1"><div class="ic">KY</div><div><h2>${t('m1')}</h2><p>${t('m1d',CFG.SECONDS)}</p></div><span class="tag">${t('open')}</span></button>
+  <button class="mod soon" id="m2"><div class="ic">OS</div><div><h2>${t('m2')}</h2><p>${t('m2d')}</p></div><span class="tag">${t('soon')}</span></button>
+  <button class="btn" id="inst" hidden>${t('install')}</button>
+  ${ios?`<p class="note">${t('ios')}</p>`:''}
+  <button class="btn ghost" id="cv">${t('toCover')}</button>`;
   $('m1').onclick=landing;
-  $('m2').onclick=()=>toast('NQAS OSCE content is coming soon');
+  $('m2').onclick=()=>toast(t('soonT'));
   $('cv').onclick=()=>{try{sessionStorage.removeItem('kq_seen')}catch(e){}cover()};
   const b=$('inst');b.hidden=!deferred||standalone();
   b.onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;b.hidden=true};
 }
 const g=id=>$(id).value.trim();
 function landing(){
-  view();
-  app.innerHTML=`<h1>Kayakalp External Assessor<br>Post-training examination</h1>
-  <p class="sub">National Health Mission, Odisha · CHC, SDH and DHH</p>
-  <div class="card"><label for="n">Name</label><input id="n" type="text" autocomplete="name">
-  <label for="d">Designation</label><input id="d" type="text">
-  <label for="f">Facility / District</label><input id="f" type="text">
+  cur=landing;view();
+  app.innerHTML=`<h1>${t('l1')}<br>${t('l2')}</h1>
+  <p class="sub">${t('lsub')}</p>
+  <div class="card"><label for="n">${t('name')}</label><input id="n" type="text" autocomplete="name">
+  <label for="d">${t('desig')}</label><input id="d" type="text">
+  <label for="f">${t('fac')}</label><input id="f" type="text">
   <p class="err" id="e"></p>
-  <button class="btn" id="go">Start examination</button>
-  <ul class="rules"><li>30 questions, one mark each.</li><li>Each question stays for ${CFG.SECONDS} seconds, then the next one appears on its own.</li><li>You cannot go back. Your paper is different from other participants’.</li><li>Works without internet. Your result is sent when you are online.</li></ul></div>
-  <button class="btn ghost" id="hm">Back to home</button>
-  <button class="btn ghost" id="sh">Show QR code to share this app</button><div id="qrbox"></div>`;
+  <button class="btn" id="go">${t('go')}</button>
+  <ul class="rules"><li>${t('r1')}</li><li>${t('r2',CFG.SECONDS)}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
+  <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   $('hm').onclick=home;
   $('go').onclick=()=>{
     const n=g('n'),d=g('d'),f=g('f');
-    if(!n||!d||!f){$('e').textContent='Please fill in your name, designation and facility or district.';return}
+    if(!n||!d||!f){$('e').textContent=t('err');return}
     const p=makePaper();S={stage:'exam',n,d,f,p,i:0,a:{},dl:Date.now()+CFG.SECONDS*1000,t0:Date.now()};save();run();
-  };
-  $('sh').onclick=()=>{
-    const u=location.href.split('#')[0].split('?')[0],b=$('qrbox');let svg='';
-    try{const q=qrcode(0,'M');q.addData(u);q.make();svg=q.createSvgTag(4,0)}catch(e){}
-    b.innerHTML=(svg?`<div id="qr">${svg}</div>`:'')+`<div class="link">${esc(u)}</div>`;
   };
 }
 
@@ -152,13 +186,13 @@ function draw(){
   shown=S.i;const it=S.p.items[S.i],n=S.p.items.length,sel=S.a[S.i];
   let body;
   if(it.t==='m')body=it.o.map((o,k)=>`<button class="opt${sel===k?' on':''}" data-k="${k}"><span>${'ABCD'[k]}</span>${esc(o.x)}</button>`).join('');
-  else body=`<input id="fi" type="text" autocomplete="off" autocapitalize="off" placeholder="Type your answer" value="${esc(sel||'')}">`;
+  else body=`<input id="fi" type="text" autocomplete="off" autocapitalize="off" placeholder="${t('ph')}" value="${esc(sel||'')}">`;
   const q=esc(it.q).replace(/_{3,}/g,'<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
-  app.innerHTML=`<div class="top"><div class="bar"><i style="width:${S.i/n*100}%"></i></div><div class="meta">${S.i+1} of ${n}</div></div>
+  app.innerHTML=`<div class="top"><div class="bar"><i style="width:${S.i/n*100}%"></i></div><div class="meta">${t('of',S.i+1,n)}</div></div>
   <div class="card"><div class="ring" id="ring"><svg width="96" height="96" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg><b></b></div>
   <div class="q">${q}</div>${body}
-  ${CFG.EARLY_NEXT?`<button class="btn" id="nx">${S.i===n-1?'Finish examination':'Next question'}</button>`:''}
-  <p class="note">${it.t==='m'?'Choose one option.':'For a blank with several answers, separate them with commas.'} The next question appears when the timer ends.</p></div>`;
+  ${CFG.EARLY_NEXT?`<button class="btn" id="nx">${t(S.i===n-1?'fin':'next')}</button>`:''}
+  <p class="note">${t(it.t==='m'?'n1':'n2')}${t('n3')}</p></div>`;
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{S.a[S.i]=+b.dataset.k;save();app.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===b))});
   const fi=$('fi');if(fi)fi.oninput=()=>{S.a[S.i]=fi.value;save()};
   const nx=$('nx');if(nx)nx.onclick=()=>{S.i++;S.dl=Date.now()+CFG.SECONDS*1000;tick()};
@@ -175,21 +209,21 @@ function finish(){
   result();
 }
 function result(){
-  view();const r=S.res;
-  app.innerHTML=`<h1>Examination complete</h1><p class="sub">Thank you, ${esc(S.n)}. Show this screen to the coordinator.</p>
+  cur=result;view();const r=S.res;
+  app.innerHTML=`<h1>${t('done')}</h1><p class="sub">${t('thanks',esc(S.n))}</p>
   <div class="card"><div class="score">${r.total}<small style="font-size:28px;color:var(--mute)"> / ${r.max}</small></div>
-  <dl class="slip"><dt>Name</dt><dd>${esc(S.n)}</dd><dt>Designation</dt><dd>${esc(S.d)}</dd><dt>Facility / District</dt><dd>${esc(S.f)}</dd><dt>Question set</dt><dd>${esc(S.p.id)}</dd><dt>Multiple choice</dt><dd>${r.m} / 25</dd><dt>Fill in the blanks</dt><dd>${r.f} / 5</dd><dt>Submitted</dt><dd>${esc(r.end)}</dd></dl>
+  <dl class="slip"><dt>${t('cName')}</dt><dd>${esc(S.n)}</dd><dt>${t('cDes')}</dt><dd>${esc(S.d)}</dd><dt>${t('cFac')}</dt><dd>${esc(S.f)}</dd><dt>${t('cSet')}</dt><dd>${esc(S.p.id)}</dd><dt>${t('cMcq')}</dt><dd>${r.m} / 25</dd><dt>${t('cFib')}</dt><dd>${r.f} / 5</dd><dt>${t('cSub')}</dt><dd>${esc(r.end)}</dd></dl>
   <div class="sync" id="sync"></div></div>
-  <button class="btn ghost" id="rs">Start for a new participant</button>
-  <button class="btn ghost" id="hm">Back to home</button>`;
+  <button class="btn ghost" id="rs">${t('newP')}</button>
+  <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   paintSync();
   const clear=()=>{try{localStorage.removeItem(K)}catch(e){}S=null};
-  const b=$('rs');b.onclick=()=>{if(b.dataset.s){clear();landing()}else{b.dataset.s=1;b.textContent='Tap again to clear this result'}};
-  $('hm').onclick=()=>{if(outbox().length&&S&&outbox().some(p=>p.id===S.t0)){toast('Result will be sent automatically when you are online');}clear();home()};
+  const b=$('rs');b.onclick=()=>{if(b.dataset.s){clear();landing()}else{b.dataset.s=1;b.textContent=t('clr')}};
+  $('hm').onclick=()=>{if(outbox().length&&S&&outbox().some(p=>p.id===S.t0)){toast(t('willSend'));}clear();home()};
 }
 
 /* ---------- start ---------- */
-flush();
+applyLang();flush();
 if(S&&S.stage==='exam')run();
 else if(S&&S.stage==='done')result();
 else{let seen=false;try{seen=sessionStorage.getItem('kq_seen')}catch(e){}seen?home():cover()}

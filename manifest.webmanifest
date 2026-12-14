@@ -1,7 +1,7 @@
 {
-  "name": "KANQ-kayakalp & NQAS OSCE",
+  "name": "KANQ",
   "short_name": "KANQ",
-  "description": "Kayakalp assessor examination and NQAS OSCE tools for NHM Odisha. Works offline.",
+  "description": "KANQ – Kayakalp & NQAS OSCE for NHM Odisha, in English, Odia and Hindi. Works offline.",
   "start_url": "./index.html",
   "scope": "./",
   "id": "./",

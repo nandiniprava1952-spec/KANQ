@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>KANQ-kayakalp &amp; NQAS OSCE</title>
-<meta name="claude:search" content="Installable offline-capable app for NHM Odisha with the Kayakalp external assessor online exam and an NQAS OSCE section. Has a cover page, light and dark theme switch and an online or offline indicator. Also known as a quiz or MCQ test progressive web app.">
+<title>KANQ – Kayakalp &amp; NQAS OSCE</title>
+<meta name="claude:search" content="Installable offline-capable app named KANQ for NHM Odisha, in English, Odia and Hindi, with the Kayakalp external assessor online exam and an NQAS OSCE section. Has a cover page, light and dark theme switch and an online or offline indicator. Also known as a quiz or MCQ test progressive web app.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Kayakalp assessor examination and NQAS OSCE tools for NHM Odisha. Works offline.">
+<meta name="description" content="KANQ: Kayakalp and NQAS OSCE assessor tools for NHM Odisha in English, Odia and Hindi. Works offline.">
 <meta name="theme-color" content="#0e5a52">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;min-height:100vh;transition:background .25s,color .25s}
 /* header */
-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 8px;background:var(--hd);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:var(--hd);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:9px;font:600 18px var(--serif);flex:1;min-width:0}
 .brand img{width:30px;height:30px;border-radius:8px}
 .brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -89,11 +89,26 @@ input:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px
 .link{word-break:break-all;font-size:13px;color:var(--mute);text-align:center;margin-top:8px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translate(-50%,30px);opacity:0;max-width:92%;padding:11px 18px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3);transition:.3s;z-index:50;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.ibtn.lg{width:auto;padding:0 12px;gap:6px;border-radius:99px;display:flex;align-items:center;font:700 13px system-ui,sans-serif}.ibtn.lg svg{width:18px;height:18px}
+.cover h1{font-size:46px;letter-spacing:.06em;margin-bottom:4px}.cover h1 small{font-size:19px;letter-spacing:0;margin-top:8px}
+@media(max-width:430px){header{gap:8px}body:not(.on-cover) .brand img{display:none}}
+:root[data-lang="od"] body,:root[data-lang="hi"] body{line-height:1.65}
+:root[data-lang="od"] h1,:root[data-lang="od"] h2,:root[data-lang="od"] .q{line-height:1.5}
+:root[data-lang="hi"] h1,:root[data-lang="hi"] h2,:root[data-lang="hi"] .q{line-height:1.4}
+:root[data-lang="od"] .cover h1,:root[data-lang="hi"] .cover h1{line-height:1.15}
+.bk{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:480px;max-height:92vh;overflow:auto;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom,0px) + 18px);animation:up .25s ease both}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h2{margin:0 0 12px;font-size:21px}
+.lopt{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:8px;padding:14px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:18px;cursor:pointer}
+.lopt.on{border-color:var(--pri);background:var(--sel);font-weight:700}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header>
+  <button class="ibtn lg" id="lang" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z"/></svg><b id="langc">EN</b></button>
+  <button class="ibtn" id="share" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></button>
   <div class="brand"><img src="icons/favicon-48.png" alt=""><span>KANQ</span></div>
   <div class="pill" id="net" role="status" aria-live="polite"><i></i><em style="font-style:normal">Online</em></div>
   <button class="ibtn" id="theme" aria-label="Change theme" title="Change theme"></button>
@@ -101,6 +116,7 @@ input:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px
 <main id="app"></main>
 <div class="toast" id="toast" role="status"></div>
 <script src="lib/qrcode.js"></script>
+<script src="i18n.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>
