@@ -2,7 +2,7 @@
 
 Installable, offline-capable app for NHM Odisha: Kayakalp assessor exam + NQAS OSCE section.
 
-**Features:** trilingual UI (English / Odia / Hindi, button at top-left) · QR / link share button · cover page · app icon (any + maskable) · light/dark theme button (remembered) · automatic Online/Offline indicator · works fully offline · results taken offline are queued and sent automatically when back online.
+**Features:** trilingual UI (English / Odia / Hindi, button at top-left) · QR / link share button (shares the QR picture and link together) · cover page · app icon (any + maskable) · light/dark theme button (remembered) · automatic Online/Offline indicator · works fully offline · results taken offline are queued and sent automatically when back online.
 
 ## Publish on GitHub Pages
 1. Create a new repository on github.com (e.g. `kanq-app`, public).
@@ -18,3 +18,6 @@ Edit files, commit, then change `VERSION` in `sw.js` (e.g. `kanq-v2`) so phones 
 - `index.html` – shell & styles · `app.js` – logic · `i18n.js` – English/Odia/Hindi text · `data.js` – Kayakalp question sets A–D
 - `sw.js` – offline cache · `manifest.webmanifest` – install info · `icons/` – app icons
 - `CFG.SUBMIT_URL` in `app.js` – Google Apps Script URL that records results
+
+## Admin page
+Open `<app link>#admin` (or tap the version number on the cover 5 times). Enter the PIN set as `ADMIN_PIN` in `Kayakalp_Results_Code.gs`. Shows totals, facility-wise averages, searchable results and CSV download. After editing the script: Deploy > Manage deployments > Edit > New version.

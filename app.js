@@ -92,17 +92,55 @@ $('lang').onclick=()=>{
   const b=sheet(`<h2>${t('langT')}</h2>`+Object.keys(LN).map(k=>`<button class="lopt${k===lang?' on':''}" data-l="${k}"><span>${LN[k]}</span><span>${k===lang?'✓':''}</span></button>`).join(''));
   b.querySelectorAll('.lopt').forEach(x=>x.onclick=()=>{setLang(x.dataset.l);closeSheet()});
 };
+/* QR + link as ONE picture (so both travel together when shared to WhatsApp etc.) */
+function qrPng(u){
+  const q=qrcode(0,'M');q.addData(u);q.make();
+  const n=q.getModuleCount(),px=10,quiet=4,qs=(n+quiet*2)*px,pad=40,W=Math.max(qs+pad*2,640);
+  const c=document.createElement('canvas'),x=c.getContext('2d');
+  const fs=u.length>46?22:26,ff='600 '+fs+'px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  x.font=ff;const lines=[];let ln='';
+  for(const ch of u){if(x.measureText(ln+ch).width>W-pad*2){lines.push(ln);ln=ch}else ln+=ch}
+  if(ln)lines.push(ln);
+  const top=pad+64,H=top+qs+28+lines.length*(fs+8)+pad;
+  c.width=W;c.height=H;x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.textAlign='center';x.textBaseline='alphabetic';
+  x.fillStyle='#0e5a52';x.font='700 46px Georgia,serif';x.fillText('KANQ',W/2,pad+40);
+  const ox=(W-qs)/2;x.fillStyle='#000';
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(ox+(k+quiet)*px,top+(r+quiet)*px,px,px);
+  x.fillStyle='#0e5a52';x.font=ff;
+  lines.forEach((l,i)=>x.fillText(l,W/2,top+qs+28+fs+i*(fs+8)));
+  return new Promise(res=>c.toBlob(res,'image/png'));
+}
 $('share').onclick=()=>{
   const u=location.href.split('#')[0].split('?')[0];let svg='';
   try{const q=qrcode(0,'M');q.addData(u);q.make();svg=q.createSvgTag(4,0)}catch(e){}
-  const b=sheet(`<h2>${t('shT')}</h2><p class="sub" style="margin:0">${t('shD')}</p>${svg?`<div id="qr">${svg}</div>`:''}<div class="link">${esc(u)}</div>
-  ${navigator.share?`<button class="btn" id="shn">${t('shLink')}</button>`:''}<button class="btn${navigator.share?' ghost':''}" id="cp">${t('copy')}</button>`);
-  const sn=b.querySelector('#shn');if(sn)sn.onclick=()=>navigator.share({title:'KANQ',text:L.en.sub,url:u}).catch(()=>{});
-  b.querySelector('#cp').onclick=async()=>{
-    try{await navigator.clipboard.writeText(u)}catch(e){const x=document.createElement('textarea');x.value=u;document.body.appendChild(x);x.select();try{document.execCommand('copy')}catch(_){}x.remove()}
-    toast(t('copied'));
+  const msg=t('shTxt')+'\n'+u;
+  const b=sheet(`<h2>${t('shT')}</h2><p class="sub" style="margin:0 0 10px">${t('shD')}</p>
+  <div class="sharebox">${svg?`<div id="qr">${svg}</div>`:''}<div class="link">${esc(u)}</div></div>
+  <button class="btn" id="shn">${t('shAll')}</button>
+  <div class="row2"><button class="btn ghost" id="cp">${t('copy')}</button><button class="btn ghost" id="sv">${t('saveQr')}</button></div>`);
+  const file=async()=>{const bl=await qrPng(u);return bl?new File([bl],'KANQ-QR.png',{type:'image/png'}):null};
+  b.querySelector('#shn').onclick=async()=>{
+    try{
+      const f=await file();
+      if(navigator.share){
+        if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'KANQ',text:msg});return}
+        await navigator.share({title:'KANQ',text:t('shTxt'),url:u});return;
+      }
+    }catch(e){if(e&&e.name==='AbortError')return}
+    copyLink(u);
+  };
+  b.querySelector('#cp').onclick=()=>copyLink(u);
+  b.querySelector('#sv').onclick=async()=>{
+    const f=await file();if(!f)return;
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='KANQ-QR.png';document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
   };
 };
+async function copyLink(u){
+  try{await navigator.clipboard.writeText(u)}catch(e){const x=document.createElement('textarea');x.value=u;document.body.appendChild(x);x.select();try{document.execCommand('copy')}catch(_){}x.remove()}
+  toast(t('copied'));
+}
 
 /* ---------- views ---------- */
 let cur=cover;
@@ -114,7 +152,8 @@ function cover(){
   <h1>KANQ<small>${esc(t('sub'))}</small></h1>
   <p>${t('org')}</p><p>${t('tag')}</p>
   <div class="chips"><b>${t('chipK')}</b><b>NQAS OSCE</b><b>${t('chipO')}</b></div>
-  <button class="btn" id="enter">${t('start')}</button><div class="ver">v1.1</div></section>`;
+  <button class="btn" id="enter">${t('start')}</button><div class="ver" id="ver">v1.2</div></section>`;
+  {let c=0,tm;$('ver').onclick=()=>{c++;clearTimeout(tm);tm=setTimeout(()=>c=0,2000);if(c>=5){c=0;admin()}}}
   $('enter').onclick=()=>{try{sessionStorage.setItem('kq_seen',1)}catch(e){}home()};
 }
 function view(){setCover(false);app.style.cssText='';scrollTo(0,0)}
@@ -222,8 +261,79 @@ function result(){
   $('hm').onclick=()=>{if(outbox().length&&S&&outbox().some(p=>p.id===S.t0)){toast(t('willSend'));}clear();home()};
 }
 
+/* ---------- admin: PIN, results table, facility averages, CSV (open with #admin, or tap the version on the cover 5 times) ---------- */
+const AP='kq_admin_pin';let AD=[];
+const num=x=>Number(x)||0,pct=r=>num(r.total)/(num(r.max)||30)*100,f1=x=>(Math.round(x*10)/10).toFixed(1);
+const fdate=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})};
+function adminLock(msg){
+  cur=admin;view();app.style.maxWidth='980px';
+  app.innerHTML=`<h1>Admin</h1><p class="sub">Enter the admin PIN to view results.</p>
+  <div class="card"><label for="ap">PIN</label><input id="ap" type="password" autocomplete="off">
+  <p class="err" id="ae">${esc(msg||'')}</p><button class="btn" id="ago">View results</button></div>
+  <button class="btn ghost" id="ahm">${t('toHome')}</button>`;
+  const go=()=>{const v=$('ap').value.trim();if(!v){$('ae').textContent='Enter the PIN.';return}adminLoad(v)};
+  $('ago').onclick=go;$('ap').onkeydown=e=>{if(e.key==='Enter')go()};$('ahm').onclick=leaveAdmin;
+}
+function leaveAdmin(){try{sessionStorage.removeItem(AP)}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()}
+function admin(){
+  let pin='';try{pin=sessionStorage.getItem(AP)||''}catch(e){}
+  pin?adminLoad(pin):adminLock();
+}
+async function adminLoad(pin){
+  cur=admin;view();app.style.maxWidth='980px';
+  if(!CFG.SUBMIT_URL){adminLock('No submit URL is set in the app.');return}
+  if(!navigator.onLine){adminLock('You are offline. Connect to the internet to view results.');return}
+  app.innerHTML='<p class="sub">Loading results…</p>';
+  try{
+    const r=await fetch(CFG.SUBMIT_URL+'?action=results&pin='+encodeURIComponent(pin),{cache:'no-store'});
+    const j=await r.json();
+    if(!j.ok){try{sessionStorage.removeItem(AP)}catch(e){}adminLock(j.error||'Could not load results.');return}
+    try{sessionStorage.setItem(AP,pin)}catch(e){}
+    AD=j.rows||[];adminView();
+  }catch(e){adminLock('Could not reach the results server. Check the internet and the script deployment.')}
+}
+function adminView(){
+  const n=AD.length,avg=n?AD.reduce((s,r)=>s+num(r.total),0)/n:0,mx=n?Math.max(...AD.map(r=>num(r.total))):0,mn=n?Math.min(...AD.map(r=>num(r.total))):0;
+  const grp={};
+  AD.forEach(r=>{const raw=String(r.facility||'').trim()||'(blank)',k=raw.toLowerCase().replace(/\s+/g,' ');(grp[k]=grp[k]||{name:raw,n:0,sum:0,p:0});const g=grp[k];g.n++;g.sum+=num(r.total);g.p+=pct(r)});
+  const fac=Object.values(grp).sort((a,b)=>b.p/b.n-a.p/a.n);
+  app.innerHTML=`<h1>Results</h1><p class="sub">${n} attempt${n===1?'':'s'} recorded</p>
+  <div class="stats"><div><b>${n}</b><span>Attempts</span></div><div><b>${n?f1(avg):'–'}</b><span>Average score</span></div><div><b>${n?mx:'–'}</b><span>Highest</span></div><div><b>${n?mn:'–'}</b><span>Lowest</span></div></div>
+  <h2 style="font-size:20px;margin:22px 0 8px">Facility-wise average</h2>
+  <div class="tw"><table class="tbl"><thead><tr><th>Facility / District</th><th>Attempts</th><th>Avg score</th><th>Avg %</th></tr></thead><tbody>
+  ${fac.map(g=>`<tr><td>${esc(g.name)}</td><td>${g.n}</td><td>${f1(g.sum/g.n)}</td><td>${f1(g.p/g.n)}%</td></tr>`).join('')||'<tr><td colspan="4">No data yet</td></tr>'}</tbody></table></div>
+  <h2 style="font-size:20px;margin:22px 0 8px">All results</h2>
+  <div class="atools"><input id="aq" type="text" placeholder="Search name, facility, designation…" autocomplete="off">
+  <select id="as" aria-label="Sort"><option value="new">Newest first</option><option value="hi">Highest score</option><option value="lo">Lowest score</option><option value="nm">Name A–Z</option></select></div>
+  <div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Designation</th><th>Facility / District</th><th>Set</th><th>MCQ</th><th>Fill</th><th>Total</th><th>Received</th></tr></thead><tbody id="ab"></tbody></table></div>
+  <p class="note" id="ac"></p>
+  <button class="btn" id="adl">Download CSV (opens in Excel)</button>
+  <button class="btn ghost" id="arf">Refresh</button>
+  <button class="btn ghost" id="aout">Lock &amp; exit admin</button>`;
+  const draw=()=>{
+    const q=$('aq').value.trim().toLowerCase(),s=$('as').value;
+    let l=AD.filter(r=>!q||[r.name,r.facility,r.designation,r.set].join(' ').toLowerCase().includes(q));
+    l=[...l].sort(s==='hi'?(a,b)=>num(b.total)-num(a.total):s==='lo'?(a,b)=>num(a.total)-num(b.total):s==='nm'?(a,b)=>String(a.name).localeCompare(String(b.name)):(a,b)=>new Date(b.received)-new Date(a.received));
+    $('ab').innerHTML=l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.designation)}</td><td>${esc(r.facility)}</td><td>${esc(r.set)}</td><td>${esc(r.mcq)}</td><td>${esc(r.fib)}</td><td><b>${esc(r.total)}</b>/${esc(r.max)}</td><td>${esc(fdate(r.received))}</td></tr>`).join('')||'<tr><td colspan="9">No matching results</td></tr>';
+    $('ac').textContent=l.length+' shown';
+  };
+  $('aq').oninput=draw;$('as').onchange=draw;draw();
+  $('adl').onclick=csv;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
+}
+function csv(){
+  const H=['Received','Name','Designation','Facility / District','Set','MCQ (of 25)','Fill blanks (of 5)','Total','Out of','Percent','Submitted (participant device)'];
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const rows=AD.map(r=>[fdate(r.received),r.name,r.designation,r.facility,r.set,r.mcq,r.fib,r.total,r.max,f1(pct(r)),r.submitted]);
+  const txt='\ufeff'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));
+  a.download='KANQ-results-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+addEventListener('hashchange',()=>{if(location.hash==='#admin')admin()});
+
 /* ---------- start ---------- */
 applyLang();flush();
-if(S&&S.stage==='exam')run();
+if(location.hash==='#admin')admin();
+else if(S&&S.stage==='exam')run();
 else if(S&&S.stage==='done')result();
 else{let seen=false;try{seen=sessionStorage.getItem('kq_seen')}catch(e){}seen?home():cover()}
