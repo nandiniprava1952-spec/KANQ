@@ -1,0 +1,20 @@
+# KANQ-kayakalp & NQAS OSCE (PWA)
+
+Installable, offline-capable app for NHM Odisha: Kayakalp assessor exam + NQAS OSCE section.
+
+**Features:** cover page · app icon (any + maskable) · light/dark theme button (remembered) · automatic Online/Offline indicator · works fully offline · results taken offline are queued and sent automatically when back online.
+
+## Publish on GitHub Pages
+1. Create a new repository on github.com (e.g. `kanq-app`, public).
+2. Upload **all files and folders from this project** (keep `icons/`, `lib/`, `.nojekyll`) to the repository root.
+3. Go to **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, **Save**.
+4. After ~1 minute the app is live at `https://<your-username>.github.io/<repo-name>/`.
+5. Open that link on a phone: Android Chrome → **Install app**; iPhone Safari → **Share → Add to Home Screen**.
+
+## Updating
+Edit files, commit, then change `VERSION` in `sw.js` (e.g. `kanq-v2`) so phones fetch the new version.
+
+## Files
+- `index.html` – shell & styles · `app.js` – logic · `data.js` – Kayakalp question sets A–D
+- `sw.js` – offline cache · `manifest.webmanifest` – install info · `icons/` – app icons
+- `CFG.SUBMIT_URL` in `app.js` – Google Apps Script URL that records results
