@@ -7,12 +7,14 @@
  *  - doGet  : ?action=review&pin=XXXX&id=ATTEMPT_ID returns one participant's full answer review (admin only)
  *  - doGet  : ?action=questions returns the published question sets (public; empty = app uses its built-in sets)
  *  - doPost : {action:'saveQuestions',pin,sets} / {action:'resetQuestions',pin} - Admin page publishes or clears question sets
+ *  - doGet  : ?action=config returns which set participants get (public): {mode:'random'|'set'|'pool', set:'B'}
+ *  - doPost : {action:'saveConfig',pin,mode,set} - Admin page chooses the set for the test (random / one set / mixed)
  *             They are stored in the "Questions" tab (one row per question), so you can also review them in the Sheet.
  */
 const SHEET_NAME = 'Results';
 const ADMIN_PIN  = 'CHANGE-ME';     // <-- set your own PIN (use 6+ characters). Admin page stays locked until changed.
 const HEADERS = ['Received at', 'Name', 'Designation', 'Facility / District', 'Set',
-                 'MCQ (of 25)', 'Fill blanks (of 5)', 'Total', 'Out of',
+                 'MCQ score', 'Fill blanks score', 'Total', 'Out of',
                  'Submitted (participant device)', 'Attempt ID'];
 
 function getSheet_() {
@@ -36,6 +38,7 @@ function doPost(e) {
     const d = JSON.parse(e.postData.contents);
     if (d.action === 'saveQuestions')  return saveQuestions_(d);
     if (d.action === 'resetQuestions') return resetQuestions_(d);
+    if (d.action === 'saveConfig')     return saveConfig_(d);
     const sh = getSheet_();
     const id = String(d.id || '');
     const last = sh.getLastRow();
@@ -61,6 +64,7 @@ function json_(o) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'questions') return getQuestions_();
+  if (p.action === 'config')    return getConfig_();
   if (p.action !== 'results' && p.action !== 'review')
     return ContentService.createTextOutput('Kayakalp result collector is running.');
 
@@ -108,8 +112,8 @@ function validateSets_(sets) {
     const v = sets[k];
     if (!String(k).trim() || String(k).length > 12) return 'Set names must be 1-12 characters.';
     if (!v || !Array.isArray(v.mcq) || !Array.isArray(v.fib)) return 'Set ' + k + ' is not valid.';
-    if (v.mcq.length !== 25) return 'Set ' + k + ' needs exactly 25 MCQ (has ' + v.mcq.length + ').';
-    if (v.fib.length !== 5)  return 'Set ' + k + ' needs exactly 5 fill-in-the-blank (has ' + v.fib.length + ').';
+    if (v.mcq.length + v.fib.length !== 30)
+      return 'Set ' + k + ' needs exactly 30 questions (has ' + v.mcq.length + ' MCQ + ' + v.fib.length + ' fill-in-the-blank).';
     for (const m of v.mcq)
       if (!m || !String(m.q || '').trim() || !Array.isArray(m.o) || m.o.length !== 4 ||
           m.o.some(x => !String(x).trim()) || !(m.a >= 0 && m.a <= 3 && m.a % 1 === 0))
@@ -212,4 +216,29 @@ function reviewFor_(id) {
   if (i < 0) return none;
   try { return { ok: true, rev: JSON.parse(sh.getRange(i + 2, 2).getValue()) }; }
   catch (e) { return none; }
+}
+
+/* ---------- which set participants get (chosen on the Admin page) ---------- */
+function getConfig_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('examcfg');
+  if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+  let c = {};
+  try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty('examcfg') || '{}'); } catch (e) {}
+  const out = JSON.stringify({ ok: true, mode: c.mode || 'random', set: c.set || '', ver: c.ver || '0' });
+  cache.put('examcfg', out, 21600);
+  return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
+}
+
+function saveConfig_(d) {
+  const bad = checkPin_(d.pin);
+  if (bad) return json_({ ok: false, error: bad });
+  const mode = String(d.mode || '');
+  if (['random', 'set', 'pool'].indexOf(mode) < 0) return json_({ ok: false, error: 'Unknown choice.' });
+  const set = mode === 'set' ? String(d.set || '').trim() : '';
+  if (mode === 'set' && (!set || set.length > 12)) return json_({ ok: false, error: 'Choose a set.' });
+  const c = { mode: mode, set: set, ver: String(Date.now()) };
+  PropertiesService.getScriptProperties().setProperty('examcfg', JSON.stringify(c));
+  CacheService.getScriptCache().remove('examcfg');
+  return json_({ ok: true, mode: c.mode, set: c.set, ver: c.ver });
 }

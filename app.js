@@ -1,7 +1,7 @@
 /* KANQI (Kayakalp & NQAS initiative) : app logic (cover, home, theme, online/offline, Kayakalp exam) */
 const CFG={SECONDS:60,MODE:'set',EARLY_NEXT:true,PASS_PCT:70,
   SUBMIT_URL:'https://script.google.com/macros/s/AKfycbzjzwfLGgNQqqi8xBCzYDen99uOY-f2QR9EBJAXnyPpJeJL0lWbfOTCKMyo7iM_Tjg8Cg/exec'};
-/* MODE 'set' = each person gets one random set (A-D); 'pool' = random mix of 25 MCQ + 5 blanks from all sets.
+/* MODE 'set' = each person gets one random set; 'pool' = random mix of 30 questions from all sets.
    PASS_PCT = pass mark in percent (70 = 21 of 30).
    SUBMIT_URL = Google Apps Script web-app URL that records results. Results taken offline are queued and sent when online. */
 const K='kayakalp_exam_v1',OB='kq_outbox',TH='kq_theme',app=document.getElementById('app');
@@ -248,57 +248,39 @@ function landing(){
   <ul class="rules"><li>${t('r1')}</li><li>${t('r2',CFG.SECONDS)}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   $('hm').onclick=home;
-  $('go').onclick=()=>{
+  $('go').onclick=async()=>{
     const n=g('n'),d=g('d'),f=g('f');
     if(!n||!d||!f){$('e').textContent=t('err');return}
+    if(navigator.onLine){$('go').disabled=true;await Promise.race([Promise.all([syncExam(),syncBank()]),new Promise(r=>setTimeout(r,2500))]);$('go').disabled=false}   // pick up the admin's latest choice (max 2.5 s)
     const p=makePaper();S={stage:'exam',n,d,f,p,i:0,a:{},dl:Date.now()+CFG.SECONDS*1000,t0:Date.now()};save();run();
   };
 }
 
 /* ---------- question bank: built-in sets (data.js) or sets published by the admin ---------- */
 const QB='kq_bank';let BANK=D,BANKV='';
+/* ---------- which set participants get: chosen by admin (random / one set / mixed); default = random ---------- */
+const EK='kq_examcfg';let EXC={mode:CFG.MODE==='pool'?'pool':'random',set:'',ver:''};
+const okMode=m=>m==='random'||m==='set'||m==='pool';
+function setExam(c){if(c&&okMode(c.mode)){EXC={mode:c.mode,set:String(c.set||''),ver:String(c.ver||'')};try{localStorage.setItem(EK,JSON.stringify(EXC))}catch(e){}}}
+try{setExam(JSON.parse(localStorage.getItem(EK)))}catch(e){}
+async function syncExam(){
+  if(!CFG.SUBMIT_URL||!navigator.onLine)return;
+  try{const j=await(await fetch(CFG.SUBMIT_URL+'?action=config',{cache:'no-store'})).json();if(j&&j.ok)setExam(j)}catch(e){}
+}
+const exLabel=c=>c.mode==='set'?'Set '+c.set+' for everyone':c.mode==='pool'?'a mixed paper from all sets':'a random set for each person';
 /*QHELP-START*/
+const NQ=30;                                                // every set / paper has exactly 30 questions (any mix of MCQ and fill-in-the-blank)
 function chkSets(s){
   if(!s||typeof s!=='object')return 'No question sets found in the file.';
   const ks=Object.keys(s);if(!ks.length||ks.length>12)return 'Use 1 to 12 sets.';
   for(const k of ks){const v=s[k];
     if(!k.trim()||k.length>12)return 'Set names must be 1–12 characters.';
     if(!v||!Array.isArray(v.mcq)||!Array.isArray(v.fib))return 'Set '+k+' is not valid.';
-    if(v.mcq.length!==25)return 'Set '+k+' has '+v.mcq.length+' MCQ — exactly 25 are needed.';
-    if(v.fib.length!==5)return 'Set '+k+' has '+v.fib.length+' fill-in-the-blank — exactly 5 are needed.';
+    if(v.mcq.length+v.fib.length!==NQ)return 'Set '+k+' has '+(v.mcq.length+v.fib.length)+' questions ('+v.mcq.length+' MCQ + '+v.fib.length+' fill-in-the-blank) — exactly '+NQ+' are needed.';
     for(const m of v.mcq)if(!m||!String(m.q||'').trim()||!Array.isArray(m.o)||m.o.length!==4||m.o.some(x=>!String(x).trim())||!(m.a>=0&&m.a<=3&&m.a%1===0))return 'Set '+k+' has an incomplete MCQ.';
     for(const f of v.fib)if(!f||!String(f.q||'').trim()||!String(f.a==null?'':f.a).trim())return 'Set '+k+' has an incomplete fill-in-the-blank.';
   }
   return '';
-}
-function parseCSV(t,d){
-  const rows=[];let r=[],c='',q=false;
-  for(let i=0;i<t.length;i++){const ch=t[i];
-    if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
-    else if(ch==='"')q=true;
-    else if(ch===d){r.push(c);c=''}
-    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';if(r.some(x=>x.trim()!==''))rows.push(r);r=[]}
-    else c+=ch}
-  r.push(c);if(r.some(x=>x.trim()!==''))rows.push(r);return rows;
-}
-function rowsToSets(rows){
-  const sets={},err=[];let off=1;
-  if(rows.length&&/^set$/i.test(String(rows[0][0]).trim())){rows=rows.slice(1);off=2}
-  rows.forEach((r,i)=>{
-    const n=i+off,c=Array.from({length:9},(_,k)=>String(r[k]==null?'':r[k]).trim()),ty=c[1].toUpperCase();
-    if(!c[0]||!c[2]){err.push('Row '+n+': Set and Question are required.');return}
-    const S=sets[c[0]]=sets[c[0]]||{mcq:[],fib:[]};
-    if(ty==='MCQ'){
-      const o=c.slice(3,7);let a=c[7].toUpperCase();a=/^[1-4]$/.test(a)?+a-1:/^[A-D]$/.test(a)?'ABCD'.indexOf(a):-1;
-      if(o.some(x=>!x))err.push('Row '+n+': all 4 options are needed.');
-      else if(a<0)err.push('Row '+n+': Answer must be 1, 2, 3 or 4.');
-      else S.mcq.push({q:c[2],o,a});
-    }else if(ty==='FIB'||ty==='FILL'){
-      if(!c[7])err.push('Row '+n+': the Answer is empty.');
-      else S.fib.push({q:c[2],a:c[7],alt:c[8].split('|').map(x=>x.trim()).filter(Boolean)});
-    }else err.push('Row '+n+': Type must be MCQ or FIB.');
-  });
-  return{sets,err};
 }
 const cq=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
 function bankCSV(sets){
@@ -323,15 +305,15 @@ async function syncBank(){            // fetch the latest published sets when on
     applyBank(j.sets,j.version);
   }catch(e){}
 }
-addEventListener('online',syncBank);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncBank()});
+addEventListener('online',()=>{syncBank();syncExam()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncBank();syncExam()}});
 
 /* ---------- exam engine (unchanged behaviour) ---------- */
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function makePaper(){
   const ks=Object.keys(BANK);let id,mcq,fib;
-  if(CFG.MODE==='pool'){id='Mixed';mcq=shuffle(ks.flatMap(k=>BANK[k].mcq)).slice(0,25);fib=shuffle(ks.flatMap(k=>BANK[k].fib)).slice(0,5)}
-  else{id=ks[Math.floor(Math.random()*ks.length)];mcq=shuffle([...BANK[id].mcq]);fib=shuffle([...BANK[id].fib])}
+  if(EXC.mode==='pool'){id='Mixed';const pm=shuffle(ks.flatMap(k=>BANK[k].mcq)),pf=shuffle(ks.flatMap(k=>BANK[k].fib)),nf=Math.min(5,pf.length),nm=Math.min(NQ-nf,pm.length);mcq=pm.slice(0,nm);fib=pf.slice(0,Math.min(pf.length,NQ-nm))}
+  else{id=(EXC.mode==='set'&&BANK[EXC.set])?EXC.set:ks[Math.floor(Math.random()*ks.length)];mcq=shuffle([...BANK[id].mcq]);fib=shuffle([...BANK[id].fib])}
   return{id,items:[...mcq.map(m=>({t:'m',q:m.q,o:shuffle(m.o.map((x,i)=>({x,ok:i===m.a})))})),...fib.map(f=>({t:'f',q:f.q,a:f.a,alt:f.alt||[]}))]};
 }
 const W={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
@@ -383,6 +365,7 @@ function finish(){
 }
 /* ---------- score card: PNG (summary + answer grid) and PDF (summary + full answer review) ---------- */
 const isPass=(tot,max)=>tot*100>=CFG.PASS_PCT*max;
+const qCounts=()=>{const m=S.p.items.filter(i=>i.t==='m').length;return{m,f:S.p.items.length-m}};   // how many MCQ / fill-in questions this paper had
 const FF='system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Oriya","Noto Sans Devanagari",sans-serif';
 const CW=1080,CH=1527;                                   // A4 proportion
 const C_OK='#1b8a5a',C_BAD='#c0392b',C_NA='#9aa5a3',C_PRI='#0e5a52',C_INK='#12302e',C_MUTE='#5b706d';
@@ -430,8 +413,9 @@ function cardSummary(){
   x.fillStyle='#fff';x.font='700 44px '+FF;x.fillText(pass?'PASSED':'NOT PASSED',CW/2,840);
   x.fillStyle=C_MUTE;x.font='500 26px '+FF;x.fillText(`Pass mark: ${Math.ceil(CFG.PASS_PCT*r.max/100)} / ${r.max} (${CFG.PASS_PCT}%)`,CW/2,897);
   // breakdown
-  [['MCQ',r.m+' / 25'],['Fill in the blanks',r.f+' / 5']].forEach((v,i)=>{
-    const X=70+i*((CW-140)/2+10),w=(CW-140)/2-10;x.fillStyle='#fff';rr(x,X,945,w,110,20);x.fill();
+  const qc=qCounts(),bx=[['MCQ',r.m+' / '+qc.m],['Fill in the blanks',r.f+' / '+qc.f]].filter((v,i)=>i===0?qc.m>0:qc.f>0);
+  bx.forEach((v,i)=>{
+    const w=(CW-140-(bx.length-1)*20)/bx.length,X=70+i*(w+20);x.fillStyle='#fff';rr(x,X,945,w,110,20);x.fill();
     x.strokeStyle='#cfdcd8';x.lineWidth=2;x.stroke();
     x.fillStyle=C_MUTE;x.font='500 25px '+FF;x.fillText(v[0],X+w/2,988);
     x.fillStyle=C_INK;x.font='700 40px Georgia,serif';x.fillText(v[1],X+w/2,1036);
@@ -447,7 +431,7 @@ function cardSummary(){
   const lg=[['Correct',C_OK],['Wrong',C_BAD],['Not answered',C_NA]],lw=[190,170,240];let lx=(CW-lw.reduce((p,q)=>p+q,0))/2;
   x.textAlign='left';lg.forEach((l,i)=>{x.fillStyle=l[1];x.beginPath();x.arc(lx+14,1448,14,0,Math.PI*2);x.fill();
     x.fillStyle=C_MUTE;x.font='500 26px '+FF;x.fillText(l[0],lx+38,1458);lx+=lw[i]});
-  x.textAlign='center';x.fillStyle=C_MUTE;x.font='500 22px '+FF;x.fillText('Generated by KANQI  ·  Q1–25 MCQ, Q26–30 fill in the blanks',CW/2,1500);
+  x.textAlign='center';x.fillStyle=C_MUTE;x.font='500 22px '+FF;x.fillText('Generated by KANQI  ·  '+(qc.m?'Q1–'+qc.m+' MCQ':'')+(qc.m&&qc.f?', ':'')+(qc.f?'Q'+(qc.m+1)+'–'+(qc.m+qc.f)+' fill in the blanks':''),CW/2,1500);
   return c;
 }
 function cardReviewPages(){
@@ -539,7 +523,7 @@ function result(){
   <div class="card"><div class="score">${r.total}<small style="font-size:28px;color:var(--mute)"> / ${r.max}</small></div>
   <div class="pcs">${f1(r.max?r.total/r.max*100:0)}%</div><span class="pf ${isPass(r.total,r.max)?'ok':'no'}">${t(isPass(r.total,r.max)?'pass':'fail')}</span>
   <p class="note" style="text-align:center;margin:8px 0 0">${t('pm',Math.ceil(CFG.PASS_PCT*r.max/100),r.max,CFG.PASS_PCT)}</p>
-  <dl class="slip"><dt>${t('cName')}</dt><dd>${esc(S.n)}</dd><dt>${t('cDes')}</dt><dd>${esc(S.d)}</dd><dt>${t('cFac')}</dt><dd>${esc(S.f)}</dd><dt>${t('cSet')}</dt><dd>${esc(S.p.id)}</dd><dt>${t('cMcq')}</dt><dd>${r.m} / 25</dd><dt>${t('cFib')}</dt><dd>${r.f} / 5</dd><dt>${t('cSub')}</dt><dd>${esc(r.end)}</dd></dl>
+  <dl class="slip"><dt>${t('cName')}</dt><dd>${esc(S.n)}</dd><dt>${t('cDes')}</dt><dd>${esc(S.d)}</dd><dt>${t('cFac')}</dt><dd>${esc(S.f)}</dd><dt>${t('cSet')}</dt><dd>${esc(S.p.id)}</dd>${qCounts().m?`<dt>${t('cMcq')}</dt><dd>${r.m} / ${qCounts().m}</dd>`:''}${qCounts().f?`<dt>${t('cFib')}</dt><dd>${r.f} / ${qCounts().f}</dd>`:''}<dt>${t('cSub')}</dt><dd>${esc(r.end)}</dd></dl>
   <div class="sync" id="sync"></div></div>
   <button class="btn" id="rvb">${RVI}${t('rev')}</button>
   <button class="btn ghost" id="csh">${t('shCard')}</button>
@@ -614,11 +598,30 @@ function adminView(){
   <h2 style="font-size:20px;margin:22px 0 8px">Answer keys</h2>
   <div class="card"><p class="note" style="margin-top:0">All questions of every set with the correct answers, set by set, for discussion after the test.</p>
   <button class="btn" id="akb">View answer keys (all sets)</button></div>
+  <h2 style="font-size:20px;margin:22px 0 8px">Exam set</h2>
+  <div class="card"><p class="note" id="esrc" style="margin-top:0;text-align:left"></p>
+  <div class="rvf" id="eopts"></div><p class="note" id="edesc" style="text-align:left"></p>
+  <button class="btn" id="esv" disabled>Apply to all phones</button>
+  <p class="err" id="ee" style="white-space:pre-line"></p><p class="note" id="em"></p></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Question sets</h2>
   <div class="card">
     <p class="note" id="qsrc"></p>
-    <p class="note">Each set needs exactly 25 MCQ and 5 fill-in-the-blank questions. Download the current sets as a CSV, edit it in Excel, then choose it again to publish. (JSON in the same format as data.js also works.)</p>
-    <input type="file" id="qf" accept=".csv,.json,text/csv,application/json" hidden>
+    <p class="note"><b>Upload any file</b> — Excel, CSV, Word, PDF, text, HTML or JSON. Each set needs exactly <b>30 questions</b>, in any mix of multiple-choice and fill-in-the-blank. The app finds the questions, options and answers by itself and shows a preview before anything is published.</p>
+    <details class="qhelp"><summary>How to lay out the file</summary>
+      <p class="note"><b>Word / PDF / text</b> — number each question; options start with A) B) C) D); a question with no options is a fill-in-the-blank:</p>
+      <pre class="qex">Set E
+1. Biomedical waste bins should be:
+A) Open   B) Covered with lids   C) Broken   D) Unmarked
+Answer: B
+2. Waste is stored for not more than ____ hours.
+Answer: 48 | forty eight</pre>
+      <p class="note">An "Answer Key" list at the end (1-B 2-C …) or a * before the correct option also works. Word's automatic numbering is understood.</p>
+      <p class="note"><b>Excel / CSV</b> — one question per row, with columns like Question, A, B, C, D, Answer (add a Set column for several sets; leave A–D empty for a fill-in-the-blank). The CSV template below shows the layout.</p>
+    </details>
+    <label class="note" for="qsn" style="display:block;margin-top:10px">Set name (used when the file does not say which set it is)</label>
+    <input type="text" id="qsn" maxlength="12" autocomplete="off" style="width:100%;margin:4px 0 8px">
+    <label class="note" style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px"><input type="checkbox" id="qkeep" checked style="margin-top:3px"><span>Keep my other sets (only add or replace the sets in this file). Untick to replace everything.</span></label>
+    <input type="file" id="qf" hidden>
     <button class="btn ghost" id="qdl">Download current sets (CSV template)</button>
     <button class="btn ghost" id="qch">Choose file to upload…</button>
     <p class="err" id="qe" style="white-space:pre-line"></p><p class="note" id="qm"></p>
@@ -639,9 +642,46 @@ function adminView(){
   $('aq').oninput=draw;$('as').onchange=draw;draw();
   $('ab').onclick=e=>{const b=e.target.closest('[data-rv]');if(b)adminReview(b.dataset.rv,b)};
   $('akb').onclick=async()=>{await syncBank();keyScreen()};
+  adminExam();
   adminQ();$('adl').onclick=csv;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
 }
 
+function adminExam(){
+  let sel={mode:EXC.mode,set:EXC.set};
+  const ee=m=>{$('ee').textContent=m||'';$('em').textContent=''},em=m=>{$('em').textContent=m||'';$('ee').textContent=''};
+  const opts=()=>[{k:'random',m:'random',s:'',l:'Random',d:'Each person gets a random set, so neighbours see different questions.'},
+    ...Object.keys(BANK).map(k=>({k:'set:'+k,m:'set',s:k,l:'Set '+esc(k),d:'Everyone gets Set '+esc(k)+' ('+BANK[k].mcq.length+' MCQ + '+BANK[k].fib.length+' fill in the blank). Questions and options are still shuffled for each person.'})),
+    {k:'pool',m:'pool',s:'',l:'Mixed',d:'Each person gets a mixed paper: 30 questions picked at random from all sets together.'}];
+  const key=c=>c.mode==='set'?'set:'+c.set:c.mode;
+  const paint=()=>{
+    $('esrc').textContent='Now: '+exLabel(EXC)+(EXC.mode==='set'&&!BANK[EXC.set]?' (this set is not in the current questions, so phones use random)':'')+'.';
+    const o=opts();
+    $('eopts').innerHTML=o.map(x=>`<button type="button" data-k="${esc(x.k)}" class="${x.k===key(sel)?'on':''}">${x.l}</button>`).join('');
+    const cu=o.find(x=>x.k===key(sel));$('edesc').innerHTML=cu?cu.d:'';
+    $('esv').disabled=key(sel)===key(EXC);
+    $('eopts').querySelectorAll('button').forEach(b=>b.onclick=()=>{const x=o.find(y=>y.k===b.dataset.k);sel={mode:x.m,set:x.s};ee('');paint()});
+  };
+  paint();syncExam().then(()=>{if($('esrc')){sel={mode:EXC.mode,set:EXC.set};paint()}});
+  $('esv').onclick=async()=>{
+    if(!navigator.onLine){ee('You are offline. Connect to the internet to apply.');return}
+    const b=$('esv');b.disabled=true;em('Applying…');
+    try{const g=await(await fetch(CFG.SUBMIT_URL+'?action=config',{cache:'no-store'})).json();if(!g||!g.ok)throw 0}
+    catch(e){ee('The results script has not been updated yet. Paste the new Kayakalp_Results_Code.gs into Apps Script and deploy a New version first.');b.disabled=false;return}
+    let j;
+    try{j=await fetch(CFG.SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'saveConfig',pin:sessionStorage.getItem(AP)||'',mode:sel.mode,set:sel.set})}).then(r=>r.json())}
+    catch(e){
+      try{const g=await(await fetch(CFG.SUBMIT_URL+'?action=config',{cache:'no-store'})).json();if(g&&g.ok&&g.mode===sel.mode&&(g.set||'')===sel.set)j=g}catch(e2){}
+      if(!j)j={ok:false,error:'Could not reach the server. Check the internet and try again.'};
+    }
+    if(!j.ok){ee(j.error||'Could not apply.');b.disabled=false;return}
+    setExam(j);paint();em('Applied ✓ — phones use this the next time a person starts the test while online. Tests already in progress are not affected.');
+  };
+}
+function loadImporter(){                                  // the file reader is only downloaded when an admin uploads questions
+  if(window.QImport)return Promise.resolve(window.QImport);
+  return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='import.js';sc.charset='utf-8';
+    sc.onload=()=>res(window.QImport);sc.onerror=()=>rej(new Error('Could not load the file reader. Check the internet connection and try again.'));document.head.appendChild(sc)});
+}
 function adminQ(){
   let pend=null;
   const qe=m=>{$('qe').textContent=m||'';$('qm').textContent=''},qm=m=>{$('qm').textContent=m||'';$('qe').textContent=''};
@@ -657,39 +697,42 @@ function adminQ(){
     a.download='KANQI-questions-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
   };
+  const nextFree=()=>{for(const c of 'ABCDEFGHIJKL')if(!BANK[c])return c;return 'A'};
+  $('qsn').value=nextFree();
   $('qch').onclick=()=>$('qf').click();
   $('qf').onchange=async()=>{
     const f=$('qf').files[0];$('qf').value='';if(!f)return;
-    pend=null;$('qup').hidden=true;$('qpv').innerHTML='';qe('');
-    let txt=await f.text();txt=txt.replace(/^\ufeff/,'');
-    let sets,errs=[];
-    try{
-      if(/\.json$/i.test(f.name)||/^\s*[{\[]/.test(txt)){const j=JSON.parse(txt);sets=j.sets||j}
-      else{
-        const first=txt.split(/\r?\n/)[0],d=[',',';','\t'].map(x=>[x,first.split(x).length]).sort((a,b)=>b[1]-a[1])[0][0];
-        const o=rowsToSets(parseCSV(txt,d));sets=o.sets;errs=o.err;
-      }
-    }catch(e){qe('Could not read this file. Use the CSV template or a JSON file.');return}
-    const bad=errs.length?errs.slice(0,6).join('\n')+(errs.length>6?'\n…and '+(errs.length-6)+' more problems':''):chkSets(sets);
-    if(bad){qe('Not published — please fix:\n'+bad);return}
-    pend=sets;
-    $('qpv').innerHTML='<div class="tw"><table class="tbl"><thead><tr><th>Set</th><th>MCQ</th><th>Fill blanks</th><th>First question</th></tr></thead><tbody>'+
-      Object.keys(sets).map(k=>`<tr><td>${esc(k)}</td><td>${sets[k].mcq.length}</td><td>${sets[k].fib.length}</td><td>${esc(sets[k].mcq[0].q.slice(0,60))}</td></tr>`).join('')+'</tbody></table></div>';
-    qm('File is valid. Check the preview, then publish. Phones pick it up the next time they are online. Exams already in progress are not affected.');
+    pend=null;$('qup').hidden=true;$('qpv').innerHTML='';qe('');qm('Reading '+f.name+'…');
+    let R;
+    try{R=await(await loadImporter()).read(f,{defaultSet:$('qsn').value.trim()||nextFree()})}
+    catch(e){qe(e&&e.message?e.message:'Could not read this file.');return}
+    const bad=R.errs.length?R.errs.slice(0,8).join('\n')+(R.errs.length>8?'\n…and '+(R.errs.length-8)+' more problems':''):'';
+    const bad2=bad||chkSets(R.sets);
+    if(bad2){
+      const sum=Object.keys(R.sets).map(k=>'Set '+k+': '+(R.sets[k].mcq.length+R.sets[k].fib.length)+' questions found').join('\n');
+      qe('Read as '+R.info.format+' — not published yet, please fix:\n'+bad2+(bad&&sum?'\n\n'+sum:''));return;
+    }
+    pend=R.sets;
+    $('qpv').innerHTML='<div class="tw"><table class="tbl"><thead><tr><th>Set</th><th>MCQ</th><th>Fill blanks</th><th>Total</th><th>What happens</th><th>First question</th></tr></thead><tbody>'+
+      Object.keys(pend).map(k=>`<tr><td>${esc(k)}</td><td>${pend[k].mcq.length}</td><td>${pend[k].fib.length}</td><td>${pend[k].mcq.length+pend[k].fib.length}</td><td>${BANK[k]?'Replaces current Set '+esc(k):'New set'}</td><td>${esc(((pend[k].mcq[0]||pend[k].fib[0]).q||'').slice(0,60))}</td></tr>`).join('')+'</tbody></table></div>';
+    qm('Read as '+f.name.split('.').pop().toUpperCase()+' ('+R.info.format+'): '+R.info.found+' questions found, all valid. Check the preview, then publish. Phones pick it up the next time they are online. Exams already in progress are not affected.');
     $('qup').hidden=false;
   };
   $('qup').onclick=async()=>{
     if(!pend)return;if(!navigator.onLine){qe('You are offline. Connect to the internet to publish.');return}
+    const fin=$('qkeep').checked?Object.assign({},BANK,pend):pend,bad=chkSets(fin);
+    if(bad){qe(bad);return}
     $('qup').disabled=true;qm('Publishing…');let j;
-    try{j=await post({action:'saveQuestions',sets:pend})}
+    try{j=await post({action:'saveQuestions',sets:fin})}
     catch(e){                                   // reply unreadable: check whether the server actually took it
       try{const g=await(await fetch(CFG.SUBMIT_URL+'?action=questions',{cache:'no-store'})).json();
-        if(g&&g.sets&&String(g.version)!==BANKV&&Object.keys(g.sets).join()===Object.keys(pend).join())j={ok:true,version:g.version}}catch(e2){}
+        if(g&&g.sets&&String(g.version)!==BANKV&&Object.keys(g.sets).join()===Object.keys(fin).join())j={ok:true,version:g.version}}catch(e2){}
       if(!j)j={ok:false,error:'Could not reach the server. Check the internet and that the script is deployed as a new version.'};
     }
     $('qup').disabled=false;
     if(!j.ok){qe(j.error||'Could not publish.');return}
-    applyBank(pend,j.version);pend=null;$('qup').hidden=true;$('qpv').innerHTML='';paint();qm('Published ✓ — all phones will use these sets.');
+    applyBank(fin,j.version);pend=null;$('qup').hidden=true;$('qpv').innerHTML='';paint();$('qsn').value=nextFree();
+    qm('Published ✓ — all phones will use these sets. (You can now choose which set people get, above.)');
   };
   $('qrs').onclick=async()=>{
     if(!navigator.onLine){qe('You are offline.');return}
@@ -734,7 +777,7 @@ function keyScreen(set){
   $('kbk').onclick=()=>{cur=admin;view();app.style.maxWidth='980px';adminView()};
 }
 function csv(){
-  const H=['Received','Name','Designation','Facility / District','Set','MCQ (of 25)','Fill blanks (of 5)','Total','Out of','Percent','Result','Submitted (participant device)'];
+  const H=['Received','Name','Designation','Facility / District','Set','MCQ score','Fill blanks score','Total','Out of','Percent','Result','Submitted (participant device)'];
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
   const rows=AD.map(r=>[fdate(r.received),r.name,r.designation,r.facility,r.set,r.mcq,r.fib,r.total,r.max,f1(pct(r)),adPass(r)?'Pass':'Fail',r.submitted]);
   const txt='\ufeff'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n');
@@ -745,7 +788,7 @@ function csv(){
 addEventListener('hashchange',()=>{if(location.hash==='#admin')admin()});
 
 /* ---------- start ---------- */
-applyLang();flush();syncBank();
+applyLang();flush();syncBank();syncExam();
 if(location.hash==='#admin')admin();
 else if(S&&S.stage==='exam')run();
 else if(S&&S.stage==='done')result();
