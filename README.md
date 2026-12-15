@@ -33,3 +33,6 @@ After an exam the result screen shows the score, percentage and **Passed / Not p
 ## Answer review
 Participants: result screen > **Review answers** (icon button) opens every question with their answer (green = correct, red = wrong) and the correct answer for wrong / unanswered ones, with All / Correct / Wrong / Skipped filters.
 Admin: Results table > **Review** button on each attempt opens the same full review. Each submission now carries the per-question answers; the script stores them in an **Answers** tab (Attempt ID + JSON). Attempts submitted before this version have no stored review (the Review button shows a message / is greyed out). **Redeploy the updated `Kayakalp_Results_Code.gs` as a new version** for this to work.
+
+## Answer keys (admin)
+Admin page > Answer keys > *View answer keys*: every set with all questions, options and the correct answers (fill-in-the-blank answers include accepted alternatives), set tabs, and a Print / save as PDF button. Uses the questions currently in use (built-in or published).

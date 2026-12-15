@@ -611,6 +611,9 @@ function adminView(){
   <select id="as" aria-label="Sort"><option value="new">Newest first</option><option value="hi">Highest score</option><option value="lo">Lowest score</option><option value="nm">Name A–Z</option></select></div>
   <div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Designation</th><th>Facility / District</th><th>Set</th><th>MCQ</th><th>Fill</th><th>Total</th><th>Result</th><th>Received</th><th>Answers</th></tr></thead><tbody id="ab"></tbody></table></div>
   <p class="note" id="ac"></p>
+  <h2 style="font-size:20px;margin:22px 0 8px">Answer keys</h2>
+  <div class="card"><p class="note" style="margin-top:0">All questions of every set with the correct answers, set by set, for discussion after the test.</p>
+  <button class="btn" id="akb">View answer keys (all sets)</button></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Question sets</h2>
   <div class="card">
     <p class="note" id="qsrc"></p>
@@ -635,6 +638,7 @@ function adminView(){
   };
   $('aq').oninput=draw;$('as').onchange=draw;draw();
   $('ab').onclick=e=>{const b=e.target.closest('[data-rv]');if(b)adminReview(b.dataset.rv,b)};
+  $('akb').onclick=async()=>{await syncBank();keyScreen()};
   adminQ();$('adl').onclick=csv;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
 }
 
@@ -709,6 +713,25 @@ async function adminReview(id,btn){
       back:()=>{cur=admin;view();app.style.maxWidth='980px';adminView()},backTxt:'Back to results',wide:true,f:'all'};
     reviewScreen();
   }catch(e){toast('Could not reach the server.');btn.disabled=false;btn.innerHTML=old}
+}
+let KS='';
+function keyScreen(set){
+  cur=keyScreen;view();app.style.maxWidth='820px';
+  const ks=Object.keys(BANK),L='ABCD';KS=ks.includes(set)?set:ks.includes(KS)?KS:ks[0];
+  const B=BANK[KS],nm=B.mcq.length;
+  app.innerHTML=`<h1>Answer key</h1><p class="sub">Correct answers for discussion · ${ks.length} set${ks.length===1?'':'s'}</p>
+  <div class="rvf noprint" id="kt">${ks.map(k=>`<button type="button" data-k="${esc(k)}" class="${k===KS?'on':''}">Set ${esc(k)}</button>`).join('')}</div>
+  <h2 class="kh">Set ${esc(KS)} · ${nm} multiple-choice</h2>
+  <div class="rvl">${B.mcq.map((m,i)=>`<div class="rvi"><div class="rvn na">${i+1}</div><div class="rvb"><div class="rvq">${esc(m.q)}</div>
+    <ul class="kopts">${m.o.map((o,j)=>`<li class="${j===m.a?'ko':''}"><b>${L[j]}</b>${esc(o)}${j===m.a?' ✓':''}</li>`).join('')}</ul></div></div>`).join('')}</div>
+  <h2 class="kh">Set ${esc(KS)} · ${B.fib.length} fill in the blank</h2>
+  <div class="rvl">${B.fib.map((f,i)=>`<div class="rvi"><div class="rvn na">${nm+i+1}</div><div class="rvb"><div class="rvq">${esc(f.q)}</div>
+    <div class="rva ok">Answer: <b>${esc(f.a)}</b></div>${f.alt&&f.alt.length?`<div class="kalt">Also accepted: ${f.alt.map(esc).join(', ')}</div>`:''}</div></div>`).join('')}</div>
+  <button class="btn ghost noprint" id="kpr">Print / save as PDF</button>
+  <button class="btn ghost noprint" id="kbk">Back to results</button>`;
+  app.querySelectorAll('#kt button').forEach(b=>b.onclick=()=>keyScreen(b.dataset.k));
+  $('kpr').onclick=()=>{try{print()}catch(e){toast('Printing is not available here.')}};
+  $('kbk').onclick=()=>{cur=admin;view();app.style.maxWidth='980px';adminView()};
 }
 function csv(){
   const H=['Received','Name','Designation','Facility / District','Set','MCQ (of 25)','Fill blanks (of 5)','Total','Out of','Percent','Result','Submitted (participant device)'];
