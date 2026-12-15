@@ -1,7 +1,8 @@
 /* KANQ (Kayakalp & NQAS OSCE) : app logic (cover, home, theme, online/offline, Kayakalp exam) */
-const CFG={SECONDS:30,MODE:'set',EARLY_NEXT:true,
+const CFG={SECONDS:30,MODE:'set',EARLY_NEXT:true,PASS_PCT:70,
   SUBMIT_URL:'https://script.google.com/macros/s/AKfycbzjzwfLGgNQqqi8xBCzYDen99uOY-f2QR9EBJAXnyPpJeJL0lWbfOTCKMyo7iM_Tjg8Cg/exec'};
 /* MODE 'set' = each person gets one random set (A-D); 'pool' = random mix of 25 MCQ + 5 blanks from all sets.
+   PASS_PCT = pass mark in percent (70 = 21 of 30).
    SUBMIT_URL = Google Apps Script web-app URL that records results. Results taken offline are queued and sent when online. */
 const K='kayakalp_exam_v1',OB='kq_outbox',TH='kq_theme',app=document.getElementById('app');
 let S=null,timer=null,shown=-1,deferred=null;
@@ -59,37 +60,58 @@ function paintSync(){
 }
 
 /* ---------- PWA install + service worker ---------- */
-/* Header badge: appears while the app is installing / updating, then shows "Done" briefly and disappears. */
-let bt,bMode=null;
+/* Header badge: appears while the app is installing / updating (kept visible long enough to notice),
+   then shows "Done" briefly and disappears. */
+const BUSY_MIN=1600,DONE_SHOW=2500;
+let bt,bMode=null,bStart=0;
 function badge(mode,done){
   const el=$('busy');if(!el)return;clearTimeout(bt);
   if(!mode){el.classList.remove('show','done');bMode=null;return}
+  if(!bMode)bStart=Date.now();
+  if(done){                                             // never flash: wait until the busy state was visible long enough
+    const wait=BUSY_MIN-(Date.now()-bStart);
+    if(wait>0&&!el.classList.contains('done')){bMode=mode;el.classList.add('show');el.classList.remove('done');
+      el.querySelector('em').textContent=t(mode==='upd'?'bUpd':'bInst');bt=setTimeout(()=>badge(mode,true),wait);return}
+  }
   bMode=mode;el.classList.add('show');el.classList.toggle('done',!!done);
   el.querySelector('em').textContent=t(done?'bDone':mode==='upd'?'bUpd':'bInst');
-  if(done)bt=setTimeout(()=>badge(null),2200);
-  else bt=setTimeout(()=>badge(null),60000);          // safety: never get stuck on screen
+  bt=setTimeout(()=>badge(null),done?DONE_SHOW:60000);   // 60 s safety: never get stuck on screen
 }
+const quick=mode=>{badge(mode);badge(mode,true)};        // "it already finished": show busy briefly, then done
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;const b=$('inst');if(b)b.hidden=false});
-addEventListener('appinstalled',()=>{deferred=null;const b=$('inst');if(b)b.hidden=true;badge('inst',true);toast(t('inst'))});
+addEventListener('appinstalled',()=>{deferred=null;const b=$('inst');if(b)b.hidden=true;badge('inst');badge('inst',true);toast(t('inst'))});
 const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+/* Remember which app version this phone last had. If it changed (or is new) the install/update finished before
+   the page could watch it, so we still show the badge. */
+async function verStamp(show,fresh){
+  try{
+    const vs=(await caches.keys()).filter(k=>/^kanq-v\d+$/.test(k)).map(k=>+k.slice(6));if(!vs.length)return;
+    const v='v'+Math.max(...vs),old=localStorage.getItem('kq_sw');localStorage.setItem('kq_sw',v);
+    if(show&&!bMode&&old!==v&&(old||fresh))quick(old?'upd':'inst');   // no stamp yet + app was already installed = existing user, stay silent
+  }catch(e){}
+}
 function trackWorker(w,isUpdate){
   if(!w)return;const mode=isUpdate?'upd':'inst';
-  if(w.state==='activated'||w.state==='redundant')return;
+  if(w.state==='redundant')return;
   badge(mode);
+  const fin=()=>{badge(mode,true);verStamp(false)};
+  if(w.state==='activated'){fin();return}
   w.addEventListener('statechange',()=>{
     if(w.state==='installed'&&isUpdate)toast(t('upd'));
-    if(w.state==='activated')badge(mode,true);                 // finished: show Done, then hide
+    if(w.state==='activated')fin();                            // finished: show Done, then hide
     if(w.state==='redundant')badge(null);                      // failed: just hide
   });
 }
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   const had=!!navigator.serviceWorker.controller;               // true = an older version already runs this page
-  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{
-    if(r.installing)trackWorker(r.installing,had);              // worker already busy when the page loaded
+  const go=()=>navigator.serviceWorker.register('sw.js').then(r=>{
     r.addEventListener('updatefound',()=>trackWorker(r.installing,!!navigator.serviceWorker.controller));
+    if(r.installing)trackWorker(r.installing,had);              // worker already busy when we looked
+    else navigator.serviceWorker.ready.then(()=>{if(!r.installing)verStamp(true,!had)});   // or it already finished
     const check=()=>{r.update().catch(()=>{})};                  // look for a new version now and whenever the app is reopened
     check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
-  }).catch(()=>{}));
+  }).catch(()=>{});
+  go();                                                         // start right away - do not wait for the page 'load' event
 }
 
 /* ---------- header: language + share (QR / link) ---------- */
@@ -341,15 +363,158 @@ function finish(){
   }
   result();
 }
+/* ---------- score card: PNG (summary + answer grid) and PDF (summary + full answer review) ---------- */
+const isPass=(tot,max)=>tot*100>=CFG.PASS_PCT*max;
+const FF='system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Oriya","Noto Sans Devanagari",sans-serif';
+const CW=1080,CH=1527;                                   // A4 proportion
+const C_OK='#1b8a5a',C_BAD='#c0392b',C_NA='#9aa5a3',C_PRI='#0e5a52',C_INK='#12302e',C_MUTE='#5b706d';
+function reviewRows(){
+  return S.p.items.map((it,i)=>{const a=S.a[i];
+    if(it.t==='m'){const has=a!==undefined&&it.o[a];return{n:i+1,q:it.q,st:!has?'na':it.o[a].ok?'ok':'bad',ans:has?it.o[a].x:'',cor:it.o.find(o=>o.ok).x}}
+    const v=String(a==null?'':a).trim();return{n:i+1,q:it.q,st:!v?'na':fibOk(it,a)?'ok':'bad',ans:v,cor:it.a}});
+}
+function wrapTxt(x,text,max){
+  const out=[];let ln='';
+  for(const w of String(text).split(/\s+/).filter(Boolean)){
+    const tst=ln?ln+' '+w:w;
+    if(x.measureText(tst).width<=max){ln=tst;continue}
+    if(ln){out.push(ln);ln=''}
+    if(x.measureText(w).width<=max){ln=w;continue}
+    for(const ch of w){if(x.measureText(ln+ch).width>max){out.push(ln);ln=ch}else ln+=ch}
+  }
+  if(ln)out.push(ln);return out.length?out:[''];
+}
+function fitText(x,text,max,size,weight,fam){            // shrink a single line until it fits
+  let z=size;do{x.font=weight+' '+z+'px '+fam;z-=2}while(x.measureText(text).width>max&&z>16);return text;
+}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function newPage(){const c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,CW,CH);x.textBaseline='alphabetic';return[c,x]}
+function cardSummary(){
+  const r=S.res,rows=reviewRows(),pct=r.max?r.total/r.max*100:0,pass=isPass(r.total,r.max);
+  const[c,x]=newPage();x.textAlign='center';
+  x.fillStyle=C_PRI;x.fillRect(0,0,CW,230);
+  x.fillStyle='#fff';x.font='700 70px Georgia,serif';x.fillText('KANQ',CW/2,102);
+  x.fillStyle='#cfe9e5';x.font='500 30px '+FF;x.fillText('Kayakalp Assessor Exam  ·  Score Card',CW/2,160);
+  x.fillStyle='#e8b94a';x.fillRect(CW/2-60,184,120,5);
+  x.fillStyle=C_INK;fitText(x,S.n,CW-140,54,'700',FF);x.fillText(S.n,CW/2,320);
+  x.fillStyle=C_MUTE;fitText(x,S.d,CW-140,30,'500',FF);x.fillText(S.d,CW/2,366);
+  fitText(x,S.f,CW-140,30,'500',FF);x.fillText(S.f,CW/2,408);
+  x.font='500 26px '+FF;x.fillText('Set '+S.p.id+'   ·   '+r.end,CW/2,452);
+  // score panel
+  x.fillStyle='#f3f8f6';rr(x,70,490,CW-140,420,28);x.fill();
+  x.fillStyle=C_INK;x.font='700 190px Georgia,serif';
+  const a=String(r.total),b=' / '+r.max;x.textAlign='left';
+  const wa=x.measureText(a).width;x.font='500 70px Georgia,serif';const wb=x.measureText(b).width;
+  const sx=(CW-wa-wb)/2;x.font='700 190px Georgia,serif';x.fillText(a,sx,690);
+  x.fillStyle=C_MUTE;x.font='500 70px Georgia,serif';x.fillText(b,sx+wa,690);
+  x.textAlign='center';x.font='600 36px '+FF;x.fillText((Math.round(pct*10)/10).toFixed(1)+'%',CW/2,748);
+  x.fillStyle=pass?C_OK:C_BAD;rr(x,CW/2-210,780,420,86,43);x.fill();
+  x.fillStyle='#fff';x.font='700 44px '+FF;x.fillText(pass?'PASSED':'NOT PASSED',CW/2,840);
+  x.fillStyle=C_MUTE;x.font='500 26px '+FF;x.fillText(`Pass mark: ${Math.ceil(CFG.PASS_PCT*r.max/100)} / ${r.max} (${CFG.PASS_PCT}%)`,CW/2,897);
+  // breakdown
+  [['MCQ',r.m+' / 25'],['Fill in the blanks',r.f+' / 5']].forEach((v,i)=>{
+    const X=70+i*((CW-140)/2+10),w=(CW-140)/2-10;x.fillStyle='#fff';rr(x,X,945,w,110,20);x.fill();
+    x.strokeStyle='#cfdcd8';x.lineWidth=2;x.stroke();
+    x.fillStyle=C_MUTE;x.font='500 25px '+FF;x.fillText(v[0],X+w/2,988);
+    x.fillStyle=C_INK;x.font='700 40px Georgia,serif';x.fillText(v[1],X+w/2,1036);
+  });
+  // answer grid
+  x.fillStyle=C_INK;x.font='700 30px '+FF;x.fillText('Answer review',CW/2,1115);
+  const d=78,g=14,per=10,gx=(CW-(per*d+(per-1)*g))/2;
+  rows.forEach((q,i)=>{
+    const cx=gx+(i%per)*(d+g)+d/2,cy=1150+Math.floor(i/per)*(d+g)+d/2;
+    x.fillStyle=q.st==='ok'?C_OK:q.st==='bad'?C_BAD:C_NA;x.beginPath();x.arc(cx,cy,d/2,0,Math.PI*2);x.fill();
+    x.fillStyle='#fff';x.font='700 30px '+FF;x.fillText(String(q.n),cx,cy+11);
+  });
+  const lg=[['Correct',C_OK],['Wrong',C_BAD],['Not answered',C_NA]],lw=[190,170,240];let lx=(CW-lw.reduce((p,q)=>p+q,0))/2;
+  x.textAlign='left';lg.forEach((l,i)=>{x.fillStyle=l[1];x.beginPath();x.arc(lx+14,1448,14,0,Math.PI*2);x.fill();
+    x.fillStyle=C_MUTE;x.font='500 26px '+FF;x.fillText(l[0],lx+38,1458);lx+=lw[i]});
+  x.textAlign='center';x.fillStyle=C_MUTE;x.font='500 22px '+FF;x.fillText('Generated by KANQ  ·  Q1–25 MCQ, Q26–30 fill in the blanks',CW/2,1500);
+  return c;
+}
+function cardReviewPages(){
+  const r=S.res,rows=reviewRows(),pages=[],M=60,TXT=CW-M*2-80,TOP=170,LIM=CH-90;
+  const probe=document.createElement('canvas').getContext('2d');
+  const lay=q=>{
+    probe.font='600 27px '+FF;const ql=wrapTxt(probe,q.q.replace(/_{3,}/g,'_____'),TXT);
+    probe.font='500 25px '+FF;
+    const al=wrapTxt(probe,'Your answer: '+(q.ans||'Not answered'),TXT),cl=q.st==='ok'?[]:wrapTxt(probe,'Correct answer: '+q.cor,TXT);
+    return{q,ql,al,cl,h:ql.length*37+(al.length+cl.length)*34+44};
+  };
+  let cur=[],y=TOP;
+  rows.map(lay).forEach(L=>{if(y+L.h>LIM&&cur.length){pages.push(cur);cur=[];y=TOP}cur.push(L);y+=L.h});
+  if(cur.length)pages.push(cur);
+  return pages.map((items,pi)=>{
+    const[c,x]=newPage();
+    x.fillStyle=C_PRI;x.fillRect(0,0,CW,120);
+    x.fillStyle='#fff';x.textAlign='left';x.font='700 40px Georgia,serif';x.fillText('KANQ  ·  Answer review',M,76);
+    x.textAlign='right';x.font='500 26px '+FF;x.fillStyle='#cfe9e5';x.fillText(`${r.total} / ${r.max}`,CW-M,76);
+    x.textAlign='left';x.fillStyle=C_MUTE;x.font='500 26px '+FF;x.fillText(S.n+'  ·  Set '+S.p.id,M,152);
+    let Y=TOP+10;
+    items.forEach(L=>{
+      const col=L.q.st==='ok'?C_OK:L.q.st==='bad'?C_BAD:C_NA;
+      x.fillStyle=col;x.beginPath();x.arc(M+26,Y+14,26,0,Math.PI*2);x.fill();
+      x.fillStyle='#fff';x.textAlign='center';x.font='700 24px '+FF;x.fillText(String(L.q.n),M+26,Y+23);
+      x.textAlign='left';let ty=Y+14;
+      x.fillStyle=C_INK;x.font='600 27px '+FF;L.ql.forEach(l=>{x.fillText(l,M+80,ty+9);ty+=37});
+      x.font='500 25px '+FF;x.fillStyle=col;L.al.forEach(l=>{x.fillText(l,M+80,ty+9);ty+=34});
+      x.fillStyle=C_OK;L.cl.forEach(l=>{x.fillText(l,M+80,ty+9);ty+=34});
+      Y+=L.h;x.strokeStyle='#e3ebe8';x.lineWidth=2;x.beginPath();x.moveTo(M,Y-16);x.lineTo(CW-M,Y-16);x.stroke();
+    });
+    x.textAlign='center';x.fillStyle=C_MUTE;x.font='500 22px '+FF;x.fillText(`Page ${pi+2} of ${pages.length+1}`,CW/2,CH-36);
+    return c;
+  });
+}
+function makePdf(jpgs,w,h){                               // tiny PDF writer: one JPEG per A4 page
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const add=d=>{const b=typeof d==='string'?enc.encode(d):d;parts.push(b);len+=b.length};
+  const obj=(id,body,stream)=>{offs[id]=len;add(id+' 0 obj\n'+body);if(stream!==undefined){add('\nstream\n');add(stream);add('\nendstream')}add('\nendobj\n')};
+  const n=jpgs.length,N=3+3*n;add('%PDF-1.4\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Count '+n+' /Kids ['+jpgs.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>');
+  jpgs.forEach((j,i)=>{const p=3+3*i,cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    obj(p,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+(p+2)+' 0 R >> >> /Contents '+(p+1)+' 0 R >>');
+    obj(p+1,'<< /Length '+cs.length+' >>',cs);
+    obj(p+2,'<< /Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+j.length+' >>',j)});
+  const xr=len;add('xref\n0 '+N+'\n0000000000 65535 f \n');
+  for(let i=1;i<N;i++)add(String(offs[i]).padStart(10,'0')+' 00000 n \n');
+  add('trailer\n<< /Size '+N+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');
+  return new Blob(parts,{type:'application/pdf'});
+}
+const toBlob=(c,type,q)=>new Promise(r=>c.toBlob(r,type,q));
+const cardName=ext=>'KANQ-ScoreCard-'+(String(S.n).replace(/[^\p{L}\p{N}]+/gu,'_').replace(/^_|_$/g,'')||'result')+'.'+ext;
+function saveFile(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+async function cardPng(){return new File([await toBlob(cardSummary(),'image/png')],cardName('png'),{type:'image/png'})}
+async function cardPdf(){
+  const pages=[cardSummary(),...cardReviewPages()],jp=[];
+  for(const c of pages)jp.push(new Uint8Array(await(await toBlob(c,'image/jpeg',0.9)).arrayBuffer()));
+  return new File([makePdf(jp,CW,CH)],cardName('pdf'),{type:'application/pdf'});
+}
+async function cardAct(btn,fn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent=t('cardBusy');
+  try{await fn()}catch(e){if(!(e&&e.name==='AbortError'))toast('Could not create the score card.')}
+  btn.disabled=false;btn.textContent=old;
+}
 function result(){
   cur=result;view();const r=S.res;
   app.innerHTML=`<h1>${t('done')}</h1><p class="sub">${t('thanks',esc(S.n))}</p>
   <div class="card"><div class="score">${r.total}<small style="font-size:28px;color:var(--mute)"> / ${r.max}</small></div>
+  <div class="pcs">${f1(r.max?r.total/r.max*100:0)}%</div><span class="pf ${isPass(r.total,r.max)?'ok':'no'}">${t(isPass(r.total,r.max)?'pass':'fail')}</span>
+  <p class="note" style="text-align:center;margin:8px 0 0">${t('pm',Math.ceil(CFG.PASS_PCT*r.max/100),r.max,CFG.PASS_PCT)}</p>
   <dl class="slip"><dt>${t('cName')}</dt><dd>${esc(S.n)}</dd><dt>${t('cDes')}</dt><dd>${esc(S.d)}</dd><dt>${t('cFac')}</dt><dd>${esc(S.f)}</dd><dt>${t('cSet')}</dt><dd>${esc(S.p.id)}</dd><dt>${t('cMcq')}</dt><dd>${r.m} / 25</dd><dt>${t('cFib')}</dt><dd>${r.f} / 5</dd><dt>${t('cSub')}</dt><dd>${esc(r.end)}</dd></dl>
   <div class="sync" id="sync"></div></div>
+  <button class="btn" id="csh">${t('shCard')}</button>
+  <div class="row2"><button class="btn ghost" id="csi">${t('svImg')}</button><button class="btn ghost" id="csp">${t('svPdf')}</button></div>
   <button class="btn ghost" id="rs">${t('newP')}</button>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   paintSync();
+  $('csh').onclick=e=>cardAct(e.currentTarget,async()=>{
+    const f=await cardPng();
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'KANQ',text:'KANQ score card'});return}
+    saveFile(f);
+  });
+  $('csi').onclick=e=>cardAct(e.currentTarget,async()=>saveFile(await cardPng()));
+  $('csp').onclick=e=>cardAct(e.currentTarget,async()=>saveFile(await cardPdf()));
   const clear=()=>{try{localStorage.removeItem(K)}catch(e){}S=null};
   const b=$('rs');b.onclick=()=>{if(b.dataset.s){clear();landing()}else{b.dataset.s=1;b.textContent=t('clr')}};
   $('hm').onclick=()=>{if(outbox().length&&S&&outbox().some(p=>p.id===S.t0)){toast(t('willSend'));}clear();home()};
@@ -359,7 +524,7 @@ function result(){
 const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYEOFF='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
 const AP='kq_admin_pin';let AD=[];
-const num=x=>Number(x)||0,pct=r=>num(r.total)/(num(r.max)||30)*100,f1=x=>(Math.round(x*10)/10).toFixed(1);
+const num=x=>Number(x)||0,adPass=r=>isPass(num(r.total),num(r.max)||30),pct=r=>num(r.total)/(num(r.max)||30)*100,f1=x=>(Math.round(x*10)/10).toFixed(1);
 const fdate=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})};
 function adminLock(msg){
   cur=admin;view();app.style.maxWidth='980px';
@@ -394,17 +559,17 @@ async function adminLoad(pin){
 function adminView(){
   const n=AD.length,avg=n?AD.reduce((s,r)=>s+num(r.total),0)/n:0,mx=n?Math.max(...AD.map(r=>num(r.total))):0,mn=n?Math.min(...AD.map(r=>num(r.total))):0;
   const grp={};
-  AD.forEach(r=>{const raw=String(r.facility||'').trim()||'(blank)',k=raw.toLowerCase().replace(/\s+/g,' ');(grp[k]=grp[k]||{name:raw,n:0,sum:0,p:0});const g=grp[k];g.n++;g.sum+=num(r.total);g.p+=pct(r)});
+  AD.forEach(r=>{const raw=String(r.facility||'').trim()||'(blank)',k=raw.toLowerCase().replace(/\s+/g,' ');(grp[k]=grp[k]||{name:raw,n:0,sum:0,p:0,ps:0});const g=grp[k];g.n++;if(adPass(r))g.ps++;g.sum+=num(r.total);g.p+=pct(r)});
   const fac=Object.values(grp).sort((a,b)=>b.p/b.n-a.p/a.n);
   app.innerHTML=`<h1>Results</h1><p class="sub">${n} attempt${n===1?'':'s'} recorded</p>
-  <div class="stats"><div><b>${n}</b><span>Attempts</span></div><div><b>${n?f1(avg):'–'}</b><span>Average score</span></div><div><b>${n?mx:'–'}</b><span>Highest</span></div><div><b>${n?mn:'–'}</b><span>Lowest</span></div></div>
+  <div class="stats"><div><b>${n}</b><span>Attempts</span></div><div><b>${n?f1(avg):'–'}</b><span>Average score</span></div><div><b>${n?mx:'–'}</b><span>Highest</span></div><div><b>${n?mn:'–'}</b><span>Lowest</span></div><div><b>${n?Math.round(AD.filter(adPass).length/n*100)+'%':'–'}</b><span>Pass rate (${CFG.PASS_PCT}%)</span></div></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Facility-wise average</h2>
-  <div class="tw"><table class="tbl"><thead><tr><th>Facility / District</th><th>Attempts</th><th>Avg score</th><th>Avg %</th></tr></thead><tbody>
-  ${fac.map(g=>`<tr><td>${esc(g.name)}</td><td>${g.n}</td><td>${f1(g.sum/g.n)}</td><td>${f1(g.p/g.n)}%</td></tr>`).join('')||'<tr><td colspan="4">No data yet</td></tr>'}</tbody></table></div>
+  <div class="tw"><table class="tbl"><thead><tr><th>Facility / District</th><th>Attempts</th><th>Avg score</th><th>Avg %</th><th>Passed</th></tr></thead><tbody>
+  ${fac.map(g=>`<tr><td>${esc(g.name)}</td><td>${g.n}</td><td>${f1(g.sum/g.n)}</td><td>${f1(g.p/g.n)}%</td><td>${g.ps} / ${g.n}</td></tr>`).join('')||'<tr><td colspan="5">No data yet</td></tr>'}</tbody></table></div>
   <h2 style="font-size:20px;margin:22px 0 8px">All results</h2>
   <div class="atools"><input id="aq" type="text" placeholder="Search name, facility, designation…" autocomplete="off">
   <select id="as" aria-label="Sort"><option value="new">Newest first</option><option value="hi">Highest score</option><option value="lo">Lowest score</option><option value="nm">Name A–Z</option></select></div>
-  <div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Designation</th><th>Facility / District</th><th>Set</th><th>MCQ</th><th>Fill</th><th>Total</th><th>Received</th></tr></thead><tbody id="ab"></tbody></table></div>
+  <div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Designation</th><th>Facility / District</th><th>Set</th><th>MCQ</th><th>Fill</th><th>Total</th><th>Result</th><th>Received</th></tr></thead><tbody id="ab"></tbody></table></div>
   <p class="note" id="ac"></p>
   <h2 style="font-size:20px;margin:22px 0 8px">Question sets</h2>
   <div class="card">
@@ -425,7 +590,7 @@ function adminView(){
     const q=$('aq').value.trim().toLowerCase(),s=$('as').value;
     let l=AD.filter(r=>!q||[r.name,r.facility,r.designation,r.set].join(' ').toLowerCase().includes(q));
     l=[...l].sort(s==='hi'?(a,b)=>num(b.total)-num(a.total):s==='lo'?(a,b)=>num(a.total)-num(b.total):s==='nm'?(a,b)=>String(a.name).localeCompare(String(b.name)):(a,b)=>new Date(b.received)-new Date(a.received));
-    $('ab').innerHTML=l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.designation)}</td><td>${esc(r.facility)}</td><td>${esc(r.set)}</td><td>${esc(r.mcq)}</td><td>${esc(r.fib)}</td><td><b>${esc(r.total)}</b>/${esc(r.max)}</td><td>${esc(fdate(r.received))}</td></tr>`).join('')||'<tr><td colspan="9">No matching results</td></tr>';
+    $('ab').innerHTML=l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.designation)}</td><td>${esc(r.facility)}</td><td>${esc(r.set)}</td><td>${esc(r.mcq)}</td><td>${esc(r.fib)}</td><td><b>${esc(r.total)}</b>/${esc(r.max)}</td><td style="font-weight:700;color:var(--${adPass(r)?'ok':'bad'})">${adPass(r)?'Pass':'Fail'}</td><td>${esc(fdate(r.received))}</td></tr>`).join('')||'<tr><td colspan="10">No matching results</td></tr>';
     $('ac').textContent=l.length+' shown';
   };
   $('aq').oninput=draw;$('as').onchange=draw;draw();
@@ -491,9 +656,9 @@ function adminQ(){
   };
 }
 function csv(){
-  const H=['Received','Name','Designation','Facility / District','Set','MCQ (of 25)','Fill blanks (of 5)','Total','Out of','Percent','Submitted (participant device)'];
+  const H=['Received','Name','Designation','Facility / District','Set','MCQ (of 25)','Fill blanks (of 5)','Total','Out of','Percent','Result','Submitted (participant device)'];
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-  const rows=AD.map(r=>[fdate(r.received),r.name,r.designation,r.facility,r.set,r.mcq,r.fib,r.total,r.max,f1(pct(r)),r.submitted]);
+  const rows=AD.map(r=>[fdate(r.received),r.name,r.designation,r.facility,r.set,r.mcq,r.fib,r.total,r.max,f1(pct(r)),adPass(r)?'Pass':'Fail',r.submitted]);
   const txt='\ufeff'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));
   a.download='KANQ-results-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();

@@ -1,5 +1,5 @@
 /* KANQ service worker: precache app shell, work fully offline. Bump VERSION on every release. */
-const VERSION='kanq-v7';
+const VERSION='kanq-v9';
 const SHELL=['./','index.html','app.js','data.js','i18n.js','lib/qrcode.js','manifest.webmanifest',
   'icons/icon-192.png','icons/icon-512.png','icons/maskable-192.png','icons/maskable-512.png',
   'icons/apple-touch-icon.png','icons/favicon-48.png','icons/cover-icon.png'];
