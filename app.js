@@ -1,5 +1,5 @@
-/* KANQ (Kayakalp & NQAS OSCE) : app logic (cover, home, theme, online/offline, Kayakalp exam) */
-const CFG={SECONDS:30,MODE:'set',EARLY_NEXT:true,PASS_PCT:70,
+/* KANQI (Kayakalp & NQAS initiative) : app logic (cover, home, theme, online/offline, Kayakalp exam) */
+const CFG={SECONDS:60,MODE:'set',EARLY_NEXT:true,PASS_PCT:70,
   SUBMIT_URL:'https://script.google.com/macros/s/AKfycbzjzwfLGgNQqqi8xBCzYDen99uOY-f2QR9EBJAXnyPpJeJL0lWbfOTCKMyo7iM_Tjg8Cg/exec'};
 /* MODE 'set' = each person gets one random set (A-D); 'pool' = random mix of 25 MCQ + 5 blanks from all sets.
    PASS_PCT = pass mark in percent (70 = 21 of 30).
@@ -132,7 +132,7 @@ function applyLang(){
   const h=document.documentElement;h.lang=LH[lang];h.dataset.lang=lang;
   $('langc').textContent=LC[lang];$('lang').setAttribute('aria-label',t('langT'));$('lang').title=t('langT');
   $('share').setAttribute('aria-label',t('shT'));$('share').title=t('shT');
-  document.title='KANQ – '+L.en.sub;paintNet();paintTheme();paintBadge();
+  document.title='KANQI – '+L.en.sub;paintNet();paintTheme();paintBadge();
 }
 function setLang(l){
   lang=l;try{localStorage.setItem(LK,l)}catch(e){}applyLang();
@@ -162,7 +162,7 @@ function qrPng(u){
   const top=pad+64,H=top+qs+28+lines.length*(fs+8)+pad;
   c.width=W;c.height=H;x.fillStyle='#fff';x.fillRect(0,0,W,H);
   x.textAlign='center';x.textBaseline='alphabetic';
-  x.fillStyle='#0e5a52';x.font='700 46px Georgia,serif';x.fillText('KANQ',W/2,pad+40);x.fillStyle='#ff9933';x.fillRect(W/2-36,pad+50,72,5);
+  x.fillStyle='#0e5a52';x.font='700 46px Georgia,serif';x.fillText('KANQI',W/2,pad+40);x.fillStyle='#ff9933';x.fillRect(W/2-36,pad+50,72,5);
   const ox=(W-qs)/2;x.fillStyle='#000';
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(ox+(k+quiet)*px,top+(r+quiet)*px,px,px);
   x.fillStyle='#0e5a52';x.font=ff;
@@ -177,13 +177,13 @@ $('share').onclick=()=>{
   <div class="sharebox">${svg?`<div id="qr">${svg}</div>`:''}<div class="link">${esc(u)}</div></div>
   <button class="btn" id="shn">${t('shAll')}</button>
   <div class="row2"><button class="btn ghost" id="cp">${t('copy')}</button><button class="btn ghost" id="sv">${t('saveQr')}</button></div>`);
-  const file=async()=>{const bl=await qrPng(u);return bl?new File([bl],'KANQ-QR.png',{type:'image/png'}):null};
+  const file=async()=>{const bl=await qrPng(u);return bl?new File([bl],'KANQI-QR.png',{type:'image/png'}):null};
   b.querySelector('#shn').onclick=async()=>{
     try{
       const f=await file();
       if(navigator.share){
-        if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'KANQ',text:msg});return}
-        await navigator.share({title:'KANQ',text:t('shTxt'),url:u});return;
+        if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'KANQI',text:msg});return}
+        await navigator.share({title:'KANQI',text:t('shTxt'),url:u});return;
       }
     }catch(e){if(e&&e.name==='AbortError')return}
     copyLink(u);
@@ -191,7 +191,7 @@ $('share').onclick=()=>{
   b.querySelector('#cp').onclick=()=>copyLink(u);
   b.querySelector('#sv').onclick=async()=>{
     const f=await file();if(!f)return;
-    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='KANQ-QR.png';document.body.appendChild(a);a.click();
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='KANQI-QR.png';document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
   };
 };
@@ -206,8 +206,8 @@ function setCover(on){document.body.classList.toggle('on-cover',on)}
 function cover(){
   cur=cover;setCover(true);scrollTo(0,0);
   app.style.cssText='max-width:none;padding:0';
-  app.innerHTML=`<section class="cover"><img src="icons/cover-icon.png" alt="KANQ">
-  <h1>KANQ<small>${esc(t('sub'))}</small></h1>
+  app.innerHTML=`<section class="cover"><img src="icons/cover-icon.png" alt="KANQI">
+  <h1>KANQI<small>${esc(t('sub'))}</small></h1>
   <p>${t('org')}</p><p>${t('tag')}</p>
   <div class="chips"><b>${t('chipK')}</b><b>NQAS OSCE</b><b>${t('chipO')}</b></div>
   <button class="btn" id="enter">${t('start')}</button>
@@ -411,7 +411,7 @@ function cardSummary(){
   const r=S.res,rows=reviewRows(),pct=r.max?r.total/r.max*100:0,pass=isPass(r.total,r.max);
   const[c,x]=newPage();x.textAlign='center';
   x.fillStyle=C_PRI;x.fillRect(0,0,CW,230);x.fillStyle='#ff9933';x.fillRect(0,230,CW,8);
-  x.fillStyle='#fff';x.font='700 70px Georgia,serif';x.fillText('KANQ',CW/2,102);
+  x.fillStyle='#fff';x.font='700 70px Georgia,serif';x.fillText('KANQI',CW/2,102);
   x.fillStyle='#cfe9e5';x.font='500 30px '+FF;x.fillText('Kayakalp Assessor Exam  ·  Score Card',CW/2,160);
   x.fillStyle='#ff9933';x.fillRect(CW/2-60,184,120,5);
   x.fillStyle=C_INK;fitText(x,S.n,CW-140,54,'700',FF);x.fillText(S.n,CW/2,320);
@@ -447,7 +447,7 @@ function cardSummary(){
   const lg=[['Correct',C_OK],['Wrong',C_BAD],['Not answered',C_NA]],lw=[190,170,240];let lx=(CW-lw.reduce((p,q)=>p+q,0))/2;
   x.textAlign='left';lg.forEach((l,i)=>{x.fillStyle=l[1];x.beginPath();x.arc(lx+14,1448,14,0,Math.PI*2);x.fill();
     x.fillStyle=C_MUTE;x.font='500 26px '+FF;x.fillText(l[0],lx+38,1458);lx+=lw[i]});
-  x.textAlign='center';x.fillStyle=C_MUTE;x.font='500 22px '+FF;x.fillText('Generated by KANQ  ·  Q1–25 MCQ, Q26–30 fill in the blanks',CW/2,1500);
+  x.textAlign='center';x.fillStyle=C_MUTE;x.font='500 22px '+FF;x.fillText('Generated by KANQI  ·  Q1–25 MCQ, Q26–30 fill in the blanks',CW/2,1500);
   return c;
 }
 function cardReviewPages(){
@@ -465,7 +465,7 @@ function cardReviewPages(){
   return pages.map((items,pi)=>{
     const[c,x]=newPage();
     x.fillStyle=C_PRI;x.fillRect(0,0,CW,120);x.fillStyle='#ff9933';x.fillRect(0,120,CW,6);
-    x.fillStyle='#fff';x.textAlign='left';x.font='700 40px Georgia,serif';x.fillText('KANQ  ·  Answer review',M,76);
+    x.fillStyle='#fff';x.textAlign='left';x.font='700 40px Georgia,serif';x.fillText('KANQI  ·  Answer review',M,76);
     x.textAlign='right';x.font='500 26px '+FF;x.fillStyle='#cfe9e5';x.fillText(`${r.total} / ${r.max}`,CW-M,76);
     x.textAlign='left';x.fillStyle=C_MUTE;x.font='500 26px '+FF;x.fillText(S.n+'  ·  Set '+S.p.id,M,152);
     let Y=TOP+10;
@@ -500,7 +500,7 @@ function makePdf(jpgs,w,h){                               // tiny PDF writer: on
   return new Blob(parts,{type:'application/pdf'});
 }
 const toBlob=(c,type,q)=>new Promise(r=>c.toBlob(r,type,q));
-const cardName=ext=>'KANQ-ScoreCard-'+(String(S.n).replace(/[^\p{L}\p{N}]+/gu,'_').replace(/^_|_$/g,'')||'result')+'.'+ext;
+const cardName=ext=>'KANQI-ScoreCard-'+(String(S.n).replace(/[^\p{L}\p{N}]+/gu,'_').replace(/^_|_$/g,'')||'result')+'.'+ext;
 function saveFile(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 async function cardPng(){return new File([await toBlob(cardSummary(),'image/png')],cardName('png'),{type:'image/png'})}
 async function cardPdf(){
@@ -550,7 +550,7 @@ function result(){
   $('rvb').onclick=()=>{RV={rows:reviewRows(),sub:S.n+'  ·  '+r.total+' / '+r.max,back:result,backTxt:t('bkRes'),wide:false,f:'all'};reviewScreen()};
   $('csh').onclick=e=>cardAct(e.currentTarget,async()=>{
     const f=await cardPng();
-    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'KANQ',text:'KANQ score card'});return}
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'KANQI',text:'KANQI score card'});return}
     saveFile(f);
   });
   $('csi').onclick=e=>cardAct(e.currentTarget,async()=>saveFile(await cardPng()));
@@ -654,7 +654,7 @@ function adminQ(){
   paint();
   $('qdl').onclick=()=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bankCSV(BANK)],{type:'text/csv;charset=utf-8'}));
-    a.download='KANQ-questions-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();
+    a.download='KANQI-questions-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
   };
   $('qch').onclick=()=>$('qf').click();
@@ -739,7 +739,7 @@ function csv(){
   const rows=AD.map(r=>[fdate(r.received),r.name,r.designation,r.facility,r.set,r.mcq,r.fib,r.total,r.max,f1(pct(r)),adPass(r)?'Pass':'Fail',r.submitted]);
   const txt='\ufeff'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));
-  a.download='KANQ-results-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();
+  a.download='KANQI-results-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 addEventListener('hashchange',()=>{if(location.hash==='#admin')admin()});

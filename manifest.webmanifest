@@ -1,7 +1,7 @@
 {
-  "name": "KANQ",
-  "short_name": "KANQ",
-  "description": "KANQ – Kayakalp & NQAS OSCE for NHM Odisha, in English, Odia and Hindi. Works offline.",
+  "name": "KANQI",
+  "short_name": "KANQI",
+  "description": "KANQI – Kayakalp & NQAS initiative for NHM Odisha, in English, Odia and Hindi. Works offline.",
   "start_url": "./index.html",
   "scope": "./",
   "id": "./",

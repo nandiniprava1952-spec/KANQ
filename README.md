@@ -1,4 +1,4 @@
-# KANQ – Kayakalp & NQAS OSCE (PWA)
+# KANQI – Kayakalp & NQAS initiative (PWA)
 
 Installable, offline-capable app for NHM Odisha: Kayakalp assessor exam + NQAS OSCE section.
 
