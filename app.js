@@ -63,22 +63,35 @@ function paintSync(){
 /* Header badge: appears while the app is installing / updating (kept visible long enough to notice),
    then shows "Done" briefly and disappears. */
 const BUSY_MIN=1600,DONE_SHOW=2500;
-let bt,bMode=null,bStart=0;
+let bt,bMode=null,bStart=0,bDone=false;
+const canInstall=()=>!!deferred&&!standalone();
+function paintBadge(){                                    // draws the state on the header pill and on the cover badge (under "Get started")
+  const txt=bMode?t(bDone?'bDone':bMode==='upd'?'bUpd':'bInst'):'';
+  ['busy','cbusy'].forEach(id=>{const el=$(id);if(!el)return;
+    el.classList.toggle('show',!!bMode);el.classList.toggle('done',!!bMode&&bDone);
+    const em=el.querySelector('em');if(em)em.textContent=txt});
+  const ci=$('cinst');if(ci)ci.hidden=!canInstall()||!!bMode;   // the Install button gives way to the progress badge
+}
 function badge(mode,done){
-  const el=$('busy');if(!el)return;clearTimeout(bt);
-  if(!mode){el.classList.remove('show','done');bMode=null;return}
+  clearTimeout(bt);
+  if(!mode){bMode=null;bDone=false;paintBadge();return}
   if(!bMode)bStart=Date.now();
-  if(done){                                             // never flash: wait until the busy state was visible long enough
+  if(done&&!bDone){                                       // never flash: keep the busy state visible long enough
     const wait=BUSY_MIN-(Date.now()-bStart);
-    if(wait>0&&!el.classList.contains('done')){bMode=mode;el.classList.add('show');el.classList.remove('done');
-      el.querySelector('em').textContent=t(mode==='upd'?'bUpd':'bInst');bt=setTimeout(()=>badge(mode,true),wait);return}
+    if(wait>0){bMode=mode;bDone=false;paintBadge();bt=setTimeout(()=>badge(mode,true),wait);return}
   }
-  bMode=mode;el.classList.add('show');el.classList.toggle('done',!!done);
-  el.querySelector('em').textContent=t(done?'bDone':mode==='upd'?'bUpd':'bInst');
-  bt=setTimeout(()=>badge(null),done?DONE_SHOW:60000);   // 60 s safety: never get stuck on screen
+  bMode=mode;bDone=!!done;paintBadge();
+  bt=setTimeout(()=>badge(null),done?DONE_SHOW:60000);     // 60 s safety: never get stuck on screen
 }
 const quick=mode=>{badge(mode);badge(mode,true)};        // "it already finished": show busy briefly, then done
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;const b=$('inst');if(b)b.hidden=false});
+async function doInstall(){                               // used by the Install button on the cover and on Home
+  const d=deferred;if(!d)return;deferred=null;
+  let c=null;try{d.prompt();c=await d.userChoice}catch(e){}
+  const b=$('inst');if(b)b.hidden=true;
+  if(c&&c.outcome==='accepted')badge('inst');             // shows "Installing…" until the browser reports it is installed
+  paintBadge();
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;const b=$('inst');if(b)b.hidden=false;paintBadge()});
 addEventListener('appinstalled',()=>{deferred=null;const b=$('inst');if(b)b.hidden=true;badge('inst');badge('inst',true);toast(t('inst'))});
 const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone;
 /* Remember which app version this phone last had. If it changed (or is new) the install/update finished before
@@ -119,7 +132,7 @@ function applyLang(){
   const h=document.documentElement;h.lang=LH[lang];h.dataset.lang=lang;
   $('langc').textContent=LC[lang];$('lang').setAttribute('aria-label',t('langT'));$('lang').title=t('langT');
   $('share').setAttribute('aria-label',t('shT'));$('share').title=t('shT');
-  document.title='KANQ – '+L.en.sub;paintNet();paintTheme();if(bMode&&$('busy'))badge(bMode,$('busy').classList.contains('done'));
+  document.title='KANQ – '+L.en.sub;paintNet();paintTheme();paintBadge();
 }
 function setLang(l){
   lang=l;try{localStorage.setItem(LK,l)}catch(e){}applyLang();
@@ -197,9 +210,14 @@ function cover(){
   <h1>KANQ<small>${esc(t('sub'))}</small></h1>
   <p>${t('org')}</p><p>${t('tag')}</p>
   <div class="chips"><b>${t('chipK')}</b><b>NQAS OSCE</b><b>${t('chipO')}</b></div>
-  <button class="btn" id="enter">${t('start')}</button><div class="ver" id="ver">v1.2</div></section>`;
+  <button class="btn" id="enter">${t('start')}</button>
+  <div class="cslot"><button class="cinst" id="cinst" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>${t('install')}</button>
+  <div class="pill busy cb" id="cbusy" role="status" aria-live="polite"><i></i><em style="font-style:normal"></em></div>
+  ${/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone()?`<p class="chint">${t('ios')}</p>`:''}</div>
+  <div class="ver" id="ver">v1.2</div></section>`;
   {let c=0,tm;$('ver').onclick=()=>{c++;clearTimeout(tm);tm=setTimeout(()=>c=0,2000);if(c>=5){c=0;admin()}}}
   $('enter').onclick=()=>{try{sessionStorage.setItem('kq_seen',1)}catch(e){}home()};
+  $('cinst').onclick=doInstall;paintBadge();
 }
 function view(){setCover(false);app.style.cssText='';scrollTo(0,0)}
 function home(){
@@ -215,7 +233,7 @@ function home(){
   $('m2').onclick=()=>toast(t('soonT'));
   $('cv').onclick=()=>{try{sessionStorage.removeItem('kq_seen')}catch(e){}cover()};
   const b=$('inst');b.hidden=!deferred||standalone();
-  b.onclick=async()=>{if(!deferred)return;deferred.prompt();const c=await deferred.userChoice;deferred=null;b.hidden=true;if(c&&c.outcome==='accepted')badge('inst')};
+  b.onclick=doInstall;
 }
 const g=id=>$(id).value.trim();
 function landing(){

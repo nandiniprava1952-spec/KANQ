@@ -12,7 +12,7 @@ Installable, offline-capable app for NHM Odisha: Kayakalp assessor exam + NQAS O
 5. Open that link on a phone: Android Chrome → **Install app**; iPhone Safari → **Share → Add to Home Screen**.
 
 ## Updating
-Edit files, commit, then change `VERSION` in `sw.js` (e.g. `kanq-v10`) so phones fetch the new version. While a phone installs or updates, a small spinner badge appears in the header and disappears when finished.
+Edit files, commit, then change `VERSION` in `sw.js` (e.g. `kanq-v11`) so phones fetch the new version. While a phone installs or updates, a small spinner badge appears in the header and disappears when finished.
 
 ## Files
 - `index.html` – shell & styles · `app.js` – logic · `i18n.js` – English/Odia/Hindi text · `data.js` – Kayakalp question sets A–D
