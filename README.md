@@ -12,7 +12,7 @@ Installable, offline-capable app for NHM Odisha: Kayakalp assessor exam + NQAS O
 5. Open that link on a phone: Android Chrome → **Install app**; iPhone Safari → **Share → Add to Home Screen**.
 
 ## Updating
-Edit files, commit, then change `VERSION` in `sw.js` (e.g. `kanq-v12`) so phones fetch the new version. While a phone installs or updates, a small spinner badge appears in the header and disappears when finished.
+Edit files, commit, then change `VERSION` in `sw.js` (e.g. `kanq-v13`) so phones fetch the new version. While a phone installs or updates, a small spinner badge appears in the header and disappears when finished.
 
 ## Files
 - `index.html` – shell & styles · `app.js` – logic · `i18n.js` – English/Odia/Hindi text · `data.js` – Kayakalp question sets A–D
@@ -29,3 +29,7 @@ CSV columns: `Set, Type (MCQ/FIB), Question, Option 1-4, Answer (MCQ: 1-4; FIB: 
 
 ## Score card
 After an exam the result screen shows the score, percentage and **Passed / Not passed** (pass mark `PASS_PCT` in `app.js`, default 70 = 21 of 30). Buttons: **Share score card** (PNG via the phone share sheet, e.g. WhatsApp), **Save image** (PNG: score card + coloured 1-30 answer grid) and **Save PDF** (A4: score card + full answer review with the correct answers). Everything is drawn on the phone, so it works offline. The admin table and CSV also show Pass/Fail and the pass rate.
+
+## Answer review
+Participants: result screen > **Review answers** (icon button) opens every question with their answer (green = correct, red = wrong) and the correct answer for wrong / unanswered ones, with All / Correct / Wrong / Skipped filters.
+Admin: Results table > **Review** button on each attempt opens the same full review. Each submission now carries the per-question answers; the script stores them in an **Answers** tab (Attempt ID + JSON). Attempts submitted before this version have no stored review (the Review button shows a message / is greyed out). **Redeploy the updated `Kayakalp_Results_Code.gs` as a new version** for this to work.

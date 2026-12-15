@@ -376,7 +376,7 @@ function finish(){
   S.stage='done';S.res={m,f,total:m+f,max:its.length,end:new Date().toLocaleString('en-IN')};save();
   if(CFG.SUBMIT_URL){
     const ob=outbox();
-    if(!ob.some(p=>p.id===S.t0)){ob.push({id:S.t0,name:S.n,designation:S.d,facility:S.f,set:S.p.id,mcq:m,fib:f,total:m+f,max:its.length,submitted:S.res.end});setOb(ob)}
+    if(!ob.some(p=>p.id===S.t0)){ob.push({id:S.t0,name:S.n,designation:S.d,facility:S.f,set:S.p.id,mcq:m,fib:f,total:m+f,max:its.length,submitted:S.res.end,rev:reviewRows().map(r=>[String(r.q).slice(0,300),String(r.ans).slice(0,160),String(r.cor).slice(0,160),r.st==='ok'?'o':r.st==='bad'?'x':'-'])});setOb(ob)}
     flush();
   }
   result();
@@ -513,6 +513,26 @@ async function cardAct(btn,fn){
   try{await fn()}catch(e){if(!(e&&e.name==='AbortError'))toast('Could not create the score card.')}
   btn.disabled=false;btn.textContent=old;
 }
+/* ---------- full answer review (participant: from the result screen; admin: from the results table) ---------- */
+const RVI='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 10M3.5 18l1.5 1.5L7.5 16"/></svg>';
+let RV={rows:[],sub:'',back:null,backTxt:'',wide:false,f:'all'};
+function reviewScreen(){
+  cur=reviewScreen;view();if(RV.wide)app.style.maxWidth='820px';
+  const R=RV.rows,c={ok:0,bad:0,na:0};R.forEach(r=>c[r.st]++);
+  const fl=[['all',t('fAll'),R.length],['ok',t('fOk'),c.ok],['bad',t('fBad'),c.bad],['na',t('fNa'),c.na]];
+  app.innerHTML=`<h1>${t('revH')}</h1><p class="sub">${esc(RV.sub)}</p>
+  <div class="rvf">${fl.map(f=>`<button type="button" data-f="${f[0]}" class="${RV.f===f[0]?'on':''}">${f[1]} · ${f[2]}</button>`).join('')}</div>
+  <div class="rvl" id="rvl"></div>
+  <button class="btn ghost" id="rvback">${esc(RV.backTxt)}</button>`;
+  const draw=()=>{
+    $('rvl').innerHTML=R.filter(r=>RV.f==='all'||r.st===RV.f).map(r=>`<div class="rvi"><div class="rvn ${r.st}">${r.n}</div><div class="rvb">
+      <div class="rvq">${esc(r.q)}</div>
+      <div class="rva ${r.st}">${t('yAns')}: ${esc(r.ans||t('noAns'))}</div>
+      ${r.st==='ok'?'':`<div class="rvc">${t('cAns')}: ${esc(r.cor)}</div>`}</div></div>`).join('')||'<p class="note">–</p>';
+  };
+  app.querySelectorAll('.rvf button').forEach(b=>b.onclick=()=>{RV.f=b.dataset.f;app.querySelectorAll('.rvf button').forEach(x=>x.classList.toggle('on',x===b));draw()});
+  $('rvback').onclick=RV.back;draw();scrollTo(0,0);
+}
 function result(){
   cur=result;view();const r=S.res;
   app.innerHTML=`<h1>${t('done')}</h1><p class="sub">${t('thanks',esc(S.n))}</p>
@@ -521,11 +541,13 @@ function result(){
   <p class="note" style="text-align:center;margin:8px 0 0">${t('pm',Math.ceil(CFG.PASS_PCT*r.max/100),r.max,CFG.PASS_PCT)}</p>
   <dl class="slip"><dt>${t('cName')}</dt><dd>${esc(S.n)}</dd><dt>${t('cDes')}</dt><dd>${esc(S.d)}</dd><dt>${t('cFac')}</dt><dd>${esc(S.f)}</dd><dt>${t('cSet')}</dt><dd>${esc(S.p.id)}</dd><dt>${t('cMcq')}</dt><dd>${r.m} / 25</dd><dt>${t('cFib')}</dt><dd>${r.f} / 5</dd><dt>${t('cSub')}</dt><dd>${esc(r.end)}</dd></dl>
   <div class="sync" id="sync"></div></div>
-  <button class="btn" id="csh">${t('shCard')}</button>
+  <button class="btn" id="rvb">${RVI}${t('rev')}</button>
+  <button class="btn ghost" id="csh">${t('shCard')}</button>
   <div class="row2"><button class="btn ghost" id="csi">${t('svImg')}</button><button class="btn ghost" id="csp">${t('svPdf')}</button></div>
   <button class="btn ghost" id="rs">${t('newP')}</button>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   paintSync();
+  $('rvb').onclick=()=>{RV={rows:reviewRows(),sub:S.n+'  ·  '+r.total+' / '+r.max,back:result,backTxt:t('bkRes'),wide:false,f:'all'};reviewScreen()};
   $('csh').onclick=e=>cardAct(e.currentTarget,async()=>{
     const f=await cardPng();
     if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'KANQ',text:'KANQ score card'});return}
@@ -587,7 +609,7 @@ function adminView(){
   <h2 style="font-size:20px;margin:22px 0 8px">All results</h2>
   <div class="atools"><input id="aq" type="text" placeholder="Search name, facility, designation…" autocomplete="off">
   <select id="as" aria-label="Sort"><option value="new">Newest first</option><option value="hi">Highest score</option><option value="lo">Lowest score</option><option value="nm">Name A–Z</option></select></div>
-  <div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Designation</th><th>Facility / District</th><th>Set</th><th>MCQ</th><th>Fill</th><th>Total</th><th>Result</th><th>Received</th></tr></thead><tbody id="ab"></tbody></table></div>
+  <div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Designation</th><th>Facility / District</th><th>Set</th><th>MCQ</th><th>Fill</th><th>Total</th><th>Result</th><th>Received</th><th>Answers</th></tr></thead><tbody id="ab"></tbody></table></div>
   <p class="note" id="ac"></p>
   <h2 style="font-size:20px;margin:22px 0 8px">Question sets</h2>
   <div class="card">
@@ -608,10 +630,11 @@ function adminView(){
     const q=$('aq').value.trim().toLowerCase(),s=$('as').value;
     let l=AD.filter(r=>!q||[r.name,r.facility,r.designation,r.set].join(' ').toLowerCase().includes(q));
     l=[...l].sort(s==='hi'?(a,b)=>num(b.total)-num(a.total):s==='lo'?(a,b)=>num(a.total)-num(b.total):s==='nm'?(a,b)=>String(a.name).localeCompare(String(b.name)):(a,b)=>new Date(b.received)-new Date(a.received));
-    $('ab').innerHTML=l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.designation)}</td><td>${esc(r.facility)}</td><td>${esc(r.set)}</td><td>${esc(r.mcq)}</td><td>${esc(r.fib)}</td><td><b>${esc(r.total)}</b>/${esc(r.max)}</td><td style="font-weight:700;color:var(--${adPass(r)?'ok':'bad'})">${adPass(r)?'Pass':'Fail'}</td><td>${esc(fdate(r.received))}</td></tr>`).join('')||'<tr><td colspan="10">No matching results</td></tr>';
+    $('ab').innerHTML=l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.designation)}</td><td>${esc(r.facility)}</td><td>${esc(r.set)}</td><td>${esc(r.mcq)}</td><td>${esc(r.fib)}</td><td><b>${esc(r.total)}</b>/${esc(r.max)}</td><td style="font-weight:700;color:var(--${adPass(r)?'ok':'bad'})">${adPass(r)?'Pass':'Fail'}</td><td>${esc(fdate(r.received))}</td><td>${r.id?`<button type="button" class="rvbtn" data-rv="${esc(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 10M3.5 18l1.5 1.5L7.5 16"/></svg>Review</button>`:'–'}</td></tr>`).join('')||'<tr><td colspan="11">No matching results</td></tr>';
     $('ac').textContent=l.length+' shown';
   };
   $('aq').oninput=draw;$('as').onchange=draw;draw();
+  $('ab').onclick=e=>{const b=e.target.closest('[data-rv]');if(b)adminReview(b.dataset.rv,b)};
   adminQ();$('adl').onclick=csv;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
 }
 
@@ -672,6 +695,20 @@ function adminQ(){
     catch(e){qe('Could not reach the server.');return}
     resetBank();paint();qm('Done — phones will use the built-in questions.');
   };
+}
+async function adminReview(id,btn){
+  const row=AD.find(x=>String(x.id)===String(id))||{};
+  if(!navigator.onLine){toast('You are offline.');return}
+  const old=btn.innerHTML;btn.disabled=true;btn.textContent='Loading…';
+  try{
+    const j=await(await fetch(CFG.SUBMIT_URL+'?action=review&id='+encodeURIComponent(id)+'&pin='+encodeURIComponent(sessionStorage.getItem(AP)||''),{cache:'no-store'})).json();
+    if(!j.ok){toast(j.error||'No review stored for this attempt.');btn.disabled=false;btn.innerHTML=old;return}
+    const ok=adPass(row);
+    RV={rows:j.rev.map((x,i)=>({n:i+1,q:x[0],ans:x[1],cor:x[2],st:x[3]==='o'?'ok':x[3]==='x'?'bad':'na'})),
+      sub:[row.name,row.designation,row.facility,'Set '+row.set,row.total+' / '+row.max+(ok?' · Pass':' · Fail')].filter(Boolean).join('  ·  '),
+      back:()=>{cur=admin;view();app.style.maxWidth='980px';adminView()},backTxt:'Back to results',wide:true,f:'all'};
+    reviewScreen();
+  }catch(e){toast('Could not reach the server.');btn.disabled=false;btn.innerHTML=old}
 }
 function csv(){
   const H=['Received','Name','Designation','Facility / District','Set','MCQ (of 25)','Fill blanks (of 5)','Total','Out of','Percent','Result','Submitted (participant device)'];

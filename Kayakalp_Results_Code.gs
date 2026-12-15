@@ -4,6 +4,7 @@
  * (Execute as: Me, Who has access: Anyone).
  *  - doPost : each submitted exam becomes one row in the "Results" tab (duplicates ignored)
  *  - doGet  : ?action=results&pin=XXXX returns all rows as JSON for the in-app Admin page
+ *  - doGet  : ?action=review&pin=XXXX&id=ATTEMPT_ID returns one participant's full answer review (admin only)
  *  - doGet  : ?action=questions returns the published question sets (public; empty = app uses its built-in sets)
  *  - doPost : {action:'saveQuestions',pin,sets} / {action:'resetQuestions',pin} - Admin page publishes or clears question sets
  *             They are stored in the "Questions" tab (one row per question), so you can also review them in the Sheet.
@@ -44,6 +45,7 @@ function doPost(e) {
     }
     sh.appendRow([new Date(), d.name, d.designation, d.facility, d.set,
                   d.mcq, d.fib, d.total, d.max, d.submitted, id]);
+    if (id && Array.isArray(d.rev)) saveReview_(id, d.rev);     // per-question answers -> "Answers" tab
     return ContentService.createTextOutput('ok');
   } catch (err) {
     return ContentService.createTextOutput('error: ' + err);
@@ -59,21 +61,22 @@ function json_(o) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'questions') return getQuestions_();
-  if (p.action !== 'results')
+  if (p.action !== 'results' && p.action !== 'review')
     return ContentService.createTextOutput('Kayakalp result collector is running.');
 
   if (ADMIN_PIN === 'CHANGE-ME') return json_({ ok: false, error: 'Admin PIN is not set in the script.' });
 
   const bad = checkPin_(p.pin);
   if (bad) return json_({ ok: false, error: bad });
+  if (p.action === 'review') return json_(reviewFor_(p.id));
 
   const sh = getSheet_();
   const n = sh.getLastRow() - 1;
-  const vals = n > 0 ? sh.getRange(2, 1, n, 10).getValues() : [];
+  const vals = n > 0 ? sh.getRange(2, 1, n, 11).getValues() : [];
   const rows = vals.map(v => ({
     received: v[0] instanceof Date ? v[0].toISOString() : String(v[0]),
     name: v[1], designation: v[2], facility: v[3], set: v[4],
-    mcq: v[5], fib: v[6], total: v[7], max: v[8], submitted: String(v[9])
+    mcq: v[5], fib: v[6], total: v[7], max: v[8], submitted: String(v[9]), id: String(v[10] || '')
   }));
   return json_({ ok: true, rows: rows });
 }
@@ -178,4 +181,35 @@ function resetQuestions_(d) {
   PropertiesService.getScriptProperties().setProperty('qver', String(Date.now()));
   CacheService.getScriptCache().remove('qbank');
   return json_({ ok: true, version: '0' });
+}
+
+/* ---------- answer review per attempt (Answers tab: Attempt ID | JSON) ---------- */
+/* JSON = [[question, participant answer, correct answer, 'o' correct | 'x' wrong | '-' not answered], ...] */
+const A_SHEET = 'Answers';
+
+function saveReview_(id, rev) {
+  if (rev.length > 60) return;
+  const cut = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const clean = rev.map(r => [cut(r[0], 300), cut(r[1], 160), cut(r[2], 160), ['o', 'x'].indexOf(r[3]) >= 0 ? r[3] : '-']);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(A_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(A_SHEET);
+    sh.appendRow(['Attempt ID', 'Review (JSON)']);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, 2).setFontWeight('bold');
+  }
+  sh.appendRow([id, JSON.stringify(clean)]);
+}
+
+function reviewFor_(id) {
+  const none = { ok: false, error: 'No answer review was stored for this attempt (it was submitted before this feature, or from an older app version).' };
+  id = String(id || '');
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(A_SHEET);
+  if (!id || !sh || sh.getLastRow() < 2) return none;
+  const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().flat().map(String);
+  const i = ids.lastIndexOf(id);
+  if (i < 0) return none;
+  try { return { ok: true, rev: JSON.parse(sh.getRange(i + 2, 2).getValue()) }; }
+  catch (e) { return none; }
 }

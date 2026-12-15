@@ -101,6 +101,21 @@ input:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px
 .opt.on{border-color:var(--pri);background:var(--sel)}.opt.on span{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
 .blank{display:inline-block;min-width:60px;border-bottom:2px solid var(--ink)}
 .note{text-align:center;color:var(--mute);font-size:13px;margin-top:12px}
+
+.btn svg.ic{width:20px;height:20px;vertical-align:-4px;margin-right:8px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rvf{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.rvf button{font:600 14px var(--sans,system-ui,sans-serif);padding:7px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.rvf button.on{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
+.rvl{margin-top:6px}
+.rvi{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.rvn{flex:none;width:34px;height:34px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.rvn.ok{background:var(--ok)}.rvn.bad{background:var(--bad)}.rvn.na{background:var(--mute)}
+.rvb{min-width:0;flex:1}.rvq{font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.rva,.rvc{margin-top:5px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.rva.ok,.rvc{color:var(--ok)}.rva.bad{color:var(--bad)}.rva.na{color:var(--mute)}
+.rvbtn{display:inline-flex;align-items:center;gap:6px;font:600 13px var(--sans,system-ui,sans-serif);padding:5px 11px;border-radius:99px;border:1.5px solid var(--line);background:transparent;color:var(--pri);cursor:pointer}
+.rvbtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rvbtn:disabled{opacity:.5}
 .pcs{text-align:center;font:600 22px/1.2 var(--serif);color:var(--mute);margin:4px 0 10px}
 .pf{display:block;width:max-content;max-width:100%;margin:0 auto;padding:9px 26px;border-radius:999px;font-weight:700;font-size:20px;letter-spacing:.5px;color:#fff}
 .pf.ok{background:var(--ok)}.pf.no{background:var(--bad)}
