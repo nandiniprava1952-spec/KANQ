@@ -162,7 +162,7 @@ function qrPng(u){
   const top=pad+64,H=top+qs+28+lines.length*(fs+8)+pad;
   c.width=W;c.height=H;x.fillStyle='#fff';x.fillRect(0,0,W,H);
   x.textAlign='center';x.textBaseline='alphabetic';
-  x.fillStyle='#0e5a52';x.font='700 46px Georgia,serif';x.fillText('KANQ',W/2,pad+40);
+  x.fillStyle='#0e5a52';x.font='700 46px Georgia,serif';x.fillText('KANQ',W/2,pad+40);x.fillStyle='#ff9933';x.fillRect(W/2-36,pad+50,72,5);
   const ox=(W-qs)/2;x.fillStyle='#000';
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(ox+(k+quiet)*px,top+(r+quiet)*px,px,px);
   x.fillStyle='#0e5a52';x.font=ff;
@@ -410,10 +410,10 @@ function newPage(){const c=document.createElement('canvas');c.width=CW;c.height=
 function cardSummary(){
   const r=S.res,rows=reviewRows(),pct=r.max?r.total/r.max*100:0,pass=isPass(r.total,r.max);
   const[c,x]=newPage();x.textAlign='center';
-  x.fillStyle=C_PRI;x.fillRect(0,0,CW,230);
+  x.fillStyle=C_PRI;x.fillRect(0,0,CW,230);x.fillStyle='#ff9933';x.fillRect(0,230,CW,8);
   x.fillStyle='#fff';x.font='700 70px Georgia,serif';x.fillText('KANQ',CW/2,102);
   x.fillStyle='#cfe9e5';x.font='500 30px '+FF;x.fillText('Kayakalp Assessor Exam  ·  Score Card',CW/2,160);
-  x.fillStyle='#e8b94a';x.fillRect(CW/2-60,184,120,5);
+  x.fillStyle='#ff9933';x.fillRect(CW/2-60,184,120,5);
   x.fillStyle=C_INK;fitText(x,S.n,CW-140,54,'700',FF);x.fillText(S.n,CW/2,320);
   x.fillStyle=C_MUTE;fitText(x,S.d,CW-140,30,'500',FF);x.fillText(S.d,CW/2,366);
   fitText(x,S.f,CW-140,30,'500',FF);x.fillText(S.f,CW/2,408);
@@ -464,7 +464,7 @@ function cardReviewPages(){
   if(cur.length)pages.push(cur);
   return pages.map((items,pi)=>{
     const[c,x]=newPage();
-    x.fillStyle=C_PRI;x.fillRect(0,0,CW,120);
+    x.fillStyle=C_PRI;x.fillRect(0,0,CW,120);x.fillStyle='#ff9933';x.fillRect(0,120,CW,6);
     x.fillStyle='#fff';x.textAlign='left';x.font='700 40px Georgia,serif';x.fillText('KANQ  ·  Answer review',M,76);
     x.textAlign='right';x.font='500 26px '+FF;x.fillStyle='#cfe9e5';x.fillText(`${r.total} / ${r.max}`,CW-M,76);
     x.textAlign='left';x.fillStyle=C_MUTE;x.font='500 26px '+FF;x.fillText(S.n+'  ·  Set '+S.p.id,M,152);

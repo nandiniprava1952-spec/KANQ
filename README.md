@@ -36,3 +36,6 @@ Admin: Results table > **Review** button on each attempt opens the same full rev
 
 ## Answer keys (admin)
 Admin page > Answer keys > *View answer keys*: every set with all questions, options and the correct answers (fill-in-the-blank answers include accepted alternatives), set tabs, and a Print / save as PDF button. Uses the questions currently in use (built-in or published).
+
+## Theme
+Teal is the main colour; saffron is the accent (`--sf:#ff9933` for fills/stripes, `--acc` for saffron text, both set at the top of `index.html`). Change those two variables to retune it.
