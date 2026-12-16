@@ -130,3 +130,8 @@ The Super admin does **not** have to run live sessions. Each test has its own **
 - `ADMIN_PIN` is view-only for the **Kayakalp Assessor Exam** only (Results, Facility-wise average, All results with answer review, Answer keys of Kayakalp sets). Other Training and NQAS OSCE results are not shown to it; they use `ADMIN_PIN_OT` and `ADMIN_PIN_NQ`.
 - Older `Mixed` rows (no test recorded) are counted as Kayakalp. `SUPER_PIN` still sees everything.
 - **Needs:** the new `Kayakalp_Results_Code.gs` deployed as a **New version**, plus the new `app.js` and `sw.js`.
+
+## Visible Admin / Host button
+- The **Home** screen has an **Admin / Host** button (and the exam start screen has one above the Name field). It opens a panel: choose **Admin** (view results) or **Live host** for Kayakalp / Other Training / NQAS OSCE, see the **QR + link** for it (to open on another phone), then **Open** (the PIN is asked next) or **Copy link**.
+- The old hidden routes still work: `#admin`, `#host=ky|ot|nq`, and tapping the version on the cover 5 times.
+- **Needs:** the new `app.js` and `sw.js`.

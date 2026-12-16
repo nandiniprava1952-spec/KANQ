@@ -228,23 +228,43 @@ function home(){
     ?`<button class="mod" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m1d',CFG.SECONDS,nqText(g))}</p></div><span class="tag">${t('open')}</span></button>`
     :`<button class="mod soon" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m3x')}</p></div><span class="tag">${t('soon')}</span></button>`).join('\n  ')}
   <button class="mod" id="mlv"><div class="ic">LV</div><div><h2>${t(LVS?'lvBack':'lvJoinT')}</h2><p>${t('lvJoinD')}</p></div><span class="tag">${t('open')}</span></button>
+  <button class="mod" id="mad"><div class="ic">AD</div><div><h2>Admin / Host</h2><p>View results or run a live session (PIN needed)</p></div><span class="tag">${t('open')}</span></button>
   <button class="btn" id="inst" hidden>${t('install')}</button>
   ${ios?`<p class="note">${t('ios')}</p>`:''}
   <button class="btn ghost" id="cv">${t('toCover')}</button>`;
   $('m1').onclick=()=>setsOf('ky').length?landing('ky'):toast(t('closedT'));
   $('m3').onclick=()=>setsOf('ot').length?landing('ot'):toast(t('closedT'));
   $('mlv').onclick=()=>liveEntry();
+  $('mad').onclick=adminHostSheet;
   $('m2').onclick=()=>setsOf('nq').length?landing('nq'):toast(t('closedT'));
   $('cv').onclick=()=>{try{sessionStorage.removeItem('kq_seen')}catch(e){}cover()};
   const b=$('inst');b.hidden=!deferred||standalone();
   b.onclick=doInstall;
+}
+/* Admin / Host entry: pick Admin or a test's live host, see its QR + link, open it (PIN is asked next) */
+function adminHostSheet(){
+  const base=(typeof lhBase==='function'?lhBase():location.origin+location.pathname);
+  const T=[{k:'admin',n:'Admin',d:'View results (PIN)',h:'#admin'},
+    ...GROUPS.map(G=>({k:G.id,n:'Live host · '+G.n,d:'Run a live session (host PIN)',h:'#host='+G.id}))];
+  let sel='admin';
+  const b=sheet('<h2>Admin / Host</h2><p class="sub" style="margin:0 0 10px">Choose, then open it here or scan the QR on another phone.</p><div id="ahl"></div><div id="ahq"></div>');
+  const paint=()=>{
+    const x=T.find(y=>y.k===sel),u=base+x.h;
+    b.querySelector('#ahl').innerHTML=T.map(y=>`<button class="lopt${y.k===sel?' on':''}" data-k="${y.k}"><span>${esc(y.n)}</span><span>${y.k===sel?'✓':''}</span></button>`).join('');
+    b.querySelector('#ahq').innerHTML=`<div class="sharebox" style="text-align:center;margin:6px 0 10px"><p class="note" style="margin:0 0 4px">${esc(x.d)}</p>${typeof lhQr==='function'?lhQr(u,150):''}<div class="link">${esc(u)}</div></div>
+      <button class="btn" id="aho">Open ${esc(x.n)}</button><button class="btn ghost" id="ahc">${t('copy')}</button>`;
+    b.querySelectorAll('.lopt').forEach(o=>o.onclick=()=>{sel=o.dataset.k;paint()});
+    b.querySelector('#aho').onclick=()=>{closeSheet();x.k==='admin'?admin():hostLogin(x.k)};
+    b.querySelector('#ahc').onclick=async()=>{try{await navigator.clipboard.writeText(u);toast(t('copied')||'Copied')}catch(e){toast(u)}};
+  };
+  paint();
 }
 const g=id=>$(id).value.trim();
 function landing(grp){
   if(grp)LG=grp;cur=landing;view();const ot=LG==='ot',nq=LG==='nq';
   app.innerHTML=`<h1>${nq?t('m2'):t(ot?'l1b':'l1')}<br>${t(ot||nq?'l2b':'l2')}</h1>
   <p class="sub">${t('lsub')}</p>
-  <div class="card"><label for="n">${t('name')}</label><input id="n" type="text" autocomplete="name">
+  <div class="card"><button type="button" class="btn ghost" id="adh" style="margin:0 0 14px">Admin / Host</button><label for="n">${t('name')}</label><input id="n" type="text" autocomplete="name">
   <label for="d">${t('desig')}</label><input id="d" type="text">
   <label for="f">${t('fac')}</label><input id="f" type="text">
   <p class="err" id="e"></p>
@@ -252,6 +272,7 @@ function landing(grp){
   <ul class="rules"><li>${t('r1',nqText(LG))}</li><li>${t('r2',CFG.SECONDS)}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   $('hm').onclick=home;
+  $('adh').onclick=adminHostSheet;
   $('go').onclick=async()=>{
     const n=g('n'),d=g('d'),f=g('f');
     if(!n||!d||!f){$('e').textContent=t('err');return}
