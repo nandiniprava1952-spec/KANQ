@@ -109,3 +109,24 @@ The Super admin does **not** have to run live sessions. Each test has its own **
 - `ADMIN_PIN_OT` (Other Training) and `ADMIN_PIN_NQ` (NQAS OSCE) show Results, Facility-wise average, All results with each answer review, and Answer keys for that test only. `ADMIN_PIN` still shows all tests.
 - The Results tab gets a new **Test** column. Older rows are placed by the group their set is in now; older `Mixed` rows are visible only to `ADMIN_PIN` / `SUPER_PIN`.
 - **Needs:** set the two PINs, deploy the script as a **New version**, upload `app.js`, `live.js` and `sw.js`.
+
+## Live session v5: leaderboard for the host only, after the last question
+- **Participants never see a leaderboard or a rank** (not during the quiz, not at the end). They see the question, the options / correct answer as ticked by the host, and at the end their own score, Passed / Not passed and answer review.
+- **The host screen shows the top 5 with names only after all questions are finished** (the last question is closed, or the session has ended after it). Before that, no names are shown anywhere. If the host ends the session early, no leaderboard is shown.
+- The host's **Pause** button now only freezes the timer / auto-advance (no leaderboard); **Resume** continues.
+- Works the same for Kayakalp, Other Training and NQAS OSCE hosts (`#host=ky`, `#host=ot`, `#host=nq`) and the Super admin.
+- **View-only Admin PINs per test** (unchanged, already in the script): `ADMIN_PIN` (all tests), `ADMIN_PIN_OT` (Other Training only), `ADMIN_PIN_NQ` (NQAS OSCE only). Each shows Results, Facility-wise average, All results (with each answer review) and Answer keys, and nothing else.
+- **Needs:** the new `Kayakalp_Results_Code.gs` deployed as a **New version**, plus the new `live.js` and `sw.js`. Start a new live session after updating.
+
+## Live session v6: participant names on the host screen
+- As soon as people join, the host screen lists their **names (with facility, if given)** as chips under the join code, in joining order, updating every 2 seconds.
+- While the quiz is running the host screen always shows the **Participants (N)** names under the question (no tap needed; scrolls if the list is long).
+- Names are sent to the host only; participants still do not see each other.
+- **Needs:** the new `Kayakalp_Results_Code.gs` deployed as a **New version**, plus the new `live.js` and `sw.js`.
+
+- **Participants' phones:** after joining, the waiting screen shows a green **✓ You joined** (English / Odia / Hindi) above the code, then their name and the number joined.
+
+## ADMIN_PIN is now Kayakalp-only
+- `ADMIN_PIN` is view-only for the **Kayakalp Assessor Exam** only (Results, Facility-wise average, All results with answer review, Answer keys of Kayakalp sets). Other Training and NQAS OSCE results are not shown to it; they use `ADMIN_PIN_OT` and `ADMIN_PIN_NQ`.
+- Older `Mixed` rows (no test recorded) are counted as Kayakalp. `SUPER_PIN` still sees everything.
+- **Needs:** the new `Kayakalp_Results_Code.gs` deployed as a **New version**, plus the new `app.js` and `sw.js`.

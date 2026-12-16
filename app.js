@@ -573,7 +573,7 @@ const num=x=>Number(x)||0,adPass=r=>isPass(num(r.total),num(r.max)||30),pct=r=>n
 const fdate=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})};
 function adminLock(msg){
   cur=admin;view();app.style.maxWidth='980px';
-  app.innerHTML=`<h1>Admin</h1><p class="sub">Enter your Admin PIN (view results, for all tests or your own test) or Super admin PIN (full control).</p>
+  app.innerHTML=`<h1>Admin</h1><p class="sub">Enter your Admin PIN (view results of your own test) or Super admin PIN (full control).</p>
   <div class="card"><label for="ap">PIN</label><div class="pinrow"><input id="ap" type="password" autocomplete="off" autocapitalize="off"><button type="button" class="ibtn" id="apv" aria-pressed="false" aria-label="Show PIN" title="Show PIN">${EYE}</button></div>
   <p class="err" id="ae">${esc(msg||'')}</p><button class="btn" id="ago">View results</button></div>
   <button class="btn ghost" id="ahm">${t('toHome')}</button>`;
