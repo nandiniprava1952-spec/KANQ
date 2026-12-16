@@ -97,3 +97,5 @@ The Super admin does **not** have to run live sessions. Each test has its own **
 - **Participants can change their answer** until the timer ends (or, with no timer, until the host closes the question). The last choice counts; for ties, the time of the final correct answer is used.
 - **Participants no longer have a Leave / cancel session button.** Cancel / End session remains on the host screen only.
 - **Needs:** the new `Kayakalp_Results_Code.gs` pasted into Apps Script and deployed as a **New version**, plus the new `live.js` and `sw.js`. Start a new session after updating.
+
+- **Faster question delivery.** Phones now check for the next question every ~1.1 s (1.5 s during a question) for groups up to ~50, and slow down automatically for larger groups (up to 3 s at 140+) so Apps Script is not overloaded. Upload the new `live.js` and `sw.js`.

@@ -111,6 +111,8 @@ async function lvRejoin(){
   return j&&j.ok;
 }
 function lvLeave(){LVS=null;lvSave();lvSt=null;if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()}
+let lvPeople=0;
+const lvEvery=ph=>Math.max(ph==='open'?1500:1100,Math.min(3000,(lvPeople||1)*22));
 async function lvPoll(){
   clearTimeout(lvT);if(!LVS||cur!==liveRun)return;
   let next=3000;
@@ -124,9 +126,10 @@ async function lvPoll(){
     const key=[j.sid,j.ver,j.me&&j.me.a,j.phase==='lobby'?j.joined:0,lvPend?lvPend.ch:'-'].join('|');
     lvSt=j;
     if(key!==lvKey||cur!==liveRun){lvKey=key;if(lvPend&&(lvPend.qi!==j.qi||(j.me&&j.me.a===lvPend.ch)))lvPend=null;lvTU=false;lvDraw()}
-    next=j.phase==='open'?2200:3000;
+    lvPeople=j.joined||j.total||lvPeople;
+    next=lvEvery(j.phase);          /* fast for small groups, slower for big ones (Apps Script handles ~30 calls at once) */
   }catch(e){if(++lvFailN===3)toast(t('lvNet'));next=4000}
-  lvT=setTimeout(lvPoll,next+Math.random()*700);
+  lvT=setTimeout(lvPoll,next+Math.random()*400);
 }
 function lvOpts(st,mine,cor,counts,lock){
   const q=st.q;if(!q)return'';
