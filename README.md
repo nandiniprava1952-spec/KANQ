@@ -141,3 +141,12 @@ The Super admin does **not** have to run live sessions. Each test has its own **
 
 ## Admin / Host button removed
 - The Admin / Host card is no longer on the Home screen. Use `#admin`, `#host=ky|ot|nq`, or tap the version number on the cover 5 times. The Super admin's Live session page still shows the host links and QR codes.
+
+## Home tab asks the host PIN, then shows the participants' QR / link
+- Tapping **Kayakalp Assessor Exam**, **Other Training** or **NQAS OSCE** on Home now asks for that test's **live host PIN** (`HOST_PIN_KY` / `_OT` / `_NQ`, or the Super PIN). After it, the screen shows the **QR + link** (`#join=ky|ot|nq`) that participants scan to join the live session of that test, whether a session is running (with its code), **Copy link**, and **Open live host**.
+- **Take the exam instead** on the PIN screen opens the normal name / designation / facility login for the regular exam. The exam login header no longer has a KY / OT / NQ badge.
+- Needs internet for the PIN check. **Needs:** new `app.js` and `sw.js`.
+
+## End session button for the host
+- On the host screen during a live session, **End session & save results** sits directly under **Next question** (tap twice to confirm). **End, don't save** is a small button at the bottom. Participants never see either.
+- **Needs:** new `live.js` and `sw.js`.

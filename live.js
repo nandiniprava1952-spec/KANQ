@@ -398,8 +398,9 @@ function lhDraw(){
       <p class="note">${closed?'Question closed':'Answered'}: <b>${s.answered||0}</b> of ${s.joined}${autoNote?' · '+autoNote:''}</p>${s.names&&s.names.length?`<div class="lvdet"><b>Participants (${s.names.length})</b>${lhNames(s)}</div>`:''}</div>
       ${showB?`<div class="card">${lvBoard(s.board,null)}</div>`:''}</div>
     <button class="btn" id="lhn" data-op="${!closed&&hasRev?'close':'next'}" data-qi="${s.qi}">${btn}</button>
+    <button class="btn ghost" id="lhe">End session &amp; save results</button>
     ${s.paused?'<button class="btn" id="lhl" data-op="resume">Resume</button>':(!closed||(s.auto&&!last))?'<button class="btn ghost" id="lhl" data-op="pause">Pause</button>':'<p class="note">All questions are done. The top-5 leaderboard (visible only on this screen) is shown above; tap Finish to save the results.</p>'}
-    <div class="row2"><button class="btn ghost" id="lhe">End now &amp; save results</button><button class="btn ghost" id="lhd">End, don't save</button></div>`;
+    <button class="btn ghost" id="lhd" style="font-size:14px;padding:8px">End, don't save</button>`;
   }else{
     main=`${s.board&&s.board.length?`<div class="card">${lvBoard(s.board,null)}</div>`:''}<div class="card"><p class="lvmsg ok">Session finished</p><p class="note" style="text-align:center">${s.total} participant${s.total===1?'':'s'} · results are saved in the <b>Results</b> tab (Set “Live ${esc(s.set)}”) and appear under <b>All results</b> in Admin.</p></div>`;
   }

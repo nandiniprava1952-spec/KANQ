@@ -231,10 +231,10 @@ function home(){
   <button class="btn" id="inst" hidden>${t('install')}</button>
   ${ios?`<p class="note">${t('ios')}</p>`:''}
   <button class="btn ghost" id="cv">${t('toCover')}</button>`;
-  $('m1').onclick=()=>setsOf('ky').length?landing('ky'):toast(t('closedT'));
-  $('m3').onclick=()=>setsOf('ot').length?landing('ot'):toast(t('closedT'));
+  $('m1').onclick=()=>setsOf('ky').length?modPin('ky'):toast(t('closedT'));
+  $('m3').onclick=()=>setsOf('ot').length?modPin('ot'):toast(t('closedT'));
   $('mlv').onclick=()=>liveEntry();
-  $('m2').onclick=()=>setsOf('nq').length?landing('nq'):toast(t('closedT'));
+  $('m2').onclick=()=>setsOf('nq').length?modPin('nq'):toast(t('closedT'));
   $('cv').onclick=()=>{try{sessionStorage.removeItem('kq_seen')}catch(e){}cover()};
   const b=$('inst');b.hidden=!deferred||standalone();
   b.onclick=doInstall;
@@ -258,13 +258,50 @@ function adminHostSheet(){
   paint();
 }
 const g=id=>$(id).value.trim();
+/* Home tab -> host PIN -> QR / link for participants to join this test's live session */
+let MPG='ky';
+function modPin(g,msg){
+  if(g)MPG=g;g=MPG;cur=modPin;view();
+  app.innerHTML=`<h1>${esc(gName(g))}</h1><p class="sub">Enter the host PIN to show the QR / link for participants to join this test.</p>
+  <div class="card"><label for="mp">Host PIN</label><div class="pinrow"><input id="mp" type="password" autocomplete="off" autocapitalize="off"><button type="button" class="ibtn" id="mpv" aria-label="Show PIN">${EYE}</button></div>
+  <p class="err" id="me">${esc(msg||'')}</p><button class="btn" id="mgo">Show QR / link</button></div>
+  <button class="btn ghost" id="mex">Take the exam instead</button>
+  <button class="btn ghost" id="mhm">${t('toHome')}</button>`;
+  $('mhm').onclick=home;$('mex').onclick=()=>landing(g);
+  $('mpv').onclick=()=>{const i=$('mp'),sh=i.type==='password';i.type=sh?'text':'password';$('mpv').innerHTML=sh?EYEOFF:EYE;i.focus()};
+  const go=async()=>{
+    const pin=$('mp').value.trim();if(!pin){$('me').textContent='Enter the PIN.';return}
+    if(!navigator.onLine){$('me').textContent='You are offline. Connect to the internet.';return}
+    $('mgo').disabled=true;$('me').textContent='';
+    try{
+      const j=await lvGet('action=hostlogin&pin='+lvE(pin));
+      if(!j.ok){$('me').textContent=j.error||'Wrong PIN.';$('mgo').disabled=false;return}
+      if(j.role!=='super'&&j.g!==g){$('me').textContent='This PIN hosts '+j.name+', not '+gName(g)+'.';$('mgo').disabled=false;return}
+      modQr(g,pin,j.role);
+    }catch(e){$('me').textContent='Could not reach the server. Check the internet.';$('mgo').disabled=false}
+  };
+  $('mgo').onclick=go;$('mp').onkeydown=e=>{if(e.key==='Enter')go()};$('mp').focus();
+}
+async function modQr(g,pin,role){
+  cur=()=>modQr(g,pin,role);view();
+  const u=lhBase()+'#join='+g;
+  let live='';try{const j=await lvGet('action=livefind&g='+g);live=j.ok&&j.active?'Live session running now · code <b>'+esc(j.code)+'</b>':'No live session is running yet. Start one with <b>Open live host</b>.'}catch(e){}
+  app.innerHTML=`<h1>${esc(gName(g))}</h1><p class="sub">Participants scan this QR (or open the link) to join the live session of this test.</p>
+  <div class="card"><div class="sharebox" style="text-align:center">${lhQr(u,190)}<div class="link" style="word-break:break-all">${esc(u)}</div></div>${live?`<p class="note" style="text-align:center;margin:10px 0 0">${live}</p>`:''}</div>
+  <button class="btn" id="mcp">${t('copy')}</button>
+  <button class="btn ghost" id="mhs">Open live host</button>
+  <button class="btn ghost" id="mhm">${t('toHome')}</button>`;
+  $('mhm').onclick=home;
+  $('mcp').onclick=async()=>{try{await navigator.clipboard.writeText(u);toast(t('copied'))}catch(e){toast(u)}};
+  $('mhs').onclick=()=>{try{sessionStorage.setItem('kq_host',JSON.stringify({pin,g,role}))}catch(e){}lhP=pin;lhMode='host';hostHome(g)};
+}
 const keepTop=()=>false;
 function landing(grp){
   if(grp)LG=grp;cur=landing;view();const ot=LG==='ot',nq=LG==='nq';
-  const tt=nq?'m2':ot?'m3':'m1',ic=GROUPS.find(x=>x.id===LG).ic;
+  const tt=nq?'m2':ot?'m3':'m1';
   app.innerHTML=`<h1>${t(tt)}</h1><p class="sub">${t('lsub')}</p>
   <div class="card">
-  <div class="mod" style="cursor:default;border:0;padding:0;margin:0 0 6px;background:none"><div class="ic">${ic}</div><div><h2>${t(tt)}</h2><p>${t('m1d',CFG.SECONDS,nqText(LG))}</p></div></div>
+  <p class="sub" style="margin:0 0 6px"><b>${t(tt)}</b> · ${t('m1d',CFG.SECONDS,nqText(LG))}</p>
   <label for="n">${t('name')} *</label><input id="n" type="text" autocomplete="name" required>
   <label for="d">${t('desig')} *</label><input id="d" type="text" autocomplete="organization-title">
   <label for="f">${t('fac')} *</label><input id="f" type="text" autocomplete="organization">
