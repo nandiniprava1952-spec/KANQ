@@ -20,6 +20,9 @@
  *  Three independent live hosts (HOST_PIN_KY / _OT / _NQ): each PIN runs live sessions of its own test only, so the Super admin
  *  does not have to be involved. The three tests can run live at the same time. Join codes start with 1 = Kayakalp, 2 = Other Training, 3 = NQAS OSCE.
  *  doGet : ?action=hostlogin&pin=  (which test does this PIN host?)   ?action=livefind&g=ky|ot|nq  (is a session running? public)
+ *  AUTO-ADVANCE: with a time limit and meta.auto, the script itself closes the question when the timer ends and opens the next one
+ *  (after meta.gap seconds of answer reveal). Any poll triggers it, so it works even if the host screen is asleep.
+ *  LEADERBOARD: the host shows/hides it for everyone with {action:'liveCtl', op:'lb'} (top 10 with names).
  *  When a session ends, one row per participant goes to the "Results" tab (Set = "Live X") and the review to "Answers".
  */
 const SHEET_NAME = 'Results';
@@ -385,10 +388,12 @@ function liveStart_(d) {
   for (let i = 0; i < old.length; i += 100) lvc_().removeAll(old.slice(i, i + 100).map(x => lvPk_(g, x)));
   const o = d.opts || {};
   const code = LV_PREFIX[g] + String(100 + Math.floor(Math.random() * 900));
-  const meta = { id: String(Date.now()), code: code, g: g, set: lvCut_(d.set, 12), n: qs.length,
+  const meta = { id: String(Date.now()), code: code, g: g, set: lvCut_(d.set, 24), n: qs.length,
     key: qs.map(m => m.a).join(''), opts: { c: !!o.c, k: !!o.k, b: !!o.b },
     secs: Math.max(0, Math.min(600, parseInt(d.secs, 10) || 0)),
+    auto: false, gap: Math.max(0, Math.min(30, parseInt(d.gap, 10) || 0)), lb: false, closedAt: 0,
     phase: 'lobby', qi: -1, openedAt: 0, ver: 1, counts: null, cor: null, cq: null, board: [], total: 0 };
+  meta.auto = !!d.auto && meta.secs > 0;            // auto-advance needs a time limit
   lvc_().put(lvKey_('q', g), pubJson, LV_TTL);
   lvPut_(lvKey_('meta', g), meta);
   lvPut_(lvKey_('ids', g), []);
@@ -488,7 +493,44 @@ function lvClose_(meta) {                 // lock the question, count the option
   meta.counts = counts;
   meta.cor = Number(meta.key.charAt(meta.qi));
   meta.phase = 'closed';
+  meta.closedAt = Date.now();
   lvRank_(meta, rows);
+}
+
+function lvOpen_(meta) {                  // open the next question
+  const qs = lvGet_(lvKey_('q', meta.g)) || [];
+  meta.qi++;
+  meta.cq = qs[meta.qi];
+  meta.phase = 'open';
+  meta.openedAt = Date.now();
+  meta.counts = null; meta.cor = null;
+}
+
+/* Auto-advance. lvDue_ says whether the timer of the open question has run out, or (auto mode) the reveal gap has passed.
+   lvStep_ does the move (caller holds the lock); lvAuto_ is what every poll calls. The last question stays closed until the host taps Finish. */
+function lvDue_(m) {
+  if (!m || !(m.secs > 0)) return false;
+  const now = Date.now();
+  if (m.phase === 'open') return now >= m.openedAt + m.secs * 1000 + 1500;      // 1.5 s grace for answers sent at the last moment
+  return m.phase === 'closed' && !!m.auto && m.qi + 1 < m.n && now >= (m.closedAt || 0) + (m.gap || 0) * 1000;
+}
+function lvStep_(meta) {
+  let moved = false;
+  if (lvDue_(meta) && meta.phase === 'open') { lvClose_(meta); moved = true; }
+  if (lvDue_(meta) && meta.phase === 'closed') { lvOpen_(meta); moved = true; }
+  if (moved) meta.ver++;
+  return moved;
+}
+function lvAuto_(g) {
+  let meta = lvGet_(lvKey_('meta', g));
+  if (!lvDue_(meta)) return meta;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(4000)) return meta;
+  try {
+    meta = lvGet_(lvKey_('meta', g));
+    if (meta && lvStep_(meta)) lvPut_(lvKey_('meta', g), meta);
+  } finally { lock.releaseLock(); }
+  return meta;
 }
 
 function lvFinish_(meta, save) {
@@ -518,36 +560,37 @@ function liveCtl_(d) {
   const meta = lvGet_(lvKey_('meta', g));
   if (!meta) return json_({ ok: false, error: 'No live session is running.' });
   const op = String(d.op || '');
+  lvStep_(meta);                                   // apply any auto-advance that is already due, so the host's tap acts on the current state
   if (meta.phase === 'ended') return json_({ ok: false, error: 'This session has already ended.' });
+  if ((op === 'close' || op === 'next') && d.qi != null && Number(d.qi) !== meta.qi) {   // stale tap: auto-advance already moved on
+    lvPut_(lvKey_('meta', g), meta);
+    return json_({ ok: true, phase: meta.phase, qi: meta.qi, lb: !!meta.lb, stale: true });
+  }
   if (op === 'close') {
     lvClose_(meta);
   } else if (op === 'next') {
     if (meta.phase === 'open') lvClose_(meta);
     if (meta.qi + 1 >= meta.n) lvFinish_(meta, true);
-    else {
-      const qs = lvGet_(lvKey_('q', g)) || [];
-      meta.qi++;
-      meta.cq = qs[meta.qi];
-      meta.phase = 'open';
-      meta.openedAt = Date.now();
-      meta.counts = null; meta.cor = null;
-    }
+    else lvOpen_(meta);
+  } else if (op === 'lb') {                         // host shows / hides the leaderboard (with names) on everyone's phone
+    meta.lb = !meta.lb;
+    if (meta.lb) lvRank_(meta, lvStand_(meta));
   } else if (op === 'end' || op === 'discard') {
     lvFinish_(meta, op === 'end');
   } else return json_({ ok: false, error: 'Unknown action.' });
   meta.ver++;
   lvPut_(lvKey_('meta', g), meta);
-  return json_({ ok: true, phase: meta.phase, qi: meta.qi });
+  return json_({ ok: true, phase: meta.phase, qi: meta.qi, lb: !!meta.lb });
 }
 
 function livePoll_(p) {
   const g = groupOfCode_(p.code);
-  const meta = g ? lvGet_(lvKey_('meta', g)) : null;
+  const meta = g ? lvAuto_(g) : null;
   if (!meta || meta.code !== String(p.code || '')) return json_({ ok: false, error: 'nosession' });
   const pid = safePid_(p.pid);
   const raw = pid ? lvc_().get(lvPk_(g, pid)) : null;
   const out = { ok: true, sid: meta.id, ver: meta.ver, phase: meta.phase, qi: meta.qi, n: meta.n, set: meta.set,
-                secs: meta.secs, openedAt: meta.openedAt, now: Date.now(), opts: meta.opts };
+                secs: meta.secs, openedAt: meta.openedAt, now: Date.now(), opts: meta.opts, lb: !!meta.lb, auto: !!meta.auto };
   if (meta.phase === 'lobby') out.joined = (lvGet_(lvKey_('ids', g)) || []).length;
   let me = null;
   if (raw) { try { me = JSON.parse(raw); } catch (e) { me = null; } }
@@ -558,19 +601,19 @@ function livePoll_(p) {
   if (meta.phase === 'closed') {
     if (meta.opts.c) out.cor = meta.cor;
     if (meta.opts.k) out.counts = meta.counts;
-    if (meta.opts.b) {
-      const s = (lvGet_(lvKey_('std', g)) || {})[pid];
-      out.board = meta.board; out.total = meta.total;
-      if (s) { out.me.rank = s[0]; out.me.score = s[1]; }
-    }
+  }
+  if ((meta.phase === 'closed' && meta.opts.b) || (meta.lb && (meta.phase === 'open' || meta.phase === 'closed'))) {   // leaderboard: automatic option, or shown by the host
+    const s = (lvGet_(lvKey_('std', g)) || {})[pid];
+    out.board = meta.board; out.total = meta.total;
+    if (s) { out.me.rank = s[0]; out.me.score = s[1]; }
   }
   if (meta.phase === 'ended') {
     const s = (lvGet_(lvKey_('std', g)) || {})[pid];
     let score = 0;
     for (let i = 0; i < meta.n; i++) if (me.a.charAt(i) === meta.key.charAt(i)) score++;
     const qs = lvGet_(lvKey_('q', g)) || [];
-    out.fin = { score: score, n: meta.n, total: meta.total, rank: (meta.opts.b && s) ? s[0] : 0,
-      board: meta.opts.b ? meta.board : null,
+    out.fin = { score: score, n: meta.n, total: meta.total, rank: ((meta.opts.b || meta.lb) && s) ? s[0] : 0,
+      board: (meta.opts.b || meta.lb) ? meta.board : null,
       rev: qs.map((q, i) => { const a = me.a.charAt(i);
         return [q.q, a === '-' ? '' : q.o[Number(a)], q.o[Number(meta.key.charAt(i))], a === '-' ? '-' : (a === meta.key.charAt(i) ? 'o' : 'x')]; }) };
   }
@@ -581,12 +624,12 @@ function liveHost_(p) {
   const g = String(p.g || '');
   const bad = checkLivePin_(p.pin, g);
   if (bad) return json_({ ok: false, error: bad });
-  const meta = lvGet_(lvKey_('meta', g));
+  const meta = lvAuto_(g);
   if (!meta) return json_({ ok: true, active: false });
   const ids = lvGet_(lvKey_('ids', g)) || [];
   const out = { ok: true, active: true, sid: meta.id, code: meta.code, g: g, set: meta.set, n: meta.n, qi: meta.qi, phase: meta.phase,
                 secs: meta.secs, openedAt: meta.openedAt, now: Date.now(), opts: meta.opts, ver: meta.ver,
-                joined: ids.length, board: meta.board, total: meta.total };
+                joined: ids.length, board: meta.board, total: meta.total, lb: !!meta.lb, auto: !!meta.auto, gap: meta.gap || 0, closedAt: meta.closedAt || 0 };
   if (meta.qi >= 0) out.q = meta.cq;
   if (meta.phase === 'open') {
     const rows = lvStand_(meta), counts = [0, 0, 0, 0];

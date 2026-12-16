@@ -7,19 +7,19 @@ lvJoinT:'Join live session',lvJoinD:'Enter the code shown by the host',lvBack:'R
 lvWait:'You are in! Waiting for the host to start…',lvJoined:n=>`${n} joined`,lvLocked:'Answer locked in. Waiting for the host…',lvNext:'Waiting for the next question…',
 lvTimeUp:'Time is up',lvRight:'Correct!',lvWrong:'Not correct',lvNoAns:'You did not answer',lvBoard:'Leaderboard',lvRank:(r,n)=>`Your rank: ${r} of ${n}`,
 lvNoSes:'No live session with this code.',lvEnd0:'This session has already finished.',lvEnded:'Session finished',lvScore:'Your score',lvLate:'Too late — the question is closed',
-lvNoLive:'No live session is running for this test right now. Ask the host, or enter the code when it is shown.',lvNet:'No connection — try again',lvOffl:'Live sessions need an internet connection.',lvNeed:'Enter the 4-digit code, your name, designation and facility.'});
+lvNoLive:'No live session is running for this test right now. Ask the host, or enter the code when it is shown.',lvNet:'No connection — try again',lvOffl:'Live sessions need an internet connection.',lvNeed:'Enter the 4-digit code and your name.',lvOpt:'(optional)'});
 Object.assign(L.od,{
 lvJoinT:'ଲାଇଭ୍ ସେସନ୍‌ରେ ଯୋଗ ଦିଅନ୍ତୁ',lvJoinD:'ହୋଷ୍ଟ ଦେଖାଇଥିବା କୋଡ୍ ଦିଅନ୍ତୁ',lvBack:'ଲାଇଭ୍ ସେସନ୍‌କୁ ଫେରନ୍ତୁ',lvCode:'ସେସନ୍ କୋଡ୍',lvBtn:'ଯୋଗ ଦିଅନ୍ତୁ',lvLeave:'ସେସନ୍ ଛାଡ଼ନ୍ତୁ',
 lvWait:'ଆପଣ ଯୋଗ ଦେଇଛନ୍ତି! ହୋଷ୍ଟ ଆରମ୍ଭ କରିବା ପାଇଁ ଅପେକ୍ଷା…',lvJoined:n=>`${n} ଜଣ ଯୋଗ ଦେଇଛନ୍ତି`,lvLocked:'ଉତ୍ତର ସେଭ୍ ହେଲା। ହୋଷ୍ଟଙ୍କ ଅପେକ୍ଷାରେ…',lvNext:'ପରବର୍ତ୍ତୀ ପ୍ରଶ୍ନ ପାଇଁ ଅପେକ୍ଷା…',
 lvTimeUp:'ସମୟ ସରିଲା',lvRight:'ସଠିକ୍!',lvWrong:'ଠିକ୍ ନୁହେଁ',lvNoAns:'ଆପଣ ଉତ୍ତର ଦେଇନାହାଁନ୍ତି',lvBoard:'ଲିଡର୍‌ବୋର୍ଡ',lvRank:(r,n)=>`ଆପଣଙ୍କ ସ୍ଥାନ: ${n} ମଧ୍ୟରୁ ${r}`,
 lvNoSes:'ଏହି କୋଡ୍‌ର କୌଣସି ଲାଇଭ୍ ସେସନ୍ ନାହିଁ।',lvEnd0:'ଏହି ସେସନ୍ ପୂର୍ବରୁ ସମାପ୍ତ ହୋଇଛି।',lvEnded:'ସେସନ୍ ସମାପ୍ତ',lvScore:'ଆପଣଙ୍କ ସ୍କୋର',lvLate:'ବହୁତ ଡେରି — ପ୍ରଶ୍ନ ବନ୍ଦ ହୋଇଯାଇଛି',
-lvNoLive:'ଏହି ପରୀକ୍ଷା ପାଇଁ ବର୍ତ୍ତମାନ କୌଣସି ଲାଇଭ୍ ସେସନ୍ ଚାଲିନାହିଁ। ହୋଷ୍ଟଙ୍କୁ ପଚାରନ୍ତୁ, କିମ୍ବା କୋଡ୍ ଦେଖାଇବା ପରେ ଦିଅନ୍ତୁ।',lvNet:'ସଂଯୋଗ ନାହିଁ — ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ',lvOffl:'ଲାଇଭ୍ ସେସନ୍ ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଆବଶ୍ୟକ।',lvNeed:'୪ ଅଙ୍କର କୋଡ୍, ନାମ, ପଦବୀ ଏବଂ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର ଦିଅନ୍ତୁ।'});
+lvNoLive:'ଏହି ପରୀକ୍ଷା ପାଇଁ ବର୍ତ୍ତମାନ କୌଣସି ଲାଇଭ୍ ସେସନ୍ ଚାଲିନାହିଁ। ହୋଷ୍ଟଙ୍କୁ ପଚାରନ୍ତୁ, କିମ୍ବା କୋଡ୍ ଦେଖାଇବା ପରେ ଦିଅନ୍ତୁ।',lvNet:'ସଂଯୋଗ ନାହିଁ — ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ',lvOffl:'ଲାଇଭ୍ ସେସନ୍ ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଆବଶ୍ୟକ।',lvNeed:'୪ ଅଙ୍କର କୋଡ୍ ଏବଂ ଆପଣଙ୍କ ନାମ ଦିଅନ୍ତୁ।',lvOpt:'(ଇଚ୍ଛାଧୀନ)'});
 Object.assign(L.hi,{
 lvJoinT:'लाइव सत्र में शामिल हों',lvJoinD:'होस्ट द्वारा दिखाया गया कोड दर्ज करें',lvBack:'लाइव सत्र पर लौटें',lvCode:'सत्र कोड',lvBtn:'शामिल हों',lvLeave:'सत्र छोड़ें',
 lvWait:'आप जुड़ गए! होस्ट के शुरू करने की प्रतीक्षा…',lvJoined:n=>`${n} जुड़े`,lvLocked:'उत्तर दर्ज हो गया। होस्ट की प्रतीक्षा…',lvNext:'अगले प्रश्न की प्रतीक्षा…',
 lvTimeUp:'समय समाप्त',lvRight:'सही!',lvWrong:'गलत',lvNoAns:'आपने उत्तर नहीं दिया',lvBoard:'लीडरबोर्ड',lvRank:(r,n)=>`आपकी रैंक: ${n} में से ${r}`,
 lvNoSes:'इस कोड का कोई लाइव सत्र नहीं है।',lvEnd0:'यह सत्र समाप्त हो चुका है।',lvEnded:'सत्र समाप्त',lvScore:'आपका स्कोर',lvLate:'बहुत देर हो गई — प्रश्न बंद है',
-lvNoLive:'इस परीक्षा का कोई लाइव सत्र अभी नहीं चल रहा। होस्ट से पूछें, या कोड दिखने पर दर्ज करें।',lvNet:'कनेक्शन नहीं — फिर कोशिश करें',lvOffl:'लाइव सत्र के लिए इंटरनेट चाहिए।',lvNeed:'4 अंकों का कोड, नाम, पदनाम और सुविधा दर्ज करें।'});
+lvNoLive:'इस परीक्षा का कोई लाइव सत्र अभी नहीं चल रहा। होस्ट से पूछें, या कोड दिखने पर दर्ज करें।',lvNet:'कनेक्शन नहीं — फिर कोशिश करें',lvOffl:'लाइव सत्र के लिए इंटरनेट चाहिए।',lvNeed:'4 अंकों का कोड और अपना नाम दर्ज करें।',lvOpt:'(वैकल्पिक)'});
 
 (function(){const s=document.createElement('style');s.textContent=`
 .lvo{position:relative;display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-bottom:10px;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;overflow:hidden}
@@ -70,15 +70,15 @@ function liveJoin(code){
   const v=LVS||{};
   app.innerHTML=`<h1>${t('lvJoinT')}</h1><p class="sub">${t('lvJoinD')}</p>
   <div class="card"><label for="lc">${t('lvCode')}</label><input id="lc" type="text" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(code||'')}" style="font-size:26px;letter-spacing:.3em;text-align:center">
-  <label for="n">${t('name')}</label><input id="n" type="text" autocomplete="name" value="${esc(v.n||'')}">
-  <label for="d">${t('desig')}</label><input id="d" type="text" value="${esc(v.d||'')}">
-  <label for="f">${t('fac')}</label><input id="f" type="text" value="${esc(v.f||'')}">
+  <label for="n">${t('name')} *</label><input id="n" type="text" autocomplete="name" required value="${esc(v.n||'')}">
+  <label for="d">${t('desig')} <small style="font-weight:400;color:var(--mute)">${t('lvOpt')}</small></label><input id="d" type="text" value="${esc(v.d||'')}">
+  <label for="f">${t('fac')} <small style="font-weight:400;color:var(--mute)">${t('lvOpt')}</small></label><input id="f" type="text" value="${esc(v.f||'')}">
   <p class="err" id="e"></p><button class="btn" id="go">${t('lvBtn')}</button></div>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   $('hm').onclick=home;
   $('go').onclick=async()=>{
     const c=g('lc').replace(/\D/g,''),n=g('n'),d=g('d'),f=g('f');
-    if(c.length!==4||!n||!d||!f){$('e').textContent=t('lvNeed');return}
+    if(c.length!==4||n.replace(/\s/g,'').length<1){$('e').textContent=t('lvNeed');if(c.length===4)$('n').focus();return}
     $('go').disabled=true;$('e').textContent='';
     const pid=(LVS&&LVS.code===c&&LVS.pid)||lvRid();
     try{
@@ -141,6 +141,7 @@ function lvOpts(st,mine,cor,counts,lock){
 function lvBoard(rows,me){
   return `<h2 class="lvh2">${t('lvBoard')}</h2><ol class="lvb">${rows.map(r=>`<li class="${me&&me.rank===r[3]&&LVS&&r[0]===LVS.n?'me':''}"><b class="r">${r[3]}</b><span>${esc(r[0])}<small>${esc(r[1]||'')}</small></span><em>${r[2]}</em></li>`).join('')}</ol>`;
 }
+const lvBoardBlock=st=>st.board?lvBoard(st.board,st.me)+(st.me&&st.me.rank?`<p class="pcs" style="font-size:18px;margin-top:12px">${t('lvRank',st.me.rank,st.total)}</p>`:''):'';
 const lvTimeUp=st=>st.secs>0&&lvNow()>st.openedAt+st.secs*1000;
 function lvDraw(){
   const st=lvSt;if(!st||cur!==liveRun)return;
@@ -155,7 +156,7 @@ function lvDraw(){
     const up=lvTimeUp(st),lock=mine>=0||up;
     body=`${top}<div class="card">${st.secs>0?`<div class="ring" id="ring"><svg width="96" height="96" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg><b></b></div>`:''}
     <div class="q">${q}</div>${lvOpts(st,mine,null,null,false)}
-    ${mine>=0?`<p class="lvwait">${t('lvLocked')}</p>`:up?`<p class="lvwait">${t('lvTimeUp')}</p>`:''}</div>${leave}`;
+    ${mine>=0?`<p class="lvwait">${t('lvLocked')}</p>`:up?`<p class="lvwait">${t('lvTimeUp')}</p>`:''}</div>${st.board?`<div class="card">${lvBoardBlock(st)}</div>`:''}${leave}`;
     app.innerHTML=body;
     app.querySelectorAll('.lvo').forEach(b=>{if(lock){b.disabled=true}else b.onclick=()=>lvAnswer(+b.dataset.k)});
     $('lvl').onclick=lvAskLeave;lvTimer();return;
@@ -164,7 +165,7 @@ function lvDraw(){
     let msg='';
     if(o.c){msg=mine<0?`<div class="lvmsg na">${t('lvNoAns')}</div>`:mine===st.cor?`<div class="lvmsg ok">${t('lvRight')}</div>`:`<div class="lvmsg no">${t('lvWrong')}</div>`}
     body=`${top}<div class="card"><div class="q">${q}</div>${lvOpts(st,mine,cor,o.k?st.counts:null,true)}${msg}
-    ${o.b&&st.board?lvBoard(st.board,st.me)+(st.me&&st.me.rank?`<p class="pcs" style="font-size:18px;margin-top:12px">${t('lvRank',st.me.rank,st.total)}</p>`:''):''}
+    ${lvBoardBlock(st)}
     <p class="lvwait">${t('lvNext')}</p></div>${leave}`;
   }
   app.innerHTML=body;const l=$('lvl');if(l)l.onclick=lvAskLeave;
@@ -184,7 +185,7 @@ function lvTimer(){
   const st=lvSt;if(!st||st.phase!=='open'||!st.secs)return;
   const rem=Math.max(0,st.openedAt+st.secs*1000-lvNow()),r=$('ring');
   if(r){r.querySelector('.fg').style.strokeDashoffset=276.46*(1-rem/(st.secs*1000));r.querySelector('b').textContent=Math.ceil(rem/1000);r.classList.toggle('low',rem<=8000)}
-  if(rem<=0&&!lvTU){lvTU=true;if(cur===liveRun)lvDraw()}
+  if(rem<=0&&!lvTU){lvTU=true;if(cur===liveRun){lvDraw();clearTimeout(lvT);lvT=setTimeout(lvPoll,1700+Math.random()*900)}}
 }
 function lvFinal(){
   cur=lvFinal;view();const st=lvSt,f=st.fin,pass=isPass(f.score,f.n);
@@ -204,7 +205,7 @@ function lvFinal(){
 /* ====================== HOST ======================
    Each test (Kayakalp / Other Training / NQAS OSCE) has its own live host PIN, so the Super admin need not be involved.
    lhMode 'host' = signed in with a host PIN (#host or #host=ky|ot|nq); 'admin' = Super admin running it from the Admin page. */
-let lhT=null,lhTick=null,lhSt=null,lhKey='',lhBusy=false,lhG='ky',lhP='',lhMode='admin';
+let lhT=null,lhTick=null,lhTU=false,lhSt=null,lhKey='',lhBusy=false,lhG='ky',lhP='',lhMode='admin';
 const lhPin=()=>lhP||(()=>{try{return sessionStorage.getItem(AP)||''}catch(e){return''}})();
 const lhPost=b=>lvPost(Object.assign({pin:lhPin(),g:lhG},b));
 const lhGet=g=>lvGet('action=livehost&g='+g+'&pin='+lvE(lhPin()));
@@ -260,31 +261,55 @@ async function lhForm(box,only){
   const withSets=gl.filter(x=>x.ks.length);
   const mcq=k=>BANK[k].mcq.length,fib=k=>BANK[k].fib.length;
   box.innerHTML=`<div id="lvrun"></div>
-  <p class="note" style="margin-top:0;text-align:left">Run a test as a <b>live session</b>, like Slido: you show a code, people join on their phones, and <b>you tap Next</b> so everyone sees the same question together. Results are saved to the Results tab when you finish.</p>
+  <p class="note" style="margin-top:0;text-align:left">Run a test as a <b>live session</b>, like Slido: you show a code, people join on their phones (a name is required), and everyone sees the same question together — the next one appears automatically when the timer ends, or when you tap Next. Results are saved to the Results tab when you finish.</p>
   ${withSets.length?`<label for="lvset">Test</label><select id="lvset" class="gsel">${withSets.map(x=>`<optgroup label="${esc(x.n)}">${x.ks.map(k=>`<option value="${esc(k)}">Set ${esc(k)} · ${mcq(k)} MCQ${fib(k)?` (${fib(k)} fill-in question${fib(k)>1?'s':''} skipped)`:''}</option>`).join('')}</optgroup>`).join('')}</select>`
     :`<p class="err">${only?'No set with multiple-choice questions is assigned to this test yet. Ask the Super admin to add one (Admin → Training groups &amp; exam sets).':'No set with multiple-choice questions is assigned to a group yet.'}</p>`}
-  <p class="note" style="text-align:left;margin:14px 0 2px"><b>How should a live session move through the questions?</b></p>
-  <p class="note" style="text-align:left;margin:0 0 6px">Host taps Next — everyone sees the same question together.</p>
-  <p class="note" style="text-align:left;margin:12px 0 2px"><b>What should participants see during the live session?</b></p>
+  <div id="lvrng"></div>
+  <p class="note" style="text-align:left;margin:16px 0 2px"><b>Timer &amp; moving on</b></p>
+  <label for="lvs">Time limit per question, in seconds (0 = no limit; you tap Next yourself)</label>
+  <input id="lvs" type="text" inputmode="numeric" value="30" style="max-width:140px">
+  <label class="lvck"><input type="checkbox" id="lva" checked><span><b>Auto-advance:</b> when the timer ends, the next question appears by itself (needs a time limit)</span></label>
+  <label for="lvg" id="lvgl">Seconds to show the answer / results before the next question (0 = go straight on)</label>
+  <input id="lvg" type="text" inputmode="numeric" value="3" style="max-width:140px">
+  <p class="note" style="text-align:left;margin:16px 0 2px"><b>What should participants see during the live session?</b></p>
   <label class="lvck"><input type="checkbox" id="lvc" checked><span>Correct answer after each question</span></label>
   <label class="lvck"><input type="checkbox" id="lvk" checked><span>How many chose each option</span></label>
-  <label class="lvck"><input type="checkbox" id="lvb" checked><span>Live leaderboard (top scorers)</span></label>
+  <label class="lvck"><input type="checkbox" id="lvb"><span>Leaderboard (top 10 with names) automatically after each question</span></label>
   <label class="lvck"><input type="checkbox" id="lvf"><span>Only the final score at the end</span></label>
-  <label for="lvs" style="margin-top:12px">Time limit per question, in seconds (0 = no limit; you still tap Next)</label>
-  <input id="lvs" type="text" inputmode="numeric" value="0" style="max-width:140px">
+  <p class="note" style="text-align:left;margin:6px 0 0">Whatever you tick, you can also <b>show or hide the leaderboard yourself at any moment</b> with the button on the host screen.</p>
   <p class="err" id="lve"></p>
   <button class="btn" id="lvgo" ${withSets.length?'':'disabled'}>Start live session</button>`;
+  const rng=()=>{                                       // question range: 1-10 / 11-20 / 21-30 ... chosen by the host
+    const k=$('lvset')?$('lvset').value:'',n=BANK[k]?mcq(k):0,box=$('lvrng');if(!box)return;
+    if(!n){box.innerHTML='';return}
+    const chips=[];for(let i=1;i<=n;i+=10)chips.push([i,Math.min(i+9,n)]);
+    box.innerHTML=`<p class="note" style="text-align:left;margin:14px 0 2px"><b>Which questions? </b>(this set has ${n})</p>
+    <div class="row2" style="align-items:end"><div><label for="lvfrom">From question</label><input id="lvfrom" type="text" inputmode="numeric" value="1"></div>
+    <div><label for="lvto">To question</label><input id="lvto" type="text" inputmode="numeric" value="${n}"></div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0">${chips.length>1?chips.map(c=>`<button type="button" class="rvbtn" data-a="${c[0]}" data-b="${c[1]}">${c[0]}–${c[1]}</button>`).join('')+`<button type="button" class="rvbtn" data-a="1" data-b="${n}">All ${n}</button>`:''}</div>
+    <p class="note" style="text-align:left;margin:8px 0 0" id="lvcnt"></p>`;
+    const upd=()=>{const a=parseInt($('lvfrom').value,10),b=parseInt($('lvto').value,10),ok=a>=1&&b>=a&&b<=n;$('lvcnt').textContent=ok?`${b-a+1} question${b-a+1>1?'s':''} will be used: ${a} to ${b}.`:`Enter numbers from 1 to ${n} (From must not be more than To).`;$('lvcnt').style.color=ok?'':'var(--bad)'};
+    box.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{$('lvfrom').value=x.dataset.a;$('lvto').value=x.dataset.b;upd()});
+    $('lvfrom').oninput=$('lvto').oninput=upd;upd();
+  };
+  if($('lvset')){$('lvset').onchange=rng;rng()}
+  const autoUi=()=>{const on=$('lva').checked;$('lvg').disabled=!on;$('lvgl').style.opacity=on?1:.5};
+  $('lva').onchange=autoUi;autoUi();
   const cks=['lvc','lvk','lvb'];
   $('lvf').onchange=()=>{if($('lvf').checked)cks.forEach(i=>$(i).checked=false)};
   cks.forEach(i=>$(i).onchange=()=>{if($(i).checked)$('lvf').checked=false});
   $('lvgo').onclick=async()=>{
     const k=$('lvset').value,b=$('lvgo');if(!BANK[k])return;
-    const g=grpOf(k),secs=Math.max(0,Math.min(600,parseInt($('lvs').value,10)||0));
+    const g=grpOf(k),secs=Math.max(0,Math.min(600,parseInt($('lvs').value,10)||0)),all=BANK[k].mcq,N=all.length;
+    const fa=parseInt($('lvfrom').value,10),fb=parseInt($('lvto').value,10),auto=$('lva').checked,gap=Math.max(0,Math.min(30,parseInt($('lvg').value,10)||0));
+    if(!(fa>=1&&fb>=fa&&fb<=N)){$('lve').textContent=`Choose the questions: From and To must be between 1 and ${N}.`;return}
+    if(auto&&secs<1){$('lve').textContent='Auto-advance needs a time limit: enter the seconds per question (or untick Auto-advance).';return}
+    const label=(fa===1&&fb===N)?k:`${k} ${fa}-${fb}`;
     b.disabled=true;$('lve').textContent='';
     try{
       lhG=g;
-      const j=await lhPost({action:'liveStart',set:k,secs,opts:{c:$('lvc').checked,k:$('lvk').checked,b:$('lvb').checked},
-        qs:BANK[k].mcq.map(m=>({q:m.q,o:m.o,a:m.a}))});
+      const j=await lhPost({action:'liveStart',set:label,secs,auto,gap,opts:{c:$('lvc').checked,k:$('lvk').checked,b:$('lvb').checked},
+        qs:all.slice(fa-1,fb).map(m=>({q:m.q,o:m.o,a:m.a}))});
       if(!j.ok){$('lve').textContent=j.error||'Could not start the session.';b.disabled=false;return}
       liveHost(g);
     }catch(e){$('lve').textContent='Could not reach the server. Check the internet and that the latest Kayakalp_Results_Code.gs is deployed as a New version.';b.disabled=false}
@@ -314,7 +339,7 @@ function adminLive(){
 /* ---- the live host screen ---- */
 function liveHost(g){
   if(g)lhG=g;
-  cur=liveHost;view();app.style.maxWidth='980px';lhSt=null;lhKey='';lhBusy=false;
+  cur=liveHost;view();app.style.maxWidth='980px';lhSt=null;lhKey='';lhBusy=false;lhTU=false;
   app.innerHTML='<p class="sub">Loading live session…</p>';
   lhLoop();lhTick=setInterval(lhTimer,250);
 }
@@ -324,8 +349,8 @@ async function lhLoop(){
     const j=await lhGet(lhG);
     if(!j.ok){app.innerHTML=`<h1>Live session</h1><p class="err">${esc(j.error||'Could not load.')}</p><button class="btn ghost" id="lhx">Back</button>`;$('lhx').onclick=lhBack;return}
     lvOff=j.now-Date.now();lhSt=j;
-    const key=JSON.stringify([j.sid,j.ver,j.joined,j.answered,j.counts,j.active]);
-    if(key!==lhKey){lhKey=key;lhDraw()}
+    const key=JSON.stringify([j.sid,j.ver,j.joined,j.answered,j.counts,j.active,j.lb]);
+    if(key!==lhKey){lhKey=key;lhTU=false;lhDraw()}
   }catch(e){}
   lhT=setTimeout(lhLoop,2000);
 }
@@ -333,19 +358,20 @@ function lhTimer(){
   const s=lhSt;if(!s||s.phase!=='open'||!s.secs)return;
   const rem=Math.max(0,s.openedAt+s.secs*1000-lvNow()),r=$('ring');
   if(r){r.querySelector('.fg').style.strokeDashoffset=276.46*(1-rem/(s.secs*1000));r.querySelector('b').textContent=Math.ceil(rem/1000);r.classList.toggle('low',rem<=8000)}
+  if(rem<=0&&!lhTU){lhTU=true;clearTimeout(lhT);lhT=setTimeout(lhLoop,1800)}     // timer ended: look again soon, the server moves on by itself
 }
-async function lhCtl(op,btn){
+async function lhCtl(op,btn,qi){
   if(lhBusy)return;lhBusy=true;if(btn)btn.disabled=true;
-  try{const j=await lhPost({action:'liveCtl',op});if(!j.ok)toast(j.error||'Failed')}catch(e){toast('No connection — try again')}
+  try{const j=await lhPost(qi==null?{action:'liveCtl',op}:{action:'liveCtl',op,qi});if(!j.ok)toast(j.error||'Failed')}catch(e){toast('No connection — try again')}
   lhBusy=false;lhKey='';lhLoop();
 }
 function lhDraw(){
   const s=lhSt;if(!s||cur!==liveHost)return;
   const back=lhMode==='host'?'Back':'Back to Admin';
   if(!s.active){app.innerHTML=`<h1>Live session</h1><p class="sub">No live session is running.</p><button class="btn ghost" id="lhx">${back}</button>`;$('lhx').onclick=lhBack;return}
-  const o=s.opts,last=s.qi===s.n-1,hasRev=o.c||o.k||o.b;
+  const o=s.opts,last=s.qi===s.n-1,hasRev=o.c||o.k||o.b||s.auto;
   const joinUrl=lhBase()+'#join='+s.code;
-  const head=`<h1>Live · ${esc(gName(lhG))}</h1><p class="sub">Set ${esc(s.set)} · <b>${s.joined}</b> joined · ${s.n} questions${s.secs?` · ${s.secs} s each`:''} · participants see: ${esc(lhOpts(o).join(', ')||'only the final score')}</p>`;
+  const head=`<h1>Live · ${esc(gName(lhG))}</h1><p class="sub">Set ${esc(s.set)} · <b>${s.joined}</b> joined · ${s.n} questions${s.secs?` · ${s.secs} s each`:''} · participants see: ${esc(lhOpts(o).join(', ')||'only the final score')}${s.auto?' · <b>auto-advance on</b>':''}</p>`;
   const exit=`<button class="btn ghost" id="lhx">${back}</button>`;
   let main='';
   if(s.phase==='lobby'){
@@ -357,21 +383,25 @@ function lhDraw(){
     const closed=s.phase==='closed',q=esc(s.q.q).replace(/_{3,}/g,'<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
     const showK=o.k&&s.counts;
     const optsHtml=lvOpts({q:s.q},-1,closed&&o.c?s.cor:null,showK?s.counts:null,true);
-    const btn=!closed?(hasRev?'Close question &amp; show results':(last?'Finish session':'Next question')):(last?'Finish &amp; show final scores':'Next question');
-    main=`<div class="lvhost${closed&&o.b?' two':''}"><div class="card">
+    const btn=!closed?(hasRev?'Close question &amp; show results':(last?'Finish session':'Next question')):(last?'Finish &amp; show final scores':(s.auto?'Next question now':'Next question'));
+    const showB=!!(s.board&&s.board.length&&(s.lb||(closed&&o.b)));
+    const autoNote=s.auto?(closed?(last?'Last question done — tap Finish to save the results.':`Next question opens automatically${s.gap?' after '+s.gap+' s':''}.`):'When the timer ends the question closes and the next one opens by itself.'):'';
+    main=`<div class="lvhost${showB?' two':''}"><div class="card">
       <div class="top"><div class="bar"><i style="width:${(s.qi+(closed?1:0))/s.n*100}%"></i></div><div class="meta">${t('of',s.qi+1,s.n)}</div></div>
       ${!closed&&s.secs?`<div class="ring" id="ring"><svg width="96" height="96" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg><b></b></div>`:''}
       <div class="lvbig">${q}</div>${optsHtml}
-      <p class="note">${closed?'Question closed':'Answered'}: <b>${s.answered||0}</b> of ${s.joined}</p></div>
-      ${closed&&o.b&&s.board?`<div class="card">${lvBoard(s.board,null)}</div>`:''}</div>
-    <button class="btn" id="lhn" data-op="${!closed&&hasRev?'close':'next'}">${btn}</button>
+      <p class="note">${closed?'Question closed':'Answered'}: <b>${s.answered||0}</b> of ${s.joined}${autoNote?' · '+autoNote:''}</p></div>
+      ${showB?`<div class="card">${lvBoard(s.board,null)}</div>`:''}</div>
+    <button class="btn" id="lhn" data-op="${!closed&&hasRev?'close':'next'}" data-qi="${s.qi}">${btn}</button>
+    <button class="btn ghost" id="lhl">${s.lb?'Hide leaderboard from everyone':'Show leaderboard to everyone (top 10 with names)'}</button>
     <div class="row2"><button class="btn ghost" id="lhe">End now &amp; save results</button><button class="btn ghost" id="lhd">End, don't save</button></div>`;
   }else{
     main=`<div class="card"><p class="lvmsg ok">Session finished</p><p class="note" style="text-align:center">${s.total} participant${s.total===1?'':'s'} · results are saved in the <b>Results</b> tab (Set “Live ${esc(s.set)}”) and appear under <b>All results</b> in Admin.</p>
-    ${o.b&&s.board&&s.board.length?lvBoard(s.board,null):''}</div>`;
+    ${s.board&&s.board.length?lvBoard(s.board,null):''}</div>`;
   }
   app.innerHTML=head+main+exit;
-  const n=$('lhn');if(n)n.onclick=()=>lhCtl(n.dataset.op||'next',n);
+  const n=$('lhn');if(n)n.onclick=()=>lhCtl(n.dataset.op||'next',n,n.dataset.qi==null?null:+n.dataset.qi);
+  const lb=$('lhl');if(lb)lb.onclick=()=>lhCtl('lb',lb);
   const arm=(id,op,msg)=>{const b=$(id);if(!b)return;const lab=b.innerHTML;b.onclick=()=>{if(b.dataset.s){lhCtl(op,b)}else{b.dataset.s=1;b.textContent=msg;setTimeout(()=>{if(b.isConnected){delete b.dataset.s;b.innerHTML=lab}},4000)}}};
   arm('lhe','end','Tap again to end & save');
   arm('lhd','discard','Tap again — nothing will be saved');
