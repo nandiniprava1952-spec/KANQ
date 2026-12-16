@@ -135,3 +135,6 @@ The Super admin does **not** have to run live sessions. Each test has its own **
 - The **Home** screen has an **Admin / Host** button (and the exam start screen has one above the Name field). It opens a panel: choose **Admin** (view results) or **Live host** for Kayakalp / Other Training / NQAS OSCE, see the **QR + link** for it (to open on another phone), then **Open** (the PIN is asked next) or **Copy link**.
 - The old hidden routes still work: `#admin`, `#host=ky|ot|nq`, and tapping the version on the cover 5 times.
 - **Needs:** the new `app.js` and `sw.js`.
+
+## Home tabs open the login screen
+- Tapping **Kayakalp Assessor Exam**, **Other Training** or **NQAS OSCE** on Home opens that test's login screen in the same style as the live-session join screen: Name / Designation / Facility with * marks, Enter key moves on to start, cursor starts in Name. (Live session join is unchanged.)

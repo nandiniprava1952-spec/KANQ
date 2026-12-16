@@ -260,19 +260,22 @@ function adminHostSheet(){
   paint();
 }
 const g=id=>$(id).value.trim();
+const keepTop=()=>false;
 function landing(grp){
   if(grp)LG=grp;cur=landing;view();const ot=LG==='ot',nq=LG==='nq';
   app.innerHTML=`<h1>${nq?t('m2'):t(ot?'l1b':'l1')}<br>${t(ot||nq?'l2b':'l2')}</h1>
   <p class="sub">${t('lsub')}</p>
-  <div class="card"><button type="button" class="btn ghost" id="adh" style="margin:0 0 14px">Admin / Host</button><label for="n">${t('name')}</label><input id="n" type="text" autocomplete="name">
-  <label for="d">${t('desig')}</label><input id="d" type="text">
-  <label for="f">${t('fac')}</label><input id="f" type="text">
+  <div class="card"><button type="button" class="btn ghost" id="adh" style="margin:0 0 14px">Admin / Host</button><label for="n">${t('name')} *</label><input id="n" type="text" autocomplete="name" required>
+  <label for="d">${t('desig')} *</label><input id="d" type="text" autocomplete="organization-title">
+  <label for="f">${t('fac')} *</label><input id="f" type="text" autocomplete="organization">
   <p class="err" id="e"></p>
   <button class="btn" id="go">${t('go')}</button>
   <ul class="rules"><li>${t('r1',nqText(LG))}</li><li>${t('r2',CFG.SECONDS)}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   $('hm').onclick=home;
   $('adh').onclick=adminHostSheet;
+  ['n','d','f'].forEach(k=>$(k).onkeydown=e=>{if(e.key==='Enter')$('go').click()});
+  if(!keepTop())$('n').focus();
   $('go').onclick=async()=>{
     const n=g('n'),d=g('d'),f=g('f');
     if(!n||!d||!f){$('e').textContent=t('err');return}
