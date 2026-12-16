@@ -2,7 +2,7 @@
 const CFG={SECONDS:60,MODE:'set',EARLY_NEXT:true,PASS_PCT:70,
   SUBMIT_URL:'https://script.google.com/macros/s/AKfycbzjzwfLGgNQqqi8xBCzYDen99uOY-f2QR9EBJAXnyPpJeJL0lWbfOTCKMyo7iM_Tjg8Cg/exec'};
 /* MODE 'set' = each person gets one random set; 'pool' = random mix of 30 questions from all sets.
-   PASS_PCT = pass mark in percent (70 = 21 of 30).
+   PASS_PCT = pass mark in percent of the paper (70 = 21 of 30, 28 of 40, ...).
    SUBMIT_URL = Google Apps Script web-app URL that records results. Results taken offline are queued and sent when online. */
 const K='kayakalp_exam_v1',OB='kq_outbox',TH='kq_theme',app=document.getElementById('app');
 let S=null,timer=null,shown=-1,deferred=null;
@@ -224,7 +224,7 @@ function home(){
   cur=home;view();
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone();
   app.innerHTML=`<h1>${t('welcome')}</h1><p class="sub">${t('choose')}</p>
-  <button class="mod" id="m1"><div class="ic">KY</div><div><h2>${t('m1')}</h2><p>${t('m1d',CFG.SECONDS)}</p></div><span class="tag">${t('open')}</span></button>
+  <button class="mod" id="m1"><div class="ic">KY</div><div><h2>${t('m1')}</h2><p>${t('m1d',CFG.SECONDS,nqText())}</p></div><span class="tag">${t('open')}</span></button>
   <button class="mod soon" id="m2"><div class="ic">OS</div><div><h2>${t('m2')}</h2><p>${t('m2d')}</p></div><span class="tag">${t('soon')}</span></button>
   <button class="btn" id="inst" hidden>${t('install')}</button>
   ${ios?`<p class="note">${t('ios')}</p>`:''}
@@ -245,7 +245,7 @@ function landing(){
   <label for="f">${t('fac')}</label><input id="f" type="text">
   <p class="err" id="e"></p>
   <button class="btn" id="go">${t('go')}</button>
-  <ul class="rules"><li>${t('r1')}</li><li>${t('r2',CFG.SECONDS)}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
+  <ul class="rules"><li>${t('r1',nqText())}</li><li>${t('r2',CFG.SECONDS)}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   $('hm').onclick=home;
   $('go').onclick=async()=>{
@@ -260,6 +260,12 @@ function landing(){
 const QB='kq_bank';let BANK=D,BANKV='';
 /* ---------- which set participants get: chosen by admin (random / one set / mixed); default = random ---------- */
 const EK='kq_examcfg';let EXC={mode:CFG.MODE==='pool'?'pool':'random',set:'',ver:''};
+const qSize=k=>BANK[k]?BANK[k].mcq.length+BANK[k].fib.length:NQ;
+function nqText(){                                                    // "30", "40" or "30–40" - how many questions the test will have
+  if(EXC.mode==='pool')return String(NQ);
+  if(EXC.mode==='set'&&BANK[EXC.set])return String(qSize(EXC.set));
+  const z=[...new Set(Object.keys(BANK).map(qSize))].sort((a,b)=>a-b);return z.length>1?z[0]+'–'+z[z.length-1]:String(z[0]||NQ);
+}
 const okMode=m=>m==='random'||m==='set'||m==='pool';
 function setExam(c){if(c&&okMode(c.mode)){EXC={mode:c.mode,set:String(c.set||''),ver:String(c.ver||'')};try{localStorage.setItem(EK,JSON.stringify(EXC))}catch(e){}}}
 try{setExam(JSON.parse(localStorage.getItem(EK)))}catch(e){}
@@ -269,14 +275,15 @@ async function syncExam(){
 }
 const exLabel=c=>c.mode==='set'?'Set '+c.set+' for everyone':c.mode==='pool'?'a mixed paper from all sets':'a random set for each person';
 /*QHELP-START*/
-const NQ=30;                                                // every set / paper has exactly 30 questions (any mix of MCQ and fill-in-the-blank)
+const NQ=30,NQ_MIN=1,NQ_MAX=100;                            // a set can have any number of questions from NQ_MIN to NQ_MAX (any MCQ / fill-in mix); a mixed paper has NQ
 function chkSets(s){
   if(!s||typeof s!=='object')return 'No question sets found in the file.';
   const ks=Object.keys(s);if(!ks.length||ks.length>12)return 'Use 1 to 12 sets.';
   for(const k of ks){const v=s[k];
     if(!k.trim()||k.length>12)return 'Set names must be 1–12 characters.';
     if(!v||!Array.isArray(v.mcq)||!Array.isArray(v.fib))return 'Set '+k+' is not valid.';
-    if(v.mcq.length+v.fib.length!==NQ)return 'Set '+k+' has '+(v.mcq.length+v.fib.length)+' questions ('+v.mcq.length+' MCQ + '+v.fib.length+' fill-in-the-blank) — exactly '+NQ+' are needed.';
+    const tot=v.mcq.length+v.fib.length;
+    if(tot<NQ_MIN||tot>NQ_MAX)return 'Set '+k+' has '+tot+' questions ('+v.mcq.length+' MCQ + '+v.fib.length+' fill-in-the-blank) — a set can have '+NQ_MIN+' to '+NQ_MAX+' questions.';
     for(const m of v.mcq)if(!m||!String(m.q||'').trim()||!Array.isArray(m.o)||m.o.length!==4||m.o.some(x=>!String(x).trim())||!(m.a>=0&&m.a<=3&&m.a%1===0))return 'Set '+k+' has an incomplete MCQ.';
     for(const f of v.fib)if(!f||!String(f.q||'').trim()||!String(f.a==null?'':f.a).trim())return 'Set '+k+' has an incomplete fill-in-the-blank.';
   }
@@ -421,12 +428,14 @@ function cardSummary(){
     x.fillStyle=C_INK;x.font='700 40px Georgia,serif';x.fillText(v[1],X+w/2,1036);
   });
   // answer grid
-  x.fillStyle=C_INK;x.font='700 30px '+FF;x.fillText('Answer review',CW/2,1115);
-  const d=78,g=14,per=10,gx=(CW-(per*d+(per-1)*g))/2;
+  let per=10,d=78,g=14,gy=1150;const big=rows.length<=30;      // up to 30 questions: the classic 3-row grid; more: choose the layout that gives the biggest circles
+  if(!big){g=8;gy=1135;let bd=0;for(let pp=10;pp<=34;pp++){const nr=Math.ceil(rows.length/pp),dd=Math.min(78,Math.floor((906+g)/pp)-g,Math.floor(288/nr)-g);if(dd>bd){bd=dd;per=pp}}d=Math.max(bd,12)}
+  const cols=Math.min(per,rows.length),gx=(CW-(cols*d+(cols-1)*g))/2;
+  x.fillStyle=C_INK;x.font='700 30px '+FF;x.fillText('Answer review',CW/2,big?1115:1108);
   rows.forEach((q,i)=>{
-    const cx=gx+(i%per)*(d+g)+d/2,cy=1150+Math.floor(i/per)*(d+g)+d/2;
+    const cx=gx+(i%per)*(d+g)+d/2,cy=gy+Math.floor(i/per)*(d+g)+d/2;
     x.fillStyle=q.st==='ok'?C_OK:q.st==='bad'?C_BAD:C_NA;x.beginPath();x.arc(cx,cy,d/2,0,Math.PI*2);x.fill();
-    x.fillStyle='#fff';x.font='700 30px '+FF;x.fillText(String(q.n),cx,cy+11);
+    x.fillStyle='#fff';x.font='700 '+(big?30:Math.round(d*0.42))+'px '+FF;x.fillText(String(q.n),cx,cy+(big?11:Math.round(d*0.15)));
   });
   const lg=[['Correct',C_OK],['Wrong',C_BAD],['Not answered',C_NA]],lw=[190,170,240];let lx=(CW-lw.reduce((p,q)=>p+q,0))/2;
   x.textAlign='left';lg.forEach((l,i)=>{x.fillStyle=l[1];x.beginPath();x.arc(lx+14,1448,14,0,Math.PI*2);x.fill();
@@ -606,7 +615,7 @@ function adminView(){
   <h2 style="font-size:20px;margin:22px 0 8px">Question sets</h2>
   <div class="card">
     <p class="note" id="qsrc"></p>
-    <p class="note"><b>Upload any file</b> — Excel, CSV, Word, PDF, text, HTML or JSON. Each set needs exactly <b>30 questions</b>, in any mix of multiple-choice and fill-in-the-blank. The app finds the questions, options and answers by itself and shows a preview before anything is published.</p>
+    <p class="note"><b>Upload any file</b> — Excel, CSV, Word, PDF, text, HTML or JSON. A set can have <b>any number of questions (1 to 100)</b>, in any mix of multiple-choice and fill-in-the-blank. The app finds the questions, options and answers by itself and shows a preview before anything is published.</p>
     <details class="qhelp"><summary>How to lay out the file</summary>
       <p class="note"><b>Word / PDF / text</b> — number each question; options start with A) B) C) D); a question with no options is a fill-in-the-blank:</p>
       <pre class="qex">Set E
@@ -646,6 +655,7 @@ Answer: 48 | forty eight</pre>
   adminQ();$('adl').onclick=csv;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
 }
 
+let examRepaint=null;                                     // lets the question-set card refresh the Exam set buttons
 function adminExam(){
   let sel={mode:EXC.mode,set:EXC.set};
   const ee=m=>{$('ee').textContent=m||'';$('em').textContent=''},em=m=>{$('em').textContent=m||'';$('ee').textContent=''};
@@ -661,6 +671,7 @@ function adminExam(){
     $('esv').disabled=key(sel)===key(EXC);
     $('eopts').querySelectorAll('button').forEach(b=>b.onclick=()=>{const x=o.find(y=>y.k===b.dataset.k);sel={mode:x.m,set:x.s};ee('');paint()});
   };
+  examRepaint=()=>{if($('eopts'))paint()};
   paint();syncExam().then(()=>{if($('esrc')){sel={mode:EXC.mode,set:EXC.set};paint()}});
   $('esv').onclick=async()=>{
     if(!navigator.onLine){ee('You are offline. Connect to the internet to apply.');return}
@@ -731,7 +742,7 @@ function adminQ(){
     }
     $('qup').disabled=false;
     if(!j.ok){qe(j.error||'Could not publish.');return}
-    applyBank(fin,j.version);pend=null;$('qup').hidden=true;$('qpv').innerHTML='';paint();$('qsn').value=nextFree();
+    applyBank(fin,j.version);pend=null;$('qup').hidden=true;$('qpv').innerHTML='';paint();$('qsn').value=nextFree();if(examRepaint)examRepaint();   // new set shows up in "Exam set" at once
     qm('Published ✓ — all phones will use these sets. (You can now choose which set people get, above.)');
   };
   $('qrs').onclick=async()=>{
@@ -740,7 +751,7 @@ function adminQ(){
     qm('Working…');
     try{const j=await post({action:'resetQuestions'});if(!j.ok){qe(j.error||'Could not reset.');return}}
     catch(e){qe('Could not reach the server.');return}
-    resetBank();paint();qm('Done — phones will use the built-in questions.');
+    resetBank();paint();if(examRepaint)examRepaint();qm('Done — phones will use the built-in questions.');
   };
 }
 async function adminReview(id,btn){
@@ -764,12 +775,12 @@ function keyScreen(set){
   const B=BANK[KS],nm=B.mcq.length;
   app.innerHTML=`<h1>Answer key</h1><p class="sub">Correct answers for discussion · ${ks.length} set${ks.length===1?'':'s'}</p>
   <div class="rvf noprint" id="kt">${ks.map(k=>`<button type="button" data-k="${esc(k)}" class="${k===KS?'on':''}">Set ${esc(k)}</button>`).join('')}</div>
-  <h2 class="kh">Set ${esc(KS)} · ${nm} multiple-choice</h2>
+  ${nm?`<h2 class="kh">Set ${esc(KS)} · ${nm} multiple-choice</h2>
   <div class="rvl">${B.mcq.map((m,i)=>`<div class="rvi"><div class="rvn na">${i+1}</div><div class="rvb"><div class="rvq">${esc(m.q)}</div>
-    <ul class="kopts">${m.o.map((o,j)=>`<li class="${j===m.a?'ko':''}"><b>${L[j]}</b>${esc(o)}${j===m.a?' ✓':''}</li>`).join('')}</ul></div></div>`).join('')}</div>
-  <h2 class="kh">Set ${esc(KS)} · ${B.fib.length} fill in the blank</h2>
+    <ul class="kopts">${m.o.map((o,j)=>`<li class="${j===m.a?'ko':''}"><b>${L[j]}</b>${esc(o)}${j===m.a?' ✓':''}</li>`).join('')}</ul></div></div>`).join('')}</div>`:''}
+  ${B.fib.length?`<h2 class="kh">Set ${esc(KS)} · ${B.fib.length} fill in the blank</h2>
   <div class="rvl">${B.fib.map((f,i)=>`<div class="rvi"><div class="rvn na">${nm+i+1}</div><div class="rvb"><div class="rvq">${esc(f.q)}</div>
-    <div class="rva ok">Answer: <b>${esc(f.a)}</b></div>${f.alt&&f.alt.length?`<div class="kalt">Also accepted: ${f.alt.map(esc).join(', ')}</div>`:''}</div></div>`).join('')}</div>
+    <div class="rva ok">Answer: <b>${esc(f.a)}</b></div>${f.alt&&f.alt.length?`<div class="kalt">Also accepted: ${f.alt.map(esc).join(', ')}</div>`:''}</div></div>`).join('')}</div>`:''}
   <button class="btn ghost noprint" id="kpr">Print / save as PDF</button>
   <button class="btn ghost noprint" id="kbk">Back to results</button>`;
   app.querySelectorAll('#kt button').forEach(b=>b.onclick=()=>keyScreen(b.dataset.k));

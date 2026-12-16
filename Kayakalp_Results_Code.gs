@@ -112,8 +112,9 @@ function validateSets_(sets) {
     const v = sets[k];
     if (!String(k).trim() || String(k).length > 12) return 'Set names must be 1-12 characters.';
     if (!v || !Array.isArray(v.mcq) || !Array.isArray(v.fib)) return 'Set ' + k + ' is not valid.';
-    if (v.mcq.length + v.fib.length !== 30)
-      return 'Set ' + k + ' needs exactly 30 questions (has ' + v.mcq.length + ' MCQ + ' + v.fib.length + ' fill-in-the-blank).';
+    const total = v.mcq.length + v.fib.length;
+    if (total < 1 || total > 100)                         // a set can have 1-100 questions (any MCQ / fill-in mix)
+      return 'Set ' + k + ' has ' + total + ' questions (' + v.mcq.length + ' MCQ + ' + v.fib.length + ' fill-in-the-blank) - a set can have 1 to 100.';
     for (const m of v.mcq)
       if (!m || !String(m.q || '').trim() || !Array.isArray(m.o) || m.o.length !== 4 ||
           m.o.some(x => !String(x).trim()) || !(m.a >= 0 && m.a <= 3 && m.a % 1 === 0))
@@ -192,9 +193,11 @@ function resetQuestions_(d) {
 const A_SHEET = 'Answers';
 
 function saveReview_(id, rev) {
-  if (rev.length > 60) return;
+  if (rev.length > 100) return;
   const cut = (v, n) => String(v == null ? '' : v).slice(0, n);
-  const clean = rev.map(r => [cut(r[0], 300), cut(r[1], 160), cut(r[2], 160), ['o', 'x'].indexOf(r[3]) >= 0 ? r[3] : '-']);
+  const per = Math.floor(44000 / rev.length) - 30;            // character budget per question so the JSON fits one cell (limit 50,000)
+  const qLen = Math.min(300, Math.floor(per * 0.5)), aLen = Math.min(160, Math.floor(per * 0.25));
+  const clean = rev.map(r => [cut(r[0], qLen), cut(r[1], aLen), cut(r[2], aLen), ['o', 'x'].indexOf(r[3]) >= 0 ? r[3] : '-']);
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(A_SHEET);
   if (!sh) {

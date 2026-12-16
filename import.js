@@ -1,7 +1,7 @@
 /* KANQ - universal question-file reader (used only on the Admin page).
    Reads: Excel (.xlsx), CSV/TSV, Word (.docx), OpenDocument (.odt/.ods), PDF (text-based), HTML, text/Markdown, JSON.
    Output: { sets:{ A:{mcq:[{q,o[4],a}], fib:[{q,a,alt[]}]} }, errs:[...], info:{format,found} }
-   Every set must have exactly NQ (30) questions - checked by chkSets() in app.js. */
+   A set may have 1-100 questions - checked by chkSets() in app.js. */
 (function(root){
 'use strict';
 const NQ=30;
@@ -86,7 +86,7 @@ async function readXlsx(z){
 /* ---------- Word (.docx) -> {lines, tables} (keeps Word's automatic numbering: 1. 2. / A) B) ...) ---------- */
 async function readDocx(z){
   const doc=xml(await z.text('word/document.xml'));
-  const num={abs:{},map:{}},styleNum={},styleBase={};
+  const num={abs:{},map:{}},styleNum={},styleBase={},styleName={};
   if(z.has('word/numbering.xml')){
     const nx=xml(await z.text('word/numbering.xml'));
     for(const a of Array.from(nx.getElementsByTagName('w:abstractNum'))){
@@ -101,7 +101,8 @@ async function readDocx(z){
     }
   }
   if(z.has('word/styles.xml'))for(const s of Array.from(xml(await z.text('word/styles.xml')).getElementsByTagName('w:style'))){
-    const id=s.getAttribute('w:styleId'),np=s.getElementsByTagName('w:numPr')[0],b=s.getElementsByTagName('w:basedOn')[0];
+    const id=s.getAttribute('w:styleId'),np=s.getElementsByTagName('w:numPr')[0],b=s.getElementsByTagName('w:basedOn')[0],nmE=s.getElementsByTagName('w:name')[0];
+    if(nmE)styleName[id]=(nmE.getAttribute('w:val')||'').toLowerCase();
     if(np){const ni=np.getElementsByTagName('w:numId')[0],il=np.getElementsByTagName('w:ilvl')[0];
       if(ni)styleNum[id]={numId:ni.getAttribute('w:val'),ilvl:+(il?il.getAttribute('w:val'):0)}}
     if(b)styleBase[id]=b.getAttribute('w:val');
@@ -132,7 +133,9 @@ async function readDocx(z){
   const lines=[],tables=[];
   const walk=el=>{
     for(const c of Array.from(el.children)){
-      if(c.nodeName==='w:p'){const pre=numOf(c),t=ptext(c);t.split('\n').forEach((x,i)=>lines.push((i===0&&pre?pre+' ':'')+x))}
+      if(c.nodeName==='w:p'){const pre=numOf(c),t=ptext(c),pp=kids(c,'w:pPr')[0],ps=pp&&kids(pp,'w:pStyle')[0],sid=ps&&ps.getAttribute('w:val'),
+        head=sid&&(/^(heading|title|subtitle)/.test(styleName[sid]||'')||/^(Heading|Title|Subtitle)/i.test(sid))?'\u0001':'';      // headings are marked so they are never mistaken for questions
+        t.split('\n').forEach((x,i)=>lines.push(head+(i===0&&pre?pre+' ':'')+x))}
       else if(c.nodeName==='w:tbl'){
         const rows=[];for(const tr of Array.from(c.getElementsByTagName('w:tr')))
           rows.push(kids(tr,'w:tc').map(tc=>Array.from(tc.getElementsByTagName('w:p')).map(ptext).join(' ').trim()));
@@ -182,7 +185,7 @@ async function readOdf(z){
   };
   const walk=el=>{
     for(const c of Array.from(el.children)){
-      if(c.nodeName==='text:p'||c.nodeName==='text:h')ptext(c).split('\n').forEach(x=>lines.push(x));
+      if(c.nodeName==='text:p'||c.nodeName==='text:h')ptext(c).split('\n').forEach(x=>lines.push((c.nodeName==='text:h'?'\u0001':'')+x));
       else if(c.nodeName==='text:list')doList(c,1,null);
       else if(c.nodeName==='table:table'){
         const rows=[];for(const tr of Array.from(c.getElementsByTagName('table:table-row'))){
@@ -217,6 +220,7 @@ function readHtml(text){
       if(tag==='TABLE'){nl();tables.push(Array.from(c.rows).map(r=>Array.from(r.cells).map(x=>S(x.textContent.replace(/\s+/g,' ')))));continue}
       if(tag==='OL'){nl();let n=+(c.getAttribute('start')||1);const ty=c.getAttribute('type')||'1';
         for(const li of Array.from(c.children)){if(li.tagName!=='LI')continue;nl();cur+=fmtNum(n++,ty)+'. ';walk(li);nl()}continue}
+      if(/^H[1-6]$/.test(tag)){nl();cur='\u0001';walk(c);nl();continue}
       if(BLOCK.test(tag))nl();walk(c);if(BLOCK.test(tag))nl();
     }
   };
@@ -284,7 +288,7 @@ function resolveMcq(ans,o){                                   // -> option index
 
 /* ---------- free text: "1. Question  A) ..  B) ..  C) ..  D) ..  Answer: B"  ---------- */
 const RE_SET=/^(?:question\s+)?(?:paper\s+)?set\s*[:\-\u2013\u2014]?\s*([A-Za-z0-9]{1,12})\s*(?:[:\-\u2013\u2014].{0,40})?$/i;
-const RE_KEYHEAD=/^(?:answer\s*keys?|answers?|key)\s*[:\-\u2013]?\s*$/i;
+const RE_KEYHEAD=/^(?:answer\s*keys?|answers?|key|correct\s+answers?)\s*(?:\([^)]{0,60}\)|[:\-\u2013]?)\s*$/i;   // "Answer Key", "Answers:", "Answer Key (For Facilitator Use)"
 const RE_Q=/^\s*(?:Q(?:uestion)?\s*\.?\s*)?(\d{1,3})\s*[.):\]\-\u2013]\s*(.*)$/i;
 const RE_ANS=/^\s*(?:correct\s+(?:answer|option)|answer|ans|key)\s*(?:[:\-\u2013=.)]|is\b)\s*(.+)$/i;
 const RE_ALT=/^\s*(?:alt(?:ernat(?:e|ive)s?)?(?:\s+answers?)?|also\s+accept)\s*[:\-\u2013=]\s*(.+)$/i;
@@ -306,11 +310,17 @@ function parseText(lines,defSet){
   const flush=()=>{if(cur){recs.push(cur);cur=null}};
   const addOpt=(txt)=>{let t=S(txt),mk=false;if(MARK.test(t)){t=t.replace(MARK,'');mk=true}if(/^\*\s*/.test(t)){t=t.replace(/^\*\s*/,'');mk=true}
     cur.o.push(t);if(mk)cur.marked=cur.o.length-1};
+  const isLetter=v=>/^\(?[A-Da-d1-4]\)?[.)]?$/.test(S(v));
   for(let raw of lines){
     let l=S(raw);if(!l)continue;
+    if(l.charCodeAt(0)===1){                                   // a heading (Word / ODT / HTML style): never a question, but may name a set or start the answer key
+      l=S(l.slice(1));const hm=RE_SET.exec(l);
+      if(hm){flush();set=hm[1]}else{flush();if(RE_KEYHEAD.test(l))inKey=true}
+      continue;
+    }
     if(inKey){
       const re=/(\d{1,3})\s*[-.):=]\s*(.+?)(?=\s+\d{1,3}\s*[-.):=]|$)/g;let m,any=false;
-      while((m=re.exec(l))){key[+m[1]]=S(m[2]);any=true}
+      while((m=re.exec(l))){const kn=+m[1],kv=S(m[2]);if(isLetter(kv)||key[kn]===undefined)key[kn]=kv;any=true}   // a real answer letter is never overwritten by heading text
       if(any)continue;
     }
     let m=RE_SET.exec(l);
@@ -322,8 +332,11 @@ function parseText(lines,defSet){
     if(cur&&(m=/^\(?([A-Da-d])[.)\]:]\s*(.*)$/.exec(l))&&'abcd'.indexOf(m[1].toLowerCase())===cur.o.length){const il=inlineSplit(l);if(il&&il.pre===''){il.opts.forEach(addOpt)}else addOpt(m[2]);continue}
     if(cur&&(m=/^\(([1-4])\)\s*(.*)$/.exec(l))&&+m[1]===cur.o.length+1){addOpt(m[2]);continue}
     if(cur&&cur.o.length>=1&&(m=/^([1-4])\)\s+(.*)$/.exec(l))&&+m[1]===cur.o.length+1){addOpt(m[2]);continue}
+    // a numbered line that is not the next question and follows a complete MCQ is a stray heading: ignore it
+    if(cur&&cur.o.length>=4&&(m=RE_Q.exec(l))&&+m[1]!==cur.n+1&&+m[1]!==1&&!(cur.ans||cur.marked>=0))continue;
     // new question
     if((m=RE_Q.exec(l))&&S(m[2]).length>0&&(!cur||+m[1]===cur.n+1||+m[1]===1||((cur.ans||cur.marked>=0)&&+m[1]>cur.n&&+m[1]<=cur.n+5))){
+      if(cur&&cur.n===+m[1]&&!cur.o.length&&!cur.ans)cur=null;   // same number twice and the first had no options: it was a heading
       flush();cur={set:set||defSet,n:+m[1],q:'',o:[],ans:'',alt:[],marked:-1,loc:'Q'+m[1]};
       const body=m[2],il=inlineSplit(body);
       if(il){cur.q=il.pre;il.opts.forEach(addOpt)}else cur.q=S(body);
