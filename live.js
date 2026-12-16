@@ -1,0 +1,380 @@
+/* KANQI live session (Slido-style): the host taps Next and everyone sees the same question together.
+   Loaded before app.js. It uses app.js helpers (app, view, t, esc, $, toast, CFG, BANK, setsOf, grpOf, isPass, f1, RV, RVI,
+   reviewScreen, home, adminLoad, AP) only when a function runs, never while loading. All names here start with lv / lh. */
+
+Object.assign(L.en,{
+lvJoinT:'Join live session',lvJoinD:'Enter the code shown by the host',lvBack:'Return to live session',lvCode:'Session code',lvBtn:'Join',lvLeave:'Leave session',
+lvWait:'You are in! Waiting for the host to start…',lvJoined:n=>`${n} joined`,lvLocked:'Answer locked in. Waiting for the host…',lvNext:'Waiting for the next question…',
+lvTimeUp:'Time is up',lvRight:'Correct!',lvWrong:'Not correct',lvNoAns:'You did not answer',lvBoard:'Leaderboard',lvRank:(r,n)=>`Your rank: ${r} of ${n}`,
+lvNoSes:'No live session with this code.',lvEnd0:'This session has already finished.',lvEnded:'Session finished',lvScore:'Your score',lvLate:'Too late — the question is closed',
+lvNoLive:'No live session is running for this test right now. Ask the host, or enter the code when it is shown.',lvNet:'No connection — try again',lvOffl:'Live sessions need an internet connection.',lvNeed:'Enter the 4-digit code, your name, designation and facility.'});
+Object.assign(L.od,{
+lvJoinT:'ଲାଇଭ୍ ସେସନ୍‌ରେ ଯୋଗ ଦିଅନ୍ତୁ',lvJoinD:'ହୋଷ୍ଟ ଦେଖାଇଥିବା କୋଡ୍ ଦିଅନ୍ତୁ',lvBack:'ଲାଇଭ୍ ସେସନ୍‌କୁ ଫେରନ୍ତୁ',lvCode:'ସେସନ୍ କୋଡ୍',lvBtn:'ଯୋଗ ଦିଅନ୍ତୁ',lvLeave:'ସେସନ୍ ଛାଡ଼ନ୍ତୁ',
+lvWait:'ଆପଣ ଯୋଗ ଦେଇଛନ୍ତି! ହୋଷ୍ଟ ଆରମ୍ଭ କରିବା ପାଇଁ ଅପେକ୍ଷା…',lvJoined:n=>`${n} ଜଣ ଯୋଗ ଦେଇଛନ୍ତି`,lvLocked:'ଉତ୍ତର ସେଭ୍ ହେଲା। ହୋଷ୍ଟଙ୍କ ଅପେକ୍ଷାରେ…',lvNext:'ପରବର୍ତ୍ତୀ ପ୍ରଶ୍ନ ପାଇଁ ଅପେକ୍ଷା…',
+lvTimeUp:'ସମୟ ସରିଲା',lvRight:'ସଠିକ୍!',lvWrong:'ଠିକ୍ ନୁହେଁ',lvNoAns:'ଆପଣ ଉତ୍ତର ଦେଇନାହାଁନ୍ତି',lvBoard:'ଲିଡର୍‌ବୋର୍ଡ',lvRank:(r,n)=>`ଆପଣଙ୍କ ସ୍ଥାନ: ${n} ମଧ୍ୟରୁ ${r}`,
+lvNoSes:'ଏହି କୋଡ୍‌ର କୌଣସି ଲାଇଭ୍ ସେସନ୍ ନାହିଁ।',lvEnd0:'ଏହି ସେସନ୍ ପୂର୍ବରୁ ସମାପ୍ତ ହୋଇଛି।',lvEnded:'ସେସନ୍ ସମାପ୍ତ',lvScore:'ଆପଣଙ୍କ ସ୍କୋର',lvLate:'ବହୁତ ଡେରି — ପ୍ରଶ୍ନ ବନ୍ଦ ହୋଇଯାଇଛି',
+lvNoLive:'ଏହି ପରୀକ୍ଷା ପାଇଁ ବର୍ତ୍ତମାନ କୌଣସି ଲାଇଭ୍ ସେସନ୍ ଚାଲିନାହିଁ। ହୋଷ୍ଟଙ୍କୁ ପଚାରନ୍ତୁ, କିମ୍ବା କୋଡ୍ ଦେଖାଇବା ପରେ ଦିଅନ୍ତୁ।',lvNet:'ସଂଯୋଗ ନାହିଁ — ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ',lvOffl:'ଲାଇଭ୍ ସେସନ୍ ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଆବଶ୍ୟକ।',lvNeed:'୪ ଅଙ୍କର କୋଡ୍, ନାମ, ପଦବୀ ଏବଂ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର ଦିଅନ୍ତୁ।'});
+Object.assign(L.hi,{
+lvJoinT:'लाइव सत्र में शामिल हों',lvJoinD:'होस्ट द्वारा दिखाया गया कोड दर्ज करें',lvBack:'लाइव सत्र पर लौटें',lvCode:'सत्र कोड',lvBtn:'शामिल हों',lvLeave:'सत्र छोड़ें',
+lvWait:'आप जुड़ गए! होस्ट के शुरू करने की प्रतीक्षा…',lvJoined:n=>`${n} जुड़े`,lvLocked:'उत्तर दर्ज हो गया। होस्ट की प्रतीक्षा…',lvNext:'अगले प्रश्न की प्रतीक्षा…',
+lvTimeUp:'समय समाप्त',lvRight:'सही!',lvWrong:'गलत',lvNoAns:'आपने उत्तर नहीं दिया',lvBoard:'लीडरबोर्ड',lvRank:(r,n)=>`आपकी रैंक: ${n} में से ${r}`,
+lvNoSes:'इस कोड का कोई लाइव सत्र नहीं है।',lvEnd0:'यह सत्र समाप्त हो चुका है।',lvEnded:'सत्र समाप्त',lvScore:'आपका स्कोर',lvLate:'बहुत देर हो गई — प्रश्न बंद है',
+lvNoLive:'इस परीक्षा का कोई लाइव सत्र अभी नहीं चल रहा। होस्ट से पूछें, या कोड दिखने पर दर्ज करें।',lvNet:'कनेक्शन नहीं — फिर कोशिश करें',lvOffl:'लाइव सत्र के लिए इंटरनेट चाहिए।',lvNeed:'4 अंकों का कोड, नाम, पदनाम और सुविधा दर्ज करें।'});
+
+(function(){const s=document.createElement('style');s.textContent=`
+.lvo{position:relative;display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-bottom:10px;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;overflow:hidden}
+button.lvo{cursor:pointer}
+.lvo>i{position:absolute;left:0;top:0;bottom:0;background:var(--sel);z-index:0;transition:width .5s}
+.lvo>*:not(i){position:relative;z-index:1}
+.lvo span{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--card)}
+.lvo em{margin-left:auto;font-style:normal;font-weight:700;padding-left:8px;white-space:nowrap}
+.lvo.on{border-color:var(--pri)}.lvo.on span{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.lvo.ok{border-color:var(--ok);border-width:2.5px}.lvo.ok span{background:var(--ok);color:#fff;border-color:var(--ok)}
+.lvo.no{border-color:var(--bad)}.lvo.no span{background:var(--bad);color:#fff;border-color:var(--bad)}
+.lvo:disabled{opacity:1}
+.lvmsg{text-align:center;font:600 20px/1.3 var(--serif);margin:14px 0 4px}.lvmsg.ok{color:var(--ok)}.lvmsg.no{color:var(--bad)}.lvmsg.na{color:var(--mute)}
+.lvwait{text-align:center;color:var(--mute);margin:18px 0 4px}
+.lvb{list-style:none;margin:8px 0 0;padding:0}
+.lvb li{display:flex;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--line)}
+.lvb li b.r{flex:none;width:30px;height:30px;border-radius:50%;background:var(--sel);display:grid;place-items:center;font-size:14px}
+.lvb li:first-child b.r{background:var(--sf);color:#12302e}
+.lvb li span{flex:1;min-width:0;overflow-wrap:anywhere}.lvb li small{display:block;color:var(--mute);font-size:12px}
+.lvb li em{font-style:normal;font-weight:700}.lvb li.me{background:var(--sel);border-radius:8px}
+.lvcode{font:700 64px/1 var(--serif);letter-spacing:.14em;text-align:center;margin:6px 0;color:var(--pri)}
+.lvh2{font-size:19px;margin:18px 0 4px}
+.lvbig{font:600 28px/1.3 var(--serif);margin:8px 0 18px}
+.lvck{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:15px;font-weight:400}
+.lvck input{margin-top:4px;width:18px;height:18px;flex:none}
+.lvlinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:10px;text-align:center}
+.lvhost{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:820px){.lvhost.two{grid-template-columns:3fr 2fr}}
+`;document.head.appendChild(s)})();
+
+const LVK='kq_live',lvE=encodeURIComponent;
+let LVS=null,lvT=null,lvTick=null,lvSt=null,lvOff=0,lvKey='',lvPend=null,lvBusy=false,lvTU=false,lvFailN=0;
+try{LVS=JSON.parse(localStorage.getItem(LVK))}catch(e){}
+const lvSave=()=>{try{LVS?localStorage.setItem(LVK,JSON.stringify(LVS)):localStorage.removeItem(LVK)}catch(e){}};
+const lvPost=b=>fetch(CFG.SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)}).then(r=>r.json());
+const lvGet=q=>fetch(CFG.SUBMIT_URL+'?'+q,{cache:'no-store'}).then(r=>r.json());
+const lvRid=()=>{const a=new Uint8Array(9);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(36).padStart(2,'0')).join('')+Date.now().toString(36)};
+const lvNow=()=>Date.now()+lvOff;
+const lvPct=(a,b)=>b?Math.round(a/b*100):0;
+
+/* stop every live loop; called by view() and cover() in app.js when the person leaves a live screen */
+function liveStopAll(){clearTimeout(lvT);clearInterval(lvTick);lvT=lvTick=null;clearTimeout(lhT);clearInterval(lhTick);lhT=lhTick=null}
+
+/* ---------- participant: join ---------- */
+function liveJoin(code){
+  cur=liveJoin;view();
+  if(!CFG.SUBMIT_URL||!navigator.onLine){app.innerHTML=`<h1>${t('lvJoinT')}</h1><p class="sub">${t('lvOffl')}</p><button class="btn ghost" id="hm">${t('toHome')}</button>`;$('hm').onclick=home;return}
+  const v=LVS||{};
+  app.innerHTML=`<h1>${t('lvJoinT')}</h1><p class="sub">${t('lvJoinD')}</p>
+  <div class="card"><label for="lc">${t('lvCode')}</label><input id="lc" type="text" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(code||'')}" style="font-size:26px;letter-spacing:.3em;text-align:center">
+  <label for="n">${t('name')}</label><input id="n" type="text" autocomplete="name" value="${esc(v.n||'')}">
+  <label for="d">${t('desig')}</label><input id="d" type="text" value="${esc(v.d||'')}">
+  <label for="f">${t('fac')}</label><input id="f" type="text" value="${esc(v.f||'')}">
+  <p class="err" id="e"></p><button class="btn" id="go">${t('lvBtn')}</button></div>
+  <button class="btn ghost" id="hm">${t('toHome')}</button>`;
+  $('hm').onclick=home;
+  $('go').onclick=async()=>{
+    const c=g('lc').replace(/\D/g,''),n=g('n'),d=g('d'),f=g('f');
+    if(c.length!==4||!n||!d||!f){$('e').textContent=t('lvNeed');return}
+    $('go').disabled=true;$('e').textContent='';
+    const pid=(LVS&&LVS.code===c&&LVS.pid)||lvRid();
+    try{
+      const j=await lvPost({action:'liveJoin',code:c,pid,name:n,designation:d,facility:f});
+      if(!j.ok){$('e').textContent=j.error==='nosession'?t('lvNoSes'):j.error==='ended'?t('lvEnd0'):(j.error||t('lvNet'));$('go').disabled=false;return}
+      LVS={code:c,pid,n,d,f};lvSave();liveRun();
+    }catch(e){$('e').textContent=t('lvNet');$('go').disabled=false}
+  };
+}
+async function lvFindJoin(g){                           // permanent QR per test (#join=ky|ot|nq): find the session that is live now
+  cur=lvFindJoin;view();app.innerHTML='<p class="lvwait">…</p>';
+  let code='',msg='';
+  try{const j=await lvGet('action=livefind&g='+g);if(j.ok&&j.active)code=j.code;else msg=t('lvNoLive')}catch(e){msg=t('lvNet')}
+  if(code&&LVS&&LVS.code===code){liveRun();return}
+  liveJoin(code);if(msg&&$('e'))$('e').textContent=msg;
+}
+function liveEntry(code){
+  if(/^[a-z]{2}$/.test(code||'')){lvFindJoin(code);return}
+  LVS&&(!code||code===LVS.code)?liveRun():liveJoin(code)}
+
+/* ---------- participant: live loop ---------- */
+function liveRun(){
+  cur=liveRun;view();lvSt=null;lvKey='';lvPend=null;lvTU=false;lvFailN=0;
+  app.innerHTML=`<p class="lvwait">…</p>`;
+  lvPoll();
+  lvTick=setInterval(lvTimer,250);
+}
+async function lvRejoin(){
+  const j=await lvPost({action:'liveJoin',code:LVS.code,pid:LVS.pid,name:LVS.n,designation:LVS.d,facility:LVS.f});
+  return j&&j.ok;
+}
+function lvLeave(){LVS=null;lvSave();lvSt=null;if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()}
+async function lvPoll(){
+  clearTimeout(lvT);if(!LVS||cur!==liveRun)return;
+  let next=3000;
+  try{
+    const j=await lvGet('action=live&code='+lvE(LVS.code)+'&pid='+lvE(LVS.pid));
+    lvFailN=0;
+    if(!j.ok){toast(t('lvNoSes'));lvLeave();return}
+    lvOff=j.now-Date.now();
+    if(j.unjoined){await lvRejoin();lvT=setTimeout(lvPoll,400);return}
+    if(j.phase==='ended'){lvSt=j;lvFinal();return}
+    const key=[j.sid,j.ver,j.me&&j.me.a,j.phase==='lobby'?j.joined:0,lvPend?lvPend.ch:'-'].join('|');
+    lvSt=j;
+    if(key!==lvKey||cur!==liveRun){lvKey=key;if(lvPend&&j.me&&j.me.a>=0)lvPend=null;lvTU=false;lvDraw()}
+    next=j.phase==='open'?2200:3000;
+  }catch(e){if(++lvFailN===3)toast(t('lvNet'));next=4000}
+  lvT=setTimeout(lvPoll,next+Math.random()*700);
+}
+function lvOpts(st,mine,cor,counts,lock){
+  const q=st.q;if(!q)return'';
+  const tot=counts?counts.reduce((a,b)=>a+b,0):0;
+  return q.o.map((x,k)=>{
+    let c='';if(cor!=null&&cor>=0){c=k===cor?' ok':(k===mine?' no':'')}else if(k===mine)c=' on';
+    const bar=counts?`<i style="width:${lvPct(counts[k],tot)}%"></i>`:'';
+    const em=counts?`<em>${counts[k]}</em>`:'';
+    return `<${lock?'div':'button'} class="lvo${c}" data-k="${k}">${bar}<span>${'ABCD'[k]}</span><div>${esc(x)}</div>${em}</${lock?'div':'button'}>`;
+  }).join('');
+}
+function lvBoard(rows,me){
+  return `<h2 class="lvh2">${t('lvBoard')}</h2><ol class="lvb">${rows.map(r=>`<li class="${me&&me.rank===r[3]&&LVS&&r[0]===LVS.n?'me':''}"><b class="r">${r[3]}</b><span>${esc(r[0])}<small>${esc(r[1]||'')}</small></span><em>${r[2]}</em></li>`).join('')}</ol>`;
+}
+const lvTimeUp=st=>st.secs>0&&lvNow()>st.openedAt+st.secs*1000;
+function lvDraw(){
+  const st=lvSt;if(!st||cur!==liveRun)return;
+  const n=st.n,q=esc(st.q?st.q.q:'').replace(/_{3,}/g,'<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
+  const mine=st.me&&st.me.a>=0?st.me.a:(lvPend&&lvPend.qi===st.qi?lvPend.ch:-1);
+  const top=st.qi>=0?`<div class="top"><div class="bar"><i style="width:${(st.qi+(st.phase==='closed'?1:0))/n*100}%"></i></div><div class="meta">${t('of',st.qi+1,n)}</div></div>`:'';
+  const leave=`<button class="btn ghost" id="lvl">${t('lvLeave')}</button>`;
+  let body='';
+  if(st.phase==='lobby'){
+    body=`<h1>${esc(t('lvJoinT'))}</h1><div class="card"><div class="lvcode">${esc(LVS.code)}</div><p class="lvwait">${t('lvWait')}</p><p class="note">${esc(LVS.n)} · ${t('lvJoined',st.joined||1)}</p></div>${leave}`;
+  }else if(st.phase==='open'){
+    const up=lvTimeUp(st),lock=mine>=0||up;
+    body=`${top}<div class="card">${st.secs>0?`<div class="ring" id="ring"><svg width="96" height="96" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg><b></b></div>`:''}
+    <div class="q">${q}</div>${lvOpts(st,mine,null,null,false)}
+    ${mine>=0?`<p class="lvwait">${t('lvLocked')}</p>`:up?`<p class="lvwait">${t('lvTimeUp')}</p>`:''}</div>${leave}`;
+    app.innerHTML=body;
+    app.querySelectorAll('.lvo').forEach(b=>{if(lock){b.disabled=true}else b.onclick=()=>lvAnswer(+b.dataset.k)});
+    $('lvl').onclick=lvAskLeave;lvTimer();return;
+  }else if(st.phase==='closed'){
+    const o=st.opts,cor=o.c?st.cor:null;
+    let msg='';
+    if(o.c){msg=mine<0?`<div class="lvmsg na">${t('lvNoAns')}</div>`:mine===st.cor?`<div class="lvmsg ok">${t('lvRight')}</div>`:`<div class="lvmsg no">${t('lvWrong')}</div>`}
+    body=`${top}<div class="card"><div class="q">${q}</div>${lvOpts(st,mine,cor,o.k?st.counts:null,true)}${msg}
+    ${o.b&&st.board?lvBoard(st.board,st.me)+(st.me&&st.me.rank?`<p class="pcs" style="font-size:18px;margin-top:12px">${t('lvRank',st.me.rank,st.total)}</p>`:''):''}
+    <p class="lvwait">${t('lvNext')}</p></div>${leave}`;
+  }
+  app.innerHTML=body;const l=$('lvl');if(l)l.onclick=lvAskLeave;
+}
+function lvAskLeave(){const b=$('lvl');if(b.dataset.s){lvLeave()}else{b.dataset.s=1;b.textContent=t('lvLeave')+' ?'}}
+async function lvAnswer(k){
+  const st=lvSt;if(lvBusy||!st||st.phase!=='open')return;
+  lvBusy=true;lvPend={qi:st.qi,ch:k};lvDraw();
+  try{
+    const j=await lvPost({action:'liveAnswer',code:LVS.code,pid:LVS.pid,qi:st.qi,choice:k});
+    if(!j.ok){lvPend=null;if(j.error==='join'){await lvRejoin()}else toast(t('lvLate'))}
+    else if(j.dup)lvPend={qi:st.qi,ch:j.a};
+  }catch(e){lvPend=null;toast(t('lvNet'))}
+  lvBusy=false;lvKey='';lvDraw();
+}
+function lvTimer(){
+  const st=lvSt;if(!st||st.phase!=='open'||!st.secs)return;
+  const rem=Math.max(0,st.openedAt+st.secs*1000-lvNow()),r=$('ring');
+  if(r){r.querySelector('.fg').style.strokeDashoffset=276.46*(1-rem/(st.secs*1000));r.querySelector('b').textContent=Math.ceil(rem/1000);r.classList.toggle('low',rem<=8000)}
+  if(rem<=0&&!lvTU){lvTU=true;if(cur===liveRun)lvDraw()}
+}
+function lvFinal(){
+  cur=lvFinal;view();const st=lvSt,f=st.fin,pass=isPass(f.score,f.n);
+  app.innerHTML=`<h1>${t('lvEnded')}</h1><p class="sub">${t('thanks',esc(LVS?LVS.n:''))}</p>
+  <div class="card"><div class="pcs">${t('lvScore')}</div><div class="score">${f.score}<small style="font-size:28px;color:var(--mute)"> / ${f.n}</small></div>
+  <div class="pcs">${f1(f.n?f.score/f.n*100:0)}%</div><span class="pf ${pass?'ok':'no'}">${t(pass?'pass':'fail')}</span>
+  <p class="note" style="text-align:center;margin:8px 0 0">${t('pm',Math.ceil(CFG.PASS_PCT*f.n/100),f.n,CFG.PASS_PCT)}</p>
+  ${f.rank?`<p class="pcs" style="margin-top:14px">${t('lvRank',f.rank,f.total)}</p>`:''}
+  ${f.board?lvBoard(f.board,{rank:f.rank}):''}</div>
+  <button class="btn" id="rvb">${RVI}${t('rev')}</button>
+  <button class="btn ghost" id="hm">${t('toHome')}</button>`;
+  $('rvb').onclick=()=>{RV={rows:f.rev.map((r,i)=>({n:i+1,q:r[0],ans:r[1],cor:r[2],st:r[3]==='o'?'ok':r[3]==='x'?'bad':'na'})),
+    sub:(LVS?LVS.n:'')+'  ·  '+f.score+' / '+f.n,back:lvFinal,backTxt:t('bkRes'),wide:false,f:'all'};reviewScreen()};
+  $('hm').onclick=()=>{LVS=null;lvSave();home()};
+}
+
+/* ====================== HOST ======================
+   Each test (Kayakalp / Other Training / NQAS OSCE) has its own live host PIN, so the Super admin need not be involved.
+   lhMode 'host' = signed in with a host PIN (#host or #host=ky|ot|nq); 'admin' = Super admin running it from the Admin page. */
+let lhT=null,lhTick=null,lhSt=null,lhKey='',lhBusy=false,lhG='ky',lhP='',lhMode='admin';
+const lhPin=()=>lhP||(()=>{try{return sessionStorage.getItem(AP)||''}catch(e){return''}})();
+const lhPost=b=>lvPost(Object.assign({pin:lhPin(),g:lhG},b));
+const lhGet=g=>lvGet('action=livehost&g='+g+'&pin='+lvE(lhPin()));
+const lhOpts=o=>[o.c&&'correct answer after each question',o.k&&'how many chose each option',o.b&&'live leaderboard'].filter(Boolean);
+const lhBase=()=>location.origin+location.pathname;
+function lhQr(u,px){let v='';try{const q=qrcode(0,'M');q.addData(u);q.make();v=q.createSvgTag(4,0)}catch(e){}return `<div class="lvq" style="background:#fff;padding:6px;border-radius:8px;width:max-content;margin:6px auto"><div style="width:${px||130}px;height:${px||130}px">${v.replace('<svg','<svg style="width:100%;height:100%"')}</div></div>`}
+function lhBack(){lhMode==='host'?hostHome(lhG):adminLoad(lhPin())}
+
+/* sign in with a host PIN */
+function hostLogin(g,msg){
+  cur=hostLogin;view();
+  let st=null;try{st=JSON.parse(sessionStorage.getItem('kq_host'))}catch(e){}
+  if(st&&st.pin&&!msg&&(!g||st.g===g||st.role==='super')){lhP=st.pin;lhMode='host';hostHome(g||st.g);return}
+  const nm=g?gName(g):'';
+  app.innerHTML=`<h1>Live host${nm?' — '+esc(nm):''}</h1><p class="sub">Enter your host PIN to run a live session${nm?' of this test':''}.</p>
+  <div class="card"><label for="hp">Host PIN</label><div class="pinrow"><input id="hp" type="password" autocomplete="off" autocapitalize="off"><button type="button" class="ibtn" id="hpv" aria-label="Show PIN">${EYE}</button></div>
+  <p class="err" id="he">${esc(msg||'')}</p><button class="btn" id="hgo">Continue</button></div><button class="btn ghost" id="hhm">${t('toHome')}</button>`;
+  $('hhm').onclick=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()};
+  $('hpv').onclick=()=>{const i=$('hp'),sh=i.type==='password';i.type=sh?'text':'password';$('hpv').innerHTML=sh?EYEOFF:EYE;i.focus()};
+  const go=async()=>{
+    const pin=$('hp').value.trim();if(!pin){$('he').textContent='Enter the PIN.';return}
+    $('hgo').disabled=true;$('he').textContent='';
+    try{
+      const j=await lvGet('action=hostlogin&pin='+lvE(pin));
+      if(!j.ok){$('he').textContent=j.error||'Wrong PIN.';$('hgo').disabled=false;return}
+      let G=j.g;
+      if(j.role==='super'){
+        if(!g){try{sessionStorage.setItem(AP,pin)}catch(e){}admin();return}
+        G=g;
+      }else if(g&&j.g!==g){$('he').textContent='This PIN hosts '+j.name+', not '+gName(g)+'.';$('hgo').disabled=false;return}
+      try{sessionStorage.setItem('kq_host',JSON.stringify({pin,g:G,role:j.role}))}catch(e){}
+      lhP=pin;lhMode='host';hostHome(G);
+    }catch(e){$('he').textContent='Could not reach the server. Check the internet.';$('hgo').disabled=false}
+  };
+  $('hgo').onclick=go;$('hp').onkeydown=e=>{if(e.key==='Enter')go()};
+}
+async function hostHome(g){
+  cur=hostHome;view();lhMode='host';lhG=g;
+  app.innerHTML=`<h1>Live host</h1><p class="sub"><b>${esc(gName(g))}</b></p><div class="card" id="lvbox"><p class="note">Loading…</p></div>
+  <h2 class="lvh2">Participants' QR (always joins the live session of this test)</h2>
+  <div class="card" style="text-align:center">${lhQr(lhBase()+'#join='+g,170)}<p class="link">${esc(lhBase()+'#join='+g)}</p>
+  <p class="note">Print or show this QR once. Whenever a session of this test is running, scanning it opens the join form with the code already filled in. Each session also shows its own 4-digit code and QR.</p></div>
+  <button class="btn ghost" id="hout">Sign out</button>`;
+  $('hout').onclick=()=>{lhP='';try{sessionStorage.removeItem('kq_host')}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()};
+  await Promise.all([syncBank(),syncExam()]);                      // newest questions and group assignments
+  if(cur===hostHome)lhForm($('lvbox'),g);
+}
+
+/* the form: choose the set, what participants see, a time limit, Start. only = one test (host) or null (Super admin: all tests) */
+async function lhForm(box,only){
+  if(!box)return;
+  const gl=GROUPS.filter(G=>!only||G.id===only).map(G=>({g:G.id,n:G.n,ks:setsOf(G.id).filter(k=>BANK[k]&&BANK[k].mcq.length)}));
+  const withSets=gl.filter(x=>x.ks.length);
+  const mcq=k=>BANK[k].mcq.length,fib=k=>BANK[k].fib.length;
+  box.innerHTML=`<div id="lvrun"></div>
+  <p class="note" style="margin-top:0;text-align:left">Run a test as a <b>live session</b>, like Slido: you show a code, people join on their phones, and <b>you tap Next</b> so everyone sees the same question together. Results are saved to the Results tab when you finish.</p>
+  ${withSets.length?`<label for="lvset">Test</label><select id="lvset" class="gsel">${withSets.map(x=>`<optgroup label="${esc(x.n)}">${x.ks.map(k=>`<option value="${esc(k)}">Set ${esc(k)} · ${mcq(k)} MCQ${fib(k)?` (${fib(k)} fill-in question${fib(k)>1?'s':''} skipped)`:''}</option>`).join('')}</optgroup>`).join('')}</select>`
+    :`<p class="err">${only?'No set with multiple-choice questions is assigned to this test yet. Ask the Super admin to add one (Admin → Training groups &amp; exam sets).':'No set with multiple-choice questions is assigned to a group yet.'}</p>`}
+  <p class="note" style="text-align:left;margin:14px 0 2px"><b>How should a live session move through the questions?</b></p>
+  <p class="note" style="text-align:left;margin:0 0 6px">Host taps Next — everyone sees the same question together.</p>
+  <p class="note" style="text-align:left;margin:12px 0 2px"><b>What should participants see during the live session?</b></p>
+  <label class="lvck"><input type="checkbox" id="lvc" checked><span>Correct answer after each question</span></label>
+  <label class="lvck"><input type="checkbox" id="lvk" checked><span>How many chose each option</span></label>
+  <label class="lvck"><input type="checkbox" id="lvb" checked><span>Live leaderboard (top scorers)</span></label>
+  <label class="lvck"><input type="checkbox" id="lvf"><span>Only the final score at the end</span></label>
+  <label for="lvs" style="margin-top:12px">Time limit per question, in seconds (0 = no limit; you still tap Next)</label>
+  <input id="lvs" type="text" inputmode="numeric" value="0" style="max-width:140px">
+  <p class="err" id="lve"></p>
+  <button class="btn" id="lvgo" ${withSets.length?'':'disabled'}>Start live session</button>`;
+  const cks=['lvc','lvk','lvb'];
+  $('lvf').onchange=()=>{if($('lvf').checked)cks.forEach(i=>$(i).checked=false)};
+  cks.forEach(i=>$(i).onchange=()=>{if($(i).checked)$('lvf').checked=false});
+  $('lvgo').onclick=async()=>{
+    const k=$('lvset').value,b=$('lvgo');if(!BANK[k])return;
+    const g=grpOf(k),secs=Math.max(0,Math.min(600,parseInt($('lvs').value,10)||0));
+    b.disabled=true;$('lve').textContent='';
+    try{
+      lhG=g;
+      const j=await lhPost({action:'liveStart',set:k,secs,opts:{c:$('lvc').checked,k:$('lvk').checked,b:$('lvb').checked},
+        qs:BANK[k].mcq.map(m=>({q:m.q,o:m.o,a:m.a}))});
+      if(!j.ok){$('lve').textContent=j.error||'Could not start the session.';b.disabled=false;return}
+      liveHost(g);
+    }catch(e){$('lve').textContent='Could not reach the server. Check the internet and that the latest Kayakalp_Results_Code.gs is deployed as a New version.';b.disabled=false}
+  };
+  try{                                                // sessions that are already running (e.g. the page was reloaded)
+    const gs=gl.map(x=>x.g),res=await Promise.all(gs.map(g=>lhGet(g).catch(()=>null)));
+    if(only&&res[0]&&res[0].ok===false&&lhMode==='host'){try{sessionStorage.removeItem('kq_host')}catch(e){}lhP='';hostLogin(only,res[0].error);return}
+    const rows=res.map((j,i)=>j&&j.ok&&j.active?`<div class="sharebox" style="margin-bottom:12px"><b>${j.phase!=='ended'?'Live session running':'Last live session finished'}</b> · ${esc(gName(gs[i]))} · Set ${esc(j.set)} · code <b>${esc(j.code)}</b> · ${j.joined} joined
+      <button class="btn ghost lvres" data-g="${gs[i]}" style="margin-top:10px">${j.phase!=='ended'?'Resume as host':'View final screen'}</button></div>`:'').join('');
+    if($('lvrun')){$('lvrun').innerHTML=rows;$('lvrun').querySelectorAll('.lvres').forEach(b=>b.onclick=()=>liveHost(b.dataset.g))}
+  }catch(e){}
+}
+
+/* Super admin card: the form for all tests + host links and QR codes */
+function adminLive(){
+  const box=$('lvbox');if(!box)return;lhMode='admin';lhP='';
+  lhForm(box,null);
+  const base=lhBase();
+  box.insertAdjacentHTML('beforeend',`<h3 class="gh">Separate hosts (the Super admin does not need to be involved)</h3>
+  <p class="note" style="text-align:left;margin-top:0">Each test has its own <b>live host PIN</b> (set in the script as <code>HOST_PIN_KY</code>, <code>HOST_PIN_OT</code>, <code>HOST_PIN_NQ</code>). A host signs in with the <b>host link / QR</b>, can run live sessions of that test only (no results, no settings), and several tests can be live at the same time. The <b>participant QR</b> stays the same for every session of a test: people scan it, and it joins whatever is live.</p>
+  <div class="lvlinks">${GROUPS.map(G=>`<div class="sharebox"><b>${esc(G.n)}</b>
+    <div class="row2" style="align-items:start"><div><p class="note" style="margin:8px 0 0">Host sign-in</p>${lhQr(base+'#host='+G.id,120)}<button class="rvbtn" data-copy="${esc(base+'#host='+G.id)}">Copy link</button></div>
+    <div><p class="note" style="margin:8px 0 0">Participants join</p>${lhQr(base+'#join='+G.id,120)}<button class="rvbtn" data-copy="${esc(base+'#join='+G.id)}">Copy link</button></div></div></div>`).join('')}</div>`);
+  box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyLink(b.dataset.copy));
+}
+
+/* ---- the live host screen ---- */
+function liveHost(g){
+  if(g)lhG=g;
+  cur=liveHost;view();app.style.maxWidth='980px';lhSt=null;lhKey='';lhBusy=false;
+  app.innerHTML='<p class="sub">Loading live session…</p>';
+  lhLoop();lhTick=setInterval(lhTimer,250);
+}
+async function lhLoop(){
+  clearTimeout(lhT);if(cur!==liveHost)return;
+  try{
+    const j=await lhGet(lhG);
+    if(!j.ok){app.innerHTML=`<h1>Live session</h1><p class="err">${esc(j.error||'Could not load.')}</p><button class="btn ghost" id="lhx">Back</button>`;$('lhx').onclick=lhBack;return}
+    lvOff=j.now-Date.now();lhSt=j;
+    const key=JSON.stringify([j.sid,j.ver,j.joined,j.answered,j.counts,j.active]);
+    if(key!==lhKey){lhKey=key;lhDraw()}
+  }catch(e){}
+  lhT=setTimeout(lhLoop,2000);
+}
+function lhTimer(){
+  const s=lhSt;if(!s||s.phase!=='open'||!s.secs)return;
+  const rem=Math.max(0,s.openedAt+s.secs*1000-lvNow()),r=$('ring');
+  if(r){r.querySelector('.fg').style.strokeDashoffset=276.46*(1-rem/(s.secs*1000));r.querySelector('b').textContent=Math.ceil(rem/1000);r.classList.toggle('low',rem<=8000)}
+}
+async function lhCtl(op,btn){
+  if(lhBusy)return;lhBusy=true;if(btn)btn.disabled=true;
+  try{const j=await lhPost({action:'liveCtl',op});if(!j.ok)toast(j.error||'Failed')}catch(e){toast('No connection — try again')}
+  lhBusy=false;lhKey='';lhLoop();
+}
+function lhDraw(){
+  const s=lhSt;if(!s||cur!==liveHost)return;
+  const back=lhMode==='host'?'Back':'Back to Admin';
+  if(!s.active){app.innerHTML=`<h1>Live session</h1><p class="sub">No live session is running.</p><button class="btn ghost" id="lhx">${back}</button>`;$('lhx').onclick=lhBack;return}
+  const o=s.opts,last=s.qi===s.n-1,hasRev=o.c||o.k||o.b;
+  const joinUrl=lhBase()+'#join='+s.code;
+  const head=`<h1>Live · ${esc(gName(lhG))}</h1><p class="sub">Set ${esc(s.set)} · <b>${s.joined}</b> joined · ${s.n} questions${s.secs?` · ${s.secs} s each`:''} · participants see: ${esc(lhOpts(o).join(', ')||'only the final score')}</p>`;
+  const exit=`<button class="btn ghost" id="lhx">${back}</button>`;
+  let main='';
+  if(s.phase==='lobby'){
+    let svg='';try{const q=qrcode(0,'M');q.addData(joinUrl);q.make();svg=q.createSvgTag(4,0)}catch(e){}
+    main=`<div class="card" style="text-align:center"><p class="note" style="margin-top:0">Scan the QR, or open the KANQI app → <b>Join live session</b> and enter</p><div class="lvcode">${esc(s.code)}</div>
+    ${svg?`<div id="qr">${svg}</div>`:''}<p class="link">${esc(joinUrl)}</p><p class="note"><b>${s.joined}</b> joined so far — people can keep joining until you start.</p></div>
+    <button class="btn" id="lhn">Start — show question 1</button><button class="btn ghost" id="lhd">Cancel session</button>`;
+  }else if(s.phase==='open'||s.phase==='closed'){
+    const closed=s.phase==='closed',q=esc(s.q.q).replace(/_{3,}/g,'<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
+    const showK=o.k&&s.counts;
+    const optsHtml=lvOpts({q:s.q},-1,closed&&o.c?s.cor:null,showK?s.counts:null,true);
+    const btn=!closed?(hasRev?'Close question &amp; show results':(last?'Finish session':'Next question')):(last?'Finish &amp; show final scores':'Next question');
+    main=`<div class="lvhost${closed&&o.b?' two':''}"><div class="card">
+      <div class="top"><div class="bar"><i style="width:${(s.qi+(closed?1:0))/s.n*100}%"></i></div><div class="meta">${t('of',s.qi+1,s.n)}</div></div>
+      ${!closed&&s.secs?`<div class="ring" id="ring"><svg width="96" height="96" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg><b></b></div>`:''}
+      <div class="lvbig">${q}</div>${optsHtml}
+      <p class="note">${closed?'Question closed':'Answered'}: <b>${s.answered||0}</b> of ${s.joined}</p></div>
+      ${closed&&o.b&&s.board?`<div class="card">${lvBoard(s.board,null)}</div>`:''}</div>
+    <button class="btn" id="lhn" data-op="${!closed&&hasRev?'close':'next'}">${btn}</button>
+    <div class="row2"><button class="btn ghost" id="lhe">End now &amp; save results</button><button class="btn ghost" id="lhd">End, don't save</button></div>`;
+  }else{
+    main=`<div class="card"><p class="lvmsg ok">Session finished</p><p class="note" style="text-align:center">${s.total} participant${s.total===1?'':'s'} · results are saved in the <b>Results</b> tab (Set “Live ${esc(s.set)}”) and appear under <b>All results</b> in Admin.</p>
+    ${o.b&&s.board&&s.board.length?lvBoard(s.board,null):''}</div>`;
+  }
+  app.innerHTML=head+main+exit;
+  const n=$('lhn');if(n)n.onclick=()=>lhCtl(n.dataset.op||'next',n);
+  const arm=(id,op,msg)=>{const b=$(id);if(!b)return;const lab=b.innerHTML;b.onclick=()=>{if(b.dataset.s){lhCtl(op,b)}else{b.dataset.s=1;b.textContent=msg;setTimeout(()=>{if(b.isConnected){delete b.dataset.s;b.innerHTML=lab}},4000)}}};
+  arm('lhe','end','Tap again to end & save');
+  arm('lhd','discard','Tap again — nothing will be saved');
+  $('lhx').onclick=lhBack;
+  lhTimer();
+}

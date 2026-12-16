@@ -15,7 +15,7 @@ Installable, offline-capable app for NHM Odisha: Kayakalp assessor exam + NQAS O
 Edit files, commit, then change `VERSION` in `sw.js` (e.g. `kanq-v13`) so phones fetch the new version. While a phone installs or updates, a small spinner badge appears in the header and disappears when finished.
 
 ## Files
-- `index.html` – shell & styles · `app.js` – logic · `i18n.js` – English/Odia/Hindi text · `data.js` – Kayakalp question sets A–F
+- `index.html` – shell & styles · `app.js` – logic · `live.js` – live (Slido-style) sessions · `i18n.js` – English/Odia/Hindi text · `data.js` – Kayakalp question sets A–F
 - `sw.js` – offline cache · `manifest.webmanifest` – install info · `icons/` – app icons
 - `CFG.SUBMIT_URL` in `app.js` – Google Apps Script URL that records results
 
@@ -66,3 +66,21 @@ Admin page > **Exam set**: pick *Random* (each person gets a random set), a sing
 
 ## Training groups (home-screen tabs)
 The home screen has two test tabs: **Kayakalp Assessor Exam** and **Other Training** (NQAS OSCE stays “Soon”). Admin page > **Training groups & exam sets**: choose, for every question set, the group it appears under (or *Not used*), pick the exam style per group (random / one set / mixed, within that group's sets) and **Apply to all phones**. A group with no sets shows “Soon”. Sets nobody has assigned stay under Kayakalp. Needs the latest `Kayakalp_Results_Code.gs` deployed as a *New version*.
+
+## Live session (Slido-style)
+Run any set as a **live session**: the host shows a 4-digit code (and a QR), people join on their own phones, and **the host taps Next so everyone sees the same question together**.
+- **Host (Super admin, or the test's own host — see the last section):** Admin page > **Live session (like Slido)** > pick the test (any set from *Kayakalp Assessor Exam* or *Other Training*; multiple-choice questions only, fill-in-the-blanks are skipped), choose what participants see, optionally a time limit per question, **Start live session**. The host screen shows the code + QR, who has joined, how many answered, and one big button: **Close question & show results**, then **Next question**. *End now & save results* / *End, don't save* are two-tap buttons. If the page is reloaded, Admin shows **Resume as host**.
+- **What participants see** (tick any): *Correct answer after each question* · *How many chose each option* · *Live leaderboard (top scorers)*. Tick **Only the final score at the end** to show none of them during the session. Everyone always gets the final score, Passed / Not passed and the full answer review at the end. If none of the three is ticked, the host's button goes straight to *Next question*.
+- **Participants:** home screen > **Join live session** (or open the QR / link `<app link>#join=1234`), enter the code, name, designation and facility. The first answer is final. With a time limit, the countdown follows the server clock and late answers are refused. Closing the app mid-session and reopening it rejoins automatically.
+- **Ranking:** score first, then the total time taken on correct answers, then name.
+- **Results:** when the session ends, one row per participant is written to the **Results** tab (Set = `Live E`) and the answer review to **Answers**, so the Admin tables, facility averages, pass rate, CSV and *Review* button all work for live sessions too.
+- **Needs:** the updated `Kayakalp_Results_Code.gs` pasted into Apps Script and deployed as a **New version** (Deploy > Manage deployments > Edit > New version), and the new `live.js` uploaded with the rest of the app. `sw.js` is now `kanq-v31`.
+- **Limits:** one live session at a time (starting a new one replaces the old one); up to 300 participants and 100 questions per session; the session lives in the script's cache for 6 hours, so finish within that time. Apps Script handles about 30 requests at once, so for big rooms (100+) keep phones on stable data/Wi-Fi; phones check for updates every 2-3 seconds. Participants need internet during a live session (the normal exam still works offline).
+
+## Separate live hosts per test (Kayakalp / Other Training / NQAS OSCE)
+The Super admin does **not** have to run live sessions. Each test has its own **live host PIN**; a host can run live sessions of **that test only** (no results, no question sets, no settings), and the three tests can be live **at the same time**.
+- **Script setup:** in `Kayakalp_Results_Code.gs` set `HOST_PIN_KY`, `HOST_PIN_OT`, `HOST_PIN_NQ` (6+ characters, all different from each other and from the Admin / Super PINs). A host PIN left as `CHANGE-ME` switches that host off. Paste the script into Apps Script and deploy a **New version**. The Super admin PIN can still run any live session.
+- **Host sign-in:** each host opens their own link/QR: `<app link>#host=ky` (Kayakalp), `#host=ot` (Other Training), `#host=nq` (NQAS OSCE), types the PIN, picks a set of their test, chooses what participants see and a time limit, and starts. Admin page > **Live session** shows these host QR codes and links (with Copy link) ready to hand out. A PIN used on the wrong test is refused (“This PIN hosts … not …”).
+- **Participants' QR (permanent per test):** `#join=ky`, `#join=ot`, `#join=nq`. Print it once: scanning it finds the session that is live for that test and opens the join form with the code already filled in (if none is running it says so). Every session also has its own 4-digit code and QR; codes start with **1** = Kayakalp, **2** = Other Training, **3** = NQAS OSCE.
+- **NQAS OSCE is now a third group.** Admin > Training groups & exam sets: choose *NQAS OSCE* for any set (the dropdown, per-group exam style, rename and delete all include it). The NQAS OSCE card on Home opens that group's sets as a normal exam (it shows “Soon” until a set is assigned) and its sets can be run live by the NQAS host. Existing group settings keep working; a script deployed before this update must be replaced (a New version) so it accepts the `nq` group.
+- Results of live sessions go to the same Results / Answers tabs (Set = `Live E`), so the Super admin sees them under All results as before.

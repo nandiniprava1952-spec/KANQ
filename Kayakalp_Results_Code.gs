@@ -12,10 +12,22 @@
  *  - doPost : {action:'saveConfig',pin,mode,set,groups,gm} - Admin page chooses the set for the test (random / one set / mixed),
  *             which training group (tab on the home screen) each set appears under, and the exam style of each group
  *             They are stored in the "Questions" tab (one row per question), so you can also review them in the Sheet.
+ * LIVE SESSION (Slido-style: the host taps Next and everyone sees the same question together)
+ *  - doPost : {action:'liveStart',pin,set,qs,opts,secs}  Super admin starts a session -> returns a 4-digit code
+ *  - doPost : {action:'liveCtl',pin,op:'next'|'close'|'end'|'discard'}  Super admin drives the session
+ *  - doPost : {action:'liveJoin',...} / {action:'liveAnswer',...}  participants join and answer (public, need the code)
+ *  - doGet  : ?action=live&code=&pid=  (participants poll)   ?action=livehost&pin=  (host screen polls)
+ *  Three independent live hosts (HOST_PIN_KY / _OT / _NQ): each PIN runs live sessions of its own test only, so the Super admin
+ *  does not have to be involved. The three tests can run live at the same time. Join codes start with 1 = Kayakalp, 2 = Other Training, 3 = NQAS OSCE.
+ *  doGet : ?action=hostlogin&pin=  (which test does this PIN host?)   ?action=livefind&g=ky|ot|nq  (is a session running? public)
+ *  When a session ends, one row per participant goes to the "Results" tab (Set = "Live X") and the review to "Answers".
  */
 const SHEET_NAME = 'Results';
 const ADMIN_PIN  = 'CHANGE-ME';     // VIEW ONLY: Results, Facility-wise average, All results (and each answer review), Answer keys.
 const SUPER_PIN  = 'CHANGE-ME';     // FULL CONTROL: everything Admin can see + question sets, groups, exam set, rename / delete.
+const HOST_PIN_KY = 'CHANGE-ME';    // LIVE HOST for the Kayakalp Assessor Exam: can ONLY run live sessions of that test (no results, no settings).
+const HOST_PIN_OT = 'CHANGE-ME';    // LIVE HOST for Other Training.
+const HOST_PIN_NQ = 'CHANGE-ME';    // LIVE HOST for NQAS OSCE.  (Leave a host PIN as CHANGE-ME to switch that host off. Super admin can still run any live session.)
 // Set both PINs (6+ characters each, and different from each other). A page stays locked until its PIN is set;
 // without SUPER_PIN nobody can change questions or settings.
 const HEADERS = ['Received at', 'Name', 'Designation', 'Facility / District', 'Set',
@@ -37,13 +49,19 @@ function getSheet_() {
 }
 
 function doPost(e) {
+  let d;
+  try { d = JSON.parse(e.postData.contents); }
+  catch (err) { return ContentService.createTextOutput('error: ' + err); }
+  if (d.action === 'liveAnswer') return liveAnswer_(d);   // no lock: each participant writes only their own cache entry
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);               // many participants may finish at the same moment
   try {
-    const d = JSON.parse(e.postData.contents);
     if (d.action === 'saveQuestions')  return saveQuestions_(d);
     if (d.action === 'resetQuestions') return resetQuestions_(d);
     if (d.action === 'saveConfig')     return saveConfig_(d);
+    if (d.action === 'liveStart')      return liveStart_(d);
+    if (d.action === 'liveCtl')        return liveCtl_(d);
+    if (d.action === 'liveJoin')       return liveJoin_(d);
     const sh = getSheet_();
     const id = String(d.id || '');
     const last = sh.getLastRow();
@@ -70,6 +88,10 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'questions') return getQuestions_();
   if (p.action === 'config')    return getConfig_();
+  if (p.action === 'live')      return livePoll_(p);
+  if (p.action === 'livehost')  return liveHost_(p);
+  if (p.action === 'livefind')  return liveFind_(p);
+  if (p.action === 'hostlogin') return hostLogin_(p);
   if (p.action !== 'results' && p.action !== 'review')
     return ContentService.createTextOutput('Kayakalp result collector is running.');
 
@@ -209,12 +231,14 @@ function resetQuestions_(d) {
 /* JSON = [[question, participant answer, correct answer, 'o' correct | 'x' wrong | '-' not answered], ...] */
 const A_SHEET = 'Answers';
 
-function saveReview_(id, rev) {
-  if (rev.length > 100) return;
+function cleanRev_(rev) {
   const cut = (v, n) => String(v == null ? '' : v).slice(0, n);
   const per = Math.floor(44000 / rev.length) - 30;            // character budget per question so the JSON fits one cell (limit 50,000)
   const qLen = Math.min(300, Math.floor(per * 0.5)), aLen = Math.min(160, Math.floor(per * 0.25));
-  const clean = rev.map(r => [cut(r[0], qLen), cut(r[1], aLen), cut(r[2], aLen), ['o', 'x'].indexOf(r[3]) >= 0 ? r[3] : '-']);
+  return rev.map(r => [cut(r[0], qLen), cut(r[1], aLen), cut(r[2], aLen), ['o', 'x'].indexOf(r[3]) >= 0 ? r[3] : '-']);
+}
+
+function answersSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(A_SHEET);
   if (!sh) {
@@ -223,7 +247,12 @@ function saveReview_(id, rev) {
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, 2).setFontWeight('bold');
   }
-  sh.appendRow([id, JSON.stringify(clean)]);
+  return sh;
+}
+
+function saveReview_(id, rev) {
+  if (rev.length > 100) return;
+  answersSheet_().appendRow([id, JSON.stringify(cleanRev_(rev))]);
 }
 
 function reviewFor_(id) {
@@ -264,19 +293,19 @@ function saveConfig_(d) {
   return json_({ ok: true, mode: c.mode, set: c.set, ver: c.ver, groups: c.groups, gm: c.gm });
 }
 
-// set name -> 'ky' (Kayakalp Assessor Exam) | 'ot' (Other Training) | 'none' (not used)
+// set name -> 'ky' (Kayakalp Assessor Exam) | 'ot' (Other Training) | 'nq' (NQAS OSCE) | 'none' (not used)
 function cleanGroups_(g) {
   const o = {};
   if (g && typeof g === 'object') Object.keys(g).slice(0, 12).forEach(function (k) {
-    if (String(k).length <= 12 && ['ky', 'ot', 'none'].indexOf(g[k]) >= 0) o[k] = g[k];
+    if (String(k).length <= 12 && ['ky', 'ot', 'nq', 'none'].indexOf(g[k]) >= 0) o[k] = g[k];
   });
   return o;
 }
 
-// exam style of each group: {ky:{mode,set}, ot:{mode,set}}
+// exam style of each group: {ky:{mode,set}, ot:{mode,set}, nq:{mode,set}}
 function cleanModes_(m) {
   const o = {};
-  ['ky', 'ot'].forEach(function (id) {
+  ['ky', 'ot', 'nq'].forEach(function (id) {
     const x = m && m[id];
     if (x && ['random', 'set', 'pool'].indexOf(x.mode) >= 0) {
       const s = x.mode === 'set' ? String(x.set || '').trim().slice(0, 12) : '';
@@ -284,4 +313,289 @@ function cleanModes_(m) {
     }
   });
   return o;
+}
+
+/* =====================================================================
+   LIVE SESSION (Slido-style). Host taps Next -> everyone sees the same question together.
+   One session per test group (ky / ot / nq), so the three tests can be live at the same time.
+   State lives in the script cache (6 hours), keys end in the group: lv_meta_ky, lv_q_ky, lv_ids_ky, lv_std_ky,
+   and lv_p_ky_<id> (one entry per participant, so answers need no lock).
+   When a session ends, results are written to the "Results" and "Answers" tabs.
+   ===================================================================== */
+const LV_TTL = 21600;
+const LV_PREFIX = { ky: '1', ot: '2', nq: '3' };
+const LV_NAMES = { ky: 'Kayakalp Assessor Exam', ot: 'Other Training', nq: 'NQAS OSCE' };
+const lvc_ = () => CacheService.getScriptCache();
+function lvGet_(k) { const v = lvc_().get(k); if (!v) return null; try { return JSON.parse(v); } catch (e) { return null; } }
+function lvPut_(k, o) { lvc_().put(k, JSON.stringify(o), LV_TTL); }
+const safePid_ = s => String(s || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 24);
+const lvCut_ = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+const lvKey_ = (n, g) => 'lv_' + n + '_' + g;
+const lvPk_ = (g, pid) => 'lv_p_' + g + '_' + pid;
+function groupOfCode_(code) {                       // first digit of the 4-digit code says which test it belongs to
+  code = String(code || '');
+  if (!/^\d{4}$/.test(code)) return '';
+  for (const g in LV_PREFIX) if (LV_PREFIX[g] === code.charAt(0)) return g;
+  return '';
+}
+
+/* ---- host PINs: one per test; Super admin may run any test ---- */
+function hostGroup_(pin) {
+  pin = String(pin || '');
+  const m = { ky: HOST_PIN_KY, ot: HOST_PIN_OT, nq: HOST_PIN_NQ };
+  for (const g in m) if (m[g] !== 'CHANGE-ME' && pin === String(m[g])) return g;
+  return '';
+}
+function checkLivePin_(pin, g) {
+  if (!LV_PREFIX[g]) return 'Unknown test.';
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('pinfails') || 0);
+  if (fails >= 5) return 'Too many wrong PINs. Try again after 10 minutes.';
+  const hg = hostGroup_(pin), role = roleOf_(pin);
+  if (role === 'super' || (hg && hg === g)) { cache.remove('pinfails'); return ''; }
+  if (hg) return 'This PIN hosts ' + LV_NAMES[hg] + ', not ' + LV_NAMES[g] + '.';
+  if (role === 'admin') return 'The view-only Admin PIN cannot run live sessions.';
+  cache.put('pinfails', String(fails + 1), 600);
+  return 'Wrong PIN.';
+}
+function hostLogin_(p) {
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('pinfails') || 0);
+  if (fails >= 5) return json_({ ok: false, error: 'Too many wrong PINs. Try again after 10 minutes.' });
+  const hg = hostGroup_(p.pin), role = roleOf_(p.pin);
+  if (role === 'super') { cache.remove('pinfails'); return json_({ ok: true, role: 'super' }); }
+  if (hg) { cache.remove('pinfails'); return json_({ ok: true, role: 'host', g: hg, name: LV_NAMES[hg] }); }
+  if (role === 'admin') return json_({ ok: false, error: 'The view-only Admin PIN cannot run live sessions.' });
+  cache.put('pinfails', String(fails + 1), 600);
+  return json_({ ok: false, error: 'Wrong PIN.' });
+}
+
+function liveStart_(d) {
+  const g = String(d.g || '');
+  const bad = checkLivePin_(d.pin, g);
+  if (bad) return json_({ ok: false, error: bad });
+  const qs = (Array.isArray(d.qs) ? d.qs : []).map(m => ({ q: lvCut_(m && m.q, 500), o: ((m && m.o) || []).map(x => lvCut_(x, 200)), a: Number(m && m.a) }));
+  if (qs.length < 1 || qs.length > 100) return json_({ ok: false, error: 'A live session needs 1 to 100 multiple-choice questions.' });
+  for (const m of qs)
+    if (!m.q || m.o.length !== 4 || m.o.some(x => !x) || !(m.a >= 0 && m.a <= 3 && m.a % 1 === 0))
+      return json_({ ok: false, error: 'This set has an incomplete multiple-choice question.' });
+  const pubJson = JSON.stringify(qs.map(m => ({ q: m.q, o: m.o })));
+  if (Utilities.newBlob(pubJson).getBytes().length > 95000) return json_({ ok: false, error: 'This set is too long for a live session (over 95 KB). Use a shorter set.' });
+  const old = lvGet_(lvKey_('ids', g)) || [];
+  for (let i = 0; i < old.length; i += 100) lvc_().removeAll(old.slice(i, i + 100).map(x => lvPk_(g, x)));
+  const o = d.opts || {};
+  const code = LV_PREFIX[g] + String(100 + Math.floor(Math.random() * 900));
+  const meta = { id: String(Date.now()), code: code, g: g, set: lvCut_(d.set, 12), n: qs.length,
+    key: qs.map(m => m.a).join(''), opts: { c: !!o.c, k: !!o.k, b: !!o.b },
+    secs: Math.max(0, Math.min(600, parseInt(d.secs, 10) || 0)),
+    phase: 'lobby', qi: -1, openedAt: 0, ver: 1, counts: null, cor: null, cq: null, board: [], total: 0 };
+  lvc_().put(lvKey_('q', g), pubJson, LV_TTL);
+  lvPut_(lvKey_('meta', g), meta);
+  lvPut_(lvKey_('ids', g), []);
+  lvc_().remove(lvKey_('std', g));
+  return json_({ ok: true, code: code });
+}
+
+function liveFind_(p) {                              // public: is a session of this test waiting or running? (used by the permanent QR)
+  const g = String(p.g || '');
+  if (!LV_PREFIX[g]) return json_({ ok: false, error: 'Unknown test.' });
+  const meta = lvGet_(lvKey_('meta', g));
+  if (!meta || meta.phase === 'ended') return json_({ ok: true, active: false, name: LV_NAMES[g] });
+  return json_({ ok: true, active: true, code: meta.code, set: meta.set, phase: meta.phase, name: LV_NAMES[g] });
+}
+
+function liveJoin_(d) {
+  const g = groupOfCode_(d.code);
+  const meta = g ? lvGet_(lvKey_('meta', g)) : null;
+  if (!meta || meta.code !== String(d.code || '')) return json_({ ok: false, error: 'nosession' });
+  if (meta.phase === 'ended') return json_({ ok: false, error: 'ended' });
+  const pid = safePid_(d.pid);
+  if (pid.length < 8) return json_({ ok: false, error: 'Bad participant id.' });
+  const name = lvCut_(d.name, 60);
+  if (!name) return json_({ ok: false, error: 'Enter your name.' });
+  const raw = lvc_().get(lvPk_(g, pid));
+  let p = null;
+  if (raw) { try { p = JSON.parse(raw); } catch (e) { p = null; } }
+  if (!p) {
+    const ids = lvGet_(lvKey_('ids', g)) || [];
+    if (ids.indexOf(pid) < 0) {
+      if (ids.length >= 300) return json_({ ok: false, error: 'This session is full (300 participants).' });
+      ids.push(pid);
+      lvPut_(lvKey_('ids', g), ids);
+    }
+    p = { a: new Array(meta.n + 1).join('-'), tm: 0 };
+  }
+  p.n = name; p.d = lvCut_(d.designation, 60); p.f = lvCut_(d.facility, 80);
+  lvPut_(lvPk_(g, pid), p);
+  return json_({ ok: true });
+}
+
+function liveAnswer_(d) {
+  const g = groupOfCode_(d.code);
+  const meta = g ? lvGet_(lvKey_('meta', g)) : null;
+  if (!meta || meta.code !== String(d.code || '')) return json_({ ok: false, error: 'nosession' });
+  const qi = Number(d.qi), ch = Number(d.choice), now = Date.now();
+  if (meta.phase !== 'open' || qi !== meta.qi) return json_({ ok: false, error: 'closed' });
+  if (meta.secs > 0 && now > meta.openedAt + meta.secs * 1000 + 2500) return json_({ ok: false, error: 'closed' });
+  if (!(ch >= 0 && ch <= 3 && ch % 1 === 0)) return json_({ ok: false, error: 'Bad choice.' });
+  const k = lvPk_(g, safePid_(d.pid));
+  const raw = lvc_().get(k);
+  if (!raw) return json_({ ok: false, error: 'join' });
+  let p; try { p = JSON.parse(raw); } catch (e) { return json_({ ok: false, error: 'join' }); }
+  const had = p.a.charAt(qi);
+  if (had !== '-') return json_({ ok: true, dup: true, a: Number(had) });        // the first answer is final
+  if (String(ch) === meta.key.charAt(qi)) p.tm = (p.tm || 0) + Math.max(0, now - meta.openedAt);   // answer time breaks ties between equal scores
+  p.a = p.a.substr(0, qi) + ch + p.a.substr(qi + 1);
+  lvPut_(k, p);
+  return json_({ ok: true, a: ch });
+}
+
+// everyone who joined, ranked: score, then total time of the correct answers, then name
+function lvStand_(meta) {
+  const g = meta.g;
+  const ids = lvGet_(lvKey_('ids', g)) || [];
+  let raw = {};
+  for (let i = 0; i < ids.length; i += 100) {
+    const part = lvc_().getAll(ids.slice(i, i + 100).map(x => lvPk_(g, x)));
+    Object.keys(part).forEach(k => raw[k] = part[k]);
+  }
+  const rows = [];
+  ids.forEach(id => {
+    const r = raw[lvPk_(g, id)]; if (!r) return;
+    let p; try { p = JSON.parse(r); } catch (e) { return; }
+    let s = 0;
+    for (let i = 0; i < meta.n; i++) if (p.a.charAt(i) === meta.key.charAt(i)) s++;
+    rows.push({ id: id, n: p.n, d: p.d, f: p.f, a: p.a, s: s, tm: p.tm || 0 });
+  });
+  rows.sort((x, y) => y.s - x.s || x.tm - y.tm || String(x.n).localeCompare(String(y.n)));
+  let rk = 0, prev = null;
+  rows.forEach((r, i) => { if (!prev || prev.s !== r.s || prev.tm !== r.tm) rk = i + 1; r.r = rk; prev = r; });
+  return rows;
+}
+
+function lvRank_(meta, rows) {
+  meta.total = rows.length;
+  meta.board = rows.slice(0, 10).map(r => [r.n, r.f, r.s, r.r]);
+  const std = {};
+  rows.forEach(r => std[r.id] = [r.r, r.s]);
+  lvPut_(lvKey_('std', meta.g), std);
+}
+
+function lvClose_(meta) {                 // lock the question, count the options, rank everybody
+  if (meta.phase !== 'open') return;
+  const rows = lvStand_(meta), counts = [0, 0, 0, 0];
+  rows.forEach(r => { const c = r.a.charAt(meta.qi); if (c !== '-') counts[Number(c)]++; });
+  meta.counts = counts;
+  meta.cor = Number(meta.key.charAt(meta.qi));
+  meta.phase = 'closed';
+  lvRank_(meta, rows);
+}
+
+function lvFinish_(meta, save) {
+  if (meta.phase === 'open') lvClose_(meta);
+  const rows = lvStand_(meta);
+  lvRank_(meta, rows);
+  meta.phase = 'ended';
+  if (save && rows.length) {
+    const qs = lvGet_(lvKey_('q', meta.g)) || [];
+    const when = new Date(), iso = when.toISOString();
+    const out = rows.map(r => [when, r.n, r.d, r.f, 'Live ' + meta.set, r.s, 0, r.s, meta.n, iso, 'live-' + meta.id + '-' + r.id]);
+    const sh = getSheet_();
+    sh.getRange(sh.getLastRow() + 1, 1, out.length, 11).setValues(out);
+    const ash = answersSheet_();
+    const rv = rows.map(r => ['live-' + meta.id + '-' + r.id, JSON.stringify(cleanRev_(qs.map((q, i) => {
+      const c = r.a.charAt(i);
+      return [q.q, c === '-' ? '' : q.o[Number(c)], q.o[Number(meta.key.charAt(i))], c === '-' ? '-' : (c === meta.key.charAt(i) ? 'o' : 'x')];
+    })))]);
+    ash.getRange(ash.getLastRow() + 1, 1, rv.length, 2).setValues(rv);
+  }
+}
+
+function liveCtl_(d) {
+  const g = String(d.g || '');
+  const bad = checkLivePin_(d.pin, g);
+  if (bad) return json_({ ok: false, error: bad });
+  const meta = lvGet_(lvKey_('meta', g));
+  if (!meta) return json_({ ok: false, error: 'No live session is running.' });
+  const op = String(d.op || '');
+  if (meta.phase === 'ended') return json_({ ok: false, error: 'This session has already ended.' });
+  if (op === 'close') {
+    lvClose_(meta);
+  } else if (op === 'next') {
+    if (meta.phase === 'open') lvClose_(meta);
+    if (meta.qi + 1 >= meta.n) lvFinish_(meta, true);
+    else {
+      const qs = lvGet_(lvKey_('q', g)) || [];
+      meta.qi++;
+      meta.cq = qs[meta.qi];
+      meta.phase = 'open';
+      meta.openedAt = Date.now();
+      meta.counts = null; meta.cor = null;
+    }
+  } else if (op === 'end' || op === 'discard') {
+    lvFinish_(meta, op === 'end');
+  } else return json_({ ok: false, error: 'Unknown action.' });
+  meta.ver++;
+  lvPut_(lvKey_('meta', g), meta);
+  return json_({ ok: true, phase: meta.phase, qi: meta.qi });
+}
+
+function livePoll_(p) {
+  const g = groupOfCode_(p.code);
+  const meta = g ? lvGet_(lvKey_('meta', g)) : null;
+  if (!meta || meta.code !== String(p.code || '')) return json_({ ok: false, error: 'nosession' });
+  const pid = safePid_(p.pid);
+  const raw = pid ? lvc_().get(lvPk_(g, pid)) : null;
+  const out = { ok: true, sid: meta.id, ver: meta.ver, phase: meta.phase, qi: meta.qi, n: meta.n, set: meta.set,
+                secs: meta.secs, openedAt: meta.openedAt, now: Date.now(), opts: meta.opts };
+  if (meta.phase === 'lobby') out.joined = (lvGet_(lvKey_('ids', g)) || []).length;
+  let me = null;
+  if (raw) { try { me = JSON.parse(raw); } catch (e) { me = null; } }
+  if (!me) { out.unjoined = true; return json_(out); }
+  if (meta.qi >= 0 && (meta.phase === 'open' || meta.phase === 'closed')) out.q = meta.cq;
+  const c = meta.qi >= 0 ? me.a.charAt(meta.qi) : '-';
+  out.me = { a: c === '-' ? -1 : Number(c) };
+  if (meta.phase === 'closed') {
+    if (meta.opts.c) out.cor = meta.cor;
+    if (meta.opts.k) out.counts = meta.counts;
+    if (meta.opts.b) {
+      const s = (lvGet_(lvKey_('std', g)) || {})[pid];
+      out.board = meta.board; out.total = meta.total;
+      if (s) { out.me.rank = s[0]; out.me.score = s[1]; }
+    }
+  }
+  if (meta.phase === 'ended') {
+    const s = (lvGet_(lvKey_('std', g)) || {})[pid];
+    let score = 0;
+    for (let i = 0; i < meta.n; i++) if (me.a.charAt(i) === meta.key.charAt(i)) score++;
+    const qs = lvGet_(lvKey_('q', g)) || [];
+    out.fin = { score: score, n: meta.n, total: meta.total, rank: (meta.opts.b && s) ? s[0] : 0,
+      board: meta.opts.b ? meta.board : null,
+      rev: qs.map((q, i) => { const a = me.a.charAt(i);
+        return [q.q, a === '-' ? '' : q.o[Number(a)], q.o[Number(meta.key.charAt(i))], a === '-' ? '-' : (a === meta.key.charAt(i) ? 'o' : 'x')]; }) };
+  }
+  return json_(out);
+}
+
+function liveHost_(p) {
+  const g = String(p.g || '');
+  const bad = checkLivePin_(p.pin, g);
+  if (bad) return json_({ ok: false, error: bad });
+  const meta = lvGet_(lvKey_('meta', g));
+  if (!meta) return json_({ ok: true, active: false });
+  const ids = lvGet_(lvKey_('ids', g)) || [];
+  const out = { ok: true, active: true, sid: meta.id, code: meta.code, g: g, set: meta.set, n: meta.n, qi: meta.qi, phase: meta.phase,
+                secs: meta.secs, openedAt: meta.openedAt, now: Date.now(), opts: meta.opts, ver: meta.ver,
+                joined: ids.length, board: meta.board, total: meta.total };
+  if (meta.qi >= 0) out.q = meta.cq;
+  if (meta.phase === 'open') {
+    const rows = lvStand_(meta), counts = [0, 0, 0, 0];
+    let ans = 0;
+    rows.forEach(r => { const c = r.a.charAt(meta.qi); if (c !== '-') { counts[Number(c)]++; ans++; } });
+    out.counts = counts; out.answered = ans;
+  } else if (meta.phase === 'closed' || meta.phase === 'ended') {
+    out.counts = meta.counts; out.cor = meta.cor;
+    out.answered = meta.counts ? meta.counts.reduce((a, b) => a + b, 0) : 0;
+  }
+  return json_(out);
 }

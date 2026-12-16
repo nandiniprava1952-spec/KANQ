@@ -204,7 +204,7 @@ async function copyLink(u){
 let cur=cover;
 function setCover(on){document.body.classList.toggle('on-cover',on)}
 function cover(){
-  cur=cover;setCover(true);scrollTo(0,0);
+  cur=cover;liveStopAll();setCover(true);scrollTo(0,0);
   app.style.cssText='max-width:none;padding:0';
   app.innerHTML=`<section class="cover"><img src="icons/cover-icon.png" alt="KANQI">
   <h1>KANQI<small>${esc(t('sub'))}</small></h1>
@@ -219,29 +219,30 @@ function cover(){
   $('enter').onclick=()=>{try{sessionStorage.setItem('kq_seen',1)}catch(e){}home()};
   $('cinst').onclick=doInstall;paintBadge();
 }
-function view(){setCover(false);app.style.cssText='';scrollTo(0,0)}
+function view(){liveStopAll();setCover(false);app.style.cssText='';scrollTo(0,0)}
 function home(){
   cur=home;view();
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone();
   app.innerHTML=`<h1>${t('welcome')}</h1><p class="sub">${t('choose')}</p>
-  ${[['m1','ky','m1'],['m3','ot','m3']].map(([id,g,tt])=>setsOf(g).length
+  ${[['m1','ky','m1'],['m3','ot','m3'],['m2','nq','m2']].map(([id,g,tt])=>setsOf(g).length
     ?`<button class="mod" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m1d',CFG.SECONDS,nqText(g))}</p></div><span class="tag">${t('open')}</span></button>`
     :`<button class="mod soon" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m3x')}</p></div><span class="tag">${t('soon')}</span></button>`).join('\n  ')}
-  <button class="mod soon" id="m2"><div class="ic">OS</div><div><h2>${t('m2')}</h2><p>${t('m2d')}</p></div><span class="tag">${t('soon')}</span></button>
+  <button class="mod" id="mlv"><div class="ic">LV</div><div><h2>${t(LVS?'lvBack':'lvJoinT')}</h2><p>${t('lvJoinD')}</p></div><span class="tag">${t('open')}</span></button>
   <button class="btn" id="inst" hidden>${t('install')}</button>
   ${ios?`<p class="note">${t('ios')}</p>`:''}
   <button class="btn ghost" id="cv">${t('toCover')}</button>`;
   $('m1').onclick=()=>setsOf('ky').length?landing('ky'):toast(t('closedT'));
   $('m3').onclick=()=>setsOf('ot').length?landing('ot'):toast(t('closedT'));
-  $('m2').onclick=()=>toast(t('soonT'));
+  $('mlv').onclick=()=>liveEntry();
+  $('m2').onclick=()=>setsOf('nq').length?landing('nq'):toast(t('closedT'));
   $('cv').onclick=()=>{try{sessionStorage.removeItem('kq_seen')}catch(e){}cover()};
   const b=$('inst');b.hidden=!deferred||standalone();
   b.onclick=doInstall;
 }
 const g=id=>$(id).value.trim();
 function landing(grp){
-  if(grp)LG=grp;cur=landing;view();const ot=LG==='ot';
-  app.innerHTML=`<h1>${t(ot?'l1b':'l1')}<br>${t(ot?'l2b':'l2')}</h1>
+  if(grp)LG=grp;cur=landing;view();const ot=LG==='ot',nq=LG==='nq';
+  app.innerHTML=`<h1>${nq?t('m2'):t(ot?'l1b':'l1')}<br>${t(ot||nq?'l2b':'l2')}</h1>
   <p class="sub">${t('lsub')}</p>
   <div class="card"><label for="n">${t('name')}</label><input id="n" type="text" autocomplete="name">
   <label for="d">${t('desig')}</label><input id="d" type="text">
@@ -264,10 +265,10 @@ const QB='kq_bank';let BANK=D,BANKV='';
 /* ---------- which set participants get: chosen by admin (random / one set / mixed); default = random ---------- */
 const EK='kq_examcfg';let EXC={mode:CFG.MODE==='pool'?'pool':'random',set:'',ver:'',groups:{},gm:{}};
 /* ---------- training groups (home-screen tabs); the admin decides which sets appear under which group ---------- */
-const GROUPS=[{id:'ky',ic:'KY',n:'Kayakalp Assessor Exam'},{id:'ot',ic:'OT',n:'Other Training'}];let LG='ky';
+const GROUPS=[{id:'ky',ic:'KY',n:'Kayakalp Assessor Exam'},{id:'ot',ic:'OT',n:'Other Training'},{id:'nq',ic:'NQ',n:'NQAS OSCE'}];let LG='ky';
 const gName=id=>(GROUPS.find(x=>x.id===id)||GROUPS[0]).n;
 const DEFAULT_GRP={G:'ot'};                                                                    // built-in Set G (MCH / immunization training MCQs) starts under Other Training
-const grpOf=k=>{const v=EXC.groups&&EXC.groups[k];return v==='ot'||v==='none'||v==='ky'?v:(DEFAULT_GRP[k]||'ky')};            // a set nobody has assigned stays under Kayakalp
+const grpOf=k=>{const v=EXC.groups&&EXC.groups[k];return v==='ot'||v==='nq'||v==='none'||v==='ky'?v:(DEFAULT_GRP[k]||'ky')};            // a set nobody has assigned stays under Kayakalp
 const setsOf=g=>Object.keys(BANK).filter(k=>grpOf(k)===g);
 const modeOf=g=>{const m=EXC.gm&&EXC.gm[g];if(m&&okMode(m.mode))return{mode:m.mode,set:String(m.set||'')};return g==='ky'?{mode:EXC.mode,set:EXC.set}:{mode:'random',set:''}};
 const qSize=k=>BANK[k]?BANK[k].mcq.length+BANK[k].fib.length:NQ;
@@ -413,7 +414,7 @@ function cardSummary(){
   const[c,x]=newPage();x.textAlign='center';
   x.fillStyle=C_PRI;x.fillRect(0,0,CW,230);x.fillStyle='#ff9933';x.fillRect(0,230,CW,8);
   x.fillStyle='#fff';x.font='700 70px Georgia,serif';x.fillText('KANQI',CW/2,102);
-  x.fillStyle='#cfe9e5';x.font='500 30px '+FF;x.fillText(gName(S.p&&S.p.g==='ot'?'ot':'ky')+'  ·  Score Card',CW/2,160);
+  x.fillStyle='#cfe9e5';x.font='500 30px '+FF;x.fillText(gName(S.p&&(S.p.g==='ot'||S.p.g==='nq')?S.p.g:'ky')+'  ·  Score Card',CW/2,160);
   x.fillStyle='#ff9933';x.fillRect(CW/2-60,184,120,5);
   x.fillStyle=C_INK;fitText(x,S.n,CW-140,54,'700',FF);x.fillText(S.n,CW/2,320);
   x.fillStyle=C_MUTE;fitText(x,S.d,CW-140,30,'500',FF);x.fillText(S.d,CW/2,366);
@@ -626,6 +627,8 @@ function adminView(){
   <div id="gmodes"></div>
   <button class="btn" id="esv" disabled>Apply to all phones</button>
   <p class="err" id="ee" style="white-space:pre-line"></p><p class="note" id="em"></p></div>
+  <h2 style="font-size:20px;margin:22px 0 8px">Live session (like Slido)</h2>
+  <div class="card" id="lvbox"></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Question sets</h2>
   <div class="card">
     <p class="note" id="qsrc"></p>
@@ -668,20 +671,20 @@ Answer: 48 | forty eight</pre>
   $('aq').oninput=draw;$('as').onchange=draw;draw();
   $('ab').onclick=e=>{const b=e.target.closest('[data-rv]');if(b)adminReview(b.dataset.rv,b)};
   $('akb').onclick=async()=>{await syncBank();keyScreen()};
-  if(SU){adminExam();adminQ()}
+  if(SU){adminExam();adminQ();adminLive()}
   $('adl').onclick=csv;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
 }
 
 let qRepaint=null;let examRepaint=null;                                     // lets the question-set card refresh the Exam set buttons
 function adminExam(){
   const mk=m=>({mode:m.mode,set:m.set||''});
-  const norm=()=>({groups:Object.fromEntries(Object.keys(BANK).map(k=>[k,grpOf(k)])),gm:{ky:mk(modeOf('ky')),ot:mk(modeOf('ot'))}});
-  const canon=o=>JSON.stringify(Object.keys(o.groups||{}).sort().map(k=>[k,o.groups[k]]))+JSON.stringify([mk((o.gm||{}).ky||{mode:'random'}),mk((o.gm||{}).ot||{mode:'random'})]);
+  const norm=()=>({groups:Object.fromEntries(Object.keys(BANK).map(k=>[k,grpOf(k)])),gm:Object.fromEntries(GROUPS.map(G=>[G.id,mk(modeOf(G.id))]))});
+  const canon=o=>JSON.stringify(Object.keys(o.groups||{}).sort().map(k=>[k,o.groups[k]]))+JSON.stringify(GROUPS.map(G=>mk((o.gm||{})[G.id]||{mode:'random'})));
   let dr=norm();
   const ee=m=>{$('ee').textContent=m||'';$('em').textContent=''},em=m=>{$('em').textContent=m||'';$('ee').textContent=''};
   const fix=()=>{
     Object.keys(BANK).forEach(k=>{if(!dr.groups[k])dr.groups[k]='ky'});Object.keys(dr.groups).forEach(k=>{if(!BANK[k])delete dr.groups[k]});
-    ['ky','ot'].forEach(g=>{const ks=Object.keys(dr.groups).filter(k=>dr.groups[k]===g),m=dr.gm[g];if(m.mode==='set'&&!ks.includes(m.set))dr.gm[g]={mode:'random',set:''}});
+    GROUPS.forEach(G=>{const g=G.id;const ks=Object.keys(dr.groups).filter(k=>dr.groups[k]===g),m=dr.gm[g];if(m.mode==='set'&&!ks.includes(m.set))dr.gm[g]={mode:'random',set:''}});
   };
   const optsFor=(g,ks)=>[{k:'random',m:'random',s:'',l:'Random',d:'Each person gets a random one of '+ks.length+' set'+(ks.length>1?'s':'')+' ('+ks.map(esc).join(', ')+'), so neighbours see different questions.'},
     ...ks.map(k=>({k:'set:'+k,m:'set',s:k,l:'Set '+esc(k),d:'Everyone gets Set '+esc(k)+' ('+BANK[k].mcq.length+' MCQ + '+BANK[k].fib.length+' fill in the blank). Questions and options are still shuffled for each person.'})),
@@ -691,7 +694,7 @@ function adminExam(){
     fix();
     $('esrc').textContent='Now:\n'+GROUPS.map(G=>{const ks=setsOf(G.id),m=modeOf(G.id);
       return '• '+G.n+' — '+(ks.length?(m.mode==='set'&&ks.includes(m.set)?'Set '+m.set+' for everyone':m.mode==='pool'?'a mixed paper':'a random set')+' (sets '+ks.join(', ')+')':'no sets, the tab shows “Soon”')}).join('\n');
-    $('gtb').innerHTML=Object.keys(BANK).map(k=>`<tr><td>Set ${esc(k)}</td><td>${qSize(k)}</td><td><select class="gsel" data-set="${esc(k)}" aria-label="Group for Set ${esc(k)}">${[['ky',gName('ky')],['ot',gName('ot')],['none','Not used']].map(([v,l])=>`<option value="${v}"${dr.groups[k]===v?' selected':''}>${l}</option>`).join('')}</select></td><td>${rnCell(k)}</td></tr>`).join('');
+    $('gtb').innerHTML=Object.keys(BANK).map(k=>`<tr><td>Set ${esc(k)}</td><td>${qSize(k)}</td><td><select class="gsel" data-set="${esc(k)}" aria-label="Group for Set ${esc(k)}">${[...GROUPS.map(G=>[G.id,G.n]),['none','Not used']].map(([v,l])=>`<option value="${v}"${dr.groups[k]===v?' selected':''}>${l}</option>`).join('')}</select></td><td>${rnCell(k)}</td></tr>`).join('');
     $('gtb').querySelectorAll('select').forEach(s=>s.onchange=()=>{dr.groups[s.dataset.set]=s.value;ee('');paint()});
     $('gtb').querySelectorAll('.rnb').forEach(b=>b.onclick=()=>{ren=b.dataset.set;ee('');paint();const i=$('gtb').querySelector('.rnin');if(i){i.focus();i.select()}});
     $('gtb').querySelectorAll('.rdl').forEach(b=>b.onclick=()=>doDelete(b.dataset.set));
@@ -723,7 +726,7 @@ function adminExam(){
     const nb={};Object.keys(BANK).forEach(k=>{nb[k===old?nw:k]=BANK[k]});
     const cfg=norm(),g={},gm={};
     Object.keys(cfg.groups).forEach(k=>{g[k===old?nw:k]=cfg.groups[k]});
-    ['ky','ot'].forEach(x=>{const m=cfg.gm[x];gm[x]={mode:m.mode,set:m.mode==='set'&&m.set===old?nw:m.set}});
+    GROUPS.forEach(G=>{const x=G.id,m=cfg.gm[x];gm[x]={mode:m.mode,set:m.mode==='set'&&m.set===old?nw:m.set}});
     let j;
     try{j=await post2({action:'saveQuestions',sets:nb})}
     catch(e){try{const q=await(await fetch(CFG.SUBMIT_URL+'?action=questions',{cache:'no-store'})).json();
@@ -746,7 +749,7 @@ function adminExam(){
     const nb={};Object.keys(BANK).forEach(k=>{if(k!==old)nb[k]=BANK[k]});
     const cfg=norm(),g={},gm={};
     Object.keys(cfg.groups).forEach(k=>{if(k!==old)g[k]=cfg.groups[k]});
-    ['ky','ot'].forEach(x=>{const m=cfg.gm[x];gm[x]=m.mode==='set'&&m.set===old?{mode:'random',set:''}:{mode:m.mode,set:m.set}});
+    GROUPS.forEach(G=>{const x=G.id,m=cfg.gm[x];gm[x]=m.mode==='set'&&m.set===old?{mode:'random',set:''}:{mode:m.mode,set:m.set}});
     let j;
     try{j=await post2({action:'saveQuestions',sets:nb})}
     catch(e){try{const q=await(await fetch(CFG.SUBMIT_URL+'?action=questions',{cache:'no-store'})).json();
@@ -756,7 +759,7 @@ function adminExam(){
     applyBank(nb,j.version);
     let c;try{c=await post2({action:'saveConfig',mode:gm.ky.mode,set:gm.ky.set,groups:g,gm})}catch(e){c=null}
     busyR=false;ren=null;
-    if(c&&c.ok&&c.groups){setExam(c);dr=norm();paint();if(qRepaint)qRepaint();em('Deleted ✓ Set '+old+' is gone. '+(cfg.gm.ky.set===old||cfg.gm.ot.set===old?'A group that used only this set now gives a random set. ':'')+'Phones pick this up the next time they are online. Tests already in progress are not affected.')}
+    if(c&&c.ok&&c.groups){setExam(c);dr=norm();paint();if(qRepaint)qRepaint();em('Deleted ✓ Set '+old+' is gone. '+(GROUPS.some(G=>cfg.gm[G.id].set===old)?'A group that used only this set now gives a random set. ':'')+'Phones pick this up the next time they are online. Tests already in progress are not affected.')}
     else{dr=norm();paint();if(qRepaint)qRepaint();ee('Set '+old+' was deleted, but the group settings could not be saved. Check the groups above, then click “Apply to all phones”.')}
   };
   examRepaint=()=>{if($('gmodes'))paint()};
@@ -922,11 +925,16 @@ function csv(){
   a.download='KANQI-results-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
-addEventListener('hashchange',()=>{if(location.hash==='#admin')admin()});
+const joinHash=()=>{const m=/^#join(?:=(\d{4}|ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
+const hostHash=()=>{const m=/^#host(?:=(ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
+addEventListener('hashchange',()=>{if(location.hash==='#admin')admin();else if(hostHash()!==null)hostLogin(hostHash());else if(joinHash()!==null)liveEntry(joinHash())});
 
 /* ---------- start ---------- */
 applyLang();flush();syncBank();syncExam();
 if(location.hash==='#admin')admin();
+else if(hostHash()!==null)hostLogin(hostHash());
+else if(joinHash()!==null)liveEntry(joinHash());
+else if(LVS)liveRun();
 else if(S&&S.stage==='exam')run();
 else if(S&&S.stage==='done')result();
 else{let seen=false;try{seen=sessionStorage.getItem('kq_seen')}catch(e){}seen?home():cover()}
