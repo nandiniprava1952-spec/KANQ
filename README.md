@@ -40,6 +40,15 @@ Admin page > Answer keys > *View answer keys*: every set with all questions, opt
 ## Theme
 Teal is the main colour; saffron is the accent (`--sf:#ff9933` for fills/stripes, `--acc` for saffron text, both set at the top of `index.html`). Change those two variables to retune it.
 
+## Splitting one file into several sets (admin)
+Admin page > Question sets: type **Split into sets** before choosing the file: one number (e.g. `30`: sets of 30, the last one takes the remainder) or sizes (e.g. `30, 40, 20` or `30-40-20`, which must add up to the number of questions in the file). Sets are named from the *Set name* box (G, H, I …; a longer name becomes NAME-1, NAME-2 …). Tick *Mix the questions randomly* to shuffle before splitting; otherwise the file order is kept. The preview shows every set with its size before anything is published. You can change the split numbers after choosing the file and the preview updates. All questions of the file are used, whatever set names the file itself contains.
+
+## Renaming a set (admin)
+Admin page > **Training groups & exam sets**: tap **Rename** on a set row, type the new name (1-12 characters, not already used), **Save**. The questions, the group and the exam-set choice (random / one set / mixed) move to the new name for all phones in one step. Apply or undo any unsaved group changes first. Results already collected keep the old set name. Needs the current `Kayakalp_Results_Code.gs` deployed (no script change was needed for this).
+
+## Deleting a set (admin)
+Admin page > **Training groups & exam sets**: tap **Delete** on a set row and confirm. The set's questions, its group and any "one set" choice for it are removed for all phones (a group that used only that set switches to random). The last remaining set cannot be deleted (use *Go back to built-in questions* in Question sets). Apply or undo unsaved group changes first. Results already collected are kept. Download the current sets (CSV) first if you may need the questions again.
+
 ## Choosing the exam set (admin)
 Admin page > **Exam set**: pick *Random* (each person gets a random set), a single set (*Set A, B, …*, everyone gets it) or *Mixed* (30 questions picked from all sets), then **Apply to all phones**. Needs the latest `Kayakalp_Results_Code.gs` deployed as a *New version*. Phones read the choice when the app opens and again when a person taps *Start examination* (if online). Phones that have never been online since the change use their last known choice (random by default).
 

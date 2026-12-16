@@ -214,7 +214,7 @@ function cover(){
   <div class="cslot"><button class="cinst" id="cinst" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>${t('install')}</button>
   <div class="pill busy cb" id="cbusy" role="status" aria-live="polite"><i></i><em style="font-style:normal"></em></div>
   ${/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone()?`<p class="chint">${t('ios')}</p>`:''}</div>
-  <div class="ver" id="ver">v1.2</div></section>`;
+  <div class="ver" id="ver">v1.5</div></section>`;
   {let c=0,tm;$('ver').onclick=()=>{c++;clearTimeout(tm);tm=setTimeout(()=>c=0,2000);if(c>=5){c=0;admin()}}}
   $('enter').onclick=()=>{try{sessionStorage.setItem('kq_seen',1)}catch(e){}home()};
   $('cinst').onclick=doInstall;paintBadge();
@@ -620,7 +620,7 @@ function adminView(){
   <h2 style="font-size:20px;margin:22px 0 8px">Training groups &amp; exam sets</h2>
   <div class="card"><p class="note" id="esrc" style="margin-top:0;text-align:left;white-space:pre-line"></p>
   <p class="note" style="text-align:left;margin-bottom:6px"><b>Which group does each question set appear under?</b></p>
-  <div class="tw"><table class="tbl"><thead><tr><th>Set</th><th>Questions</th><th>Appears under</th></tr></thead><tbody id="gtb"></tbody></table></div>
+  <div class="tw"><table class="tbl"><thead><tr><th>Set</th><th>Questions</th><th>Appears under</th><th>Rename / Delete</th></tr></thead><tbody id="gtb"></tbody></table></div>
   <div id="gmodes"></div>
   <button class="btn" id="esv" disabled>Apply to all phones</button>
   <p class="err" id="ee" style="white-space:pre-line"></p><p class="note" id="em"></p></div>
@@ -641,6 +641,9 @@ Answer: 48 | forty eight</pre>
     </details>
     <label class="note" for="qsn" style="display:block;margin-top:10px">Set name (used when the file does not say which set it is)</label>
     <input type="text" id="qsn" maxlength="12" autocomplete="off" style="width:100%;margin:4px 0 8px">
+    <label class="note" for="qsp" style="display:block;margin-top:6px"><b>Split into sets (optional)</b> — questions per set: one number such as <b>30</b>, or sizes such as <b>30, 40, 20</b>. The sets are named from the Set name above (G, H, I …). Leave empty to keep the file as it is.</label>
+    <input type="text" id="qsp" inputmode="numeric" autocomplete="off" placeholder="e.g. 30  or  30, 40, 20" style="width:100%;margin:4px 0 8px">
+    <label class="note" style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px"><input type="checkbox" id="qshuf" style="margin-top:3px"><span>Mix the questions randomly before splitting (otherwise they are split in the order of the file).</span></label>
     <label class="note" style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px"><input type="checkbox" id="qkeep" checked style="margin-top:3px"><span>Keep my other sets (only add or replace the sets in this file). Untick to replace everything.</span></label>
     <input type="file" id="qf" hidden>
     <button class="btn ghost" id="qdl">Download current sets (CSV template)</button>
@@ -667,7 +670,7 @@ Answer: 48 | forty eight</pre>
   adminQ();$('adl').onclick=csv;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
 }
 
-let examRepaint=null;                                     // lets the question-set card refresh the Exam set buttons
+let qRepaint=null;let examRepaint=null;                                     // lets the question-set card refresh the Exam set buttons
 function adminExam(){
   const mk=m=>({mode:m.mode,set:m.set||''});
   const norm=()=>({groups:Object.fromEntries(Object.keys(BANK).map(k=>[k,grpOf(k)])),gm:{ky:mk(modeOf('ky')),ot:mk(modeOf('ot'))}});
@@ -686,8 +689,13 @@ function adminExam(){
     fix();
     $('esrc').textContent='Now:\n'+GROUPS.map(G=>{const ks=setsOf(G.id),m=modeOf(G.id);
       return '• '+G.n+' — '+(ks.length?(m.mode==='set'&&ks.includes(m.set)?'Set '+m.set+' for everyone':m.mode==='pool'?'a mixed paper':'a random set')+' (sets '+ks.join(', ')+')':'no sets, the tab shows “Soon”')}).join('\n');
-    $('gtb').innerHTML=Object.keys(BANK).map(k=>`<tr><td>Set ${esc(k)}</td><td>${qSize(k)}</td><td><select class="gsel" data-set="${esc(k)}" aria-label="Group for Set ${esc(k)}">${[['ky',gName('ky')],['ot',gName('ot')],['none','Not used']].map(([v,l])=>`<option value="${v}"${dr.groups[k]===v?' selected':''}>${l}</option>`).join('')}</select></td></tr>`).join('');
+    $('gtb').innerHTML=Object.keys(BANK).map(k=>`<tr><td>Set ${esc(k)}</td><td>${qSize(k)}</td><td><select class="gsel" data-set="${esc(k)}" aria-label="Group for Set ${esc(k)}">${[['ky',gName('ky')],['ot',gName('ot')],['none','Not used']].map(([v,l])=>`<option value="${v}"${dr.groups[k]===v?' selected':''}>${l}</option>`).join('')}</select></td><td>${rnCell(k)}</td></tr>`).join('');
     $('gtb').querySelectorAll('select').forEach(s=>s.onchange=()=>{dr.groups[s.dataset.set]=s.value;ee('');paint()});
+    $('gtb').querySelectorAll('.rnb').forEach(b=>b.onclick=()=>{ren=b.dataset.set;ee('');paint();const i=$('gtb').querySelector('.rnin');if(i){i.focus();i.select()}});
+    $('gtb').querySelectorAll('.rdl').forEach(b=>b.onclick=()=>doDelete(b.dataset.set));
+    $('gtb').querySelectorAll('.rns').forEach(b=>b.onclick=()=>doRename(b.dataset.set,$('gtb').querySelector('.rnin').value));
+    $('gtb').querySelectorAll('.rnc').forEach(b=>b.onclick=()=>{ren=null;ee('');paint()});
+    const ri=$('gtb').querySelector('.rnin');if(ri)ri.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doRename(ren,ri.value)}else if(e.key==='Escape'){ren=null;paint()}};
     $('gmodes').innerHTML=GROUPS.map(G=>{
       const ks=Object.keys(dr.groups).filter(k=>dr.groups[k]===G.id);
       if(!ks.length)return `<h3 class="gh">${G.n}</h3><p class="note" style="text-align:left;margin-top:0">No sets assigned. This tab shows “Soon” on phones.</p>`;
@@ -696,6 +704,58 @@ function adminExam(){
     $('gmodes').querySelectorAll('.rvf').forEach(r=>r.querySelectorAll('button').forEach(b=>b.onclick=()=>{
       const g=r.dataset.g,x=optsFor(g,Object.keys(dr.groups).filter(k=>dr.groups[k]===g)).find(y=>y.k===b.dataset.k);dr.gm[g]={mode:x.m,set:x.s};ee('');paint()}));
     $('esv').disabled=canon(dr)===canon(norm());
+  };
+  let ren=null,busyR=false;
+  const rnCell=k=>ren===k?`<input type="text" class="rnin" maxlength="12" autocomplete="off" value="${esc(k)}" aria-label="New name for Set ${esc(k)}" style="width:7.5em"> <button type="button" class="rvbtn rns" data-set="${esc(k)}">Save</button> <button type="button" class="rvbtn rnc">Cancel</button>`
+    :`<button type="button" class="rvbtn rnb" data-set="${esc(k)}">Rename</button> <button type="button" class="rvbtn rdl" data-set="${esc(k)}" style="color:var(--bad)">Delete</button>`;
+  const post2=body=>fetch(CFG.SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({pin:sessionStorage.getItem(AP)||''},body))}).then(r=>r.json());
+  const doRename=async(old,nw)=>{                      // renames a set everywhere: questions, group and exam-set choice
+    if(busyR)return;nw=String(nw||'').trim();
+    if(!nw||nw.length>12){ee('Set names must be 1–12 characters.');return}
+    if(nw===old){ren=null;ee('');paint();return}
+    if(Object.keys(BANK).some(k=>k.toLowerCase()===nw.toLowerCase())){ee('There is already a set named “'+nw+'”. Choose another name.');return}
+    if(!$('esv').disabled){ee('You have group changes that are not applied yet. Click “Apply to all phones” first (or reload this page), then rename.');return}
+    if(!navigator.onLine){ee('You are offline. Connect to the internet to rename.');return}
+    if(!confirm('Rename Set '+old+' to Set '+nw+' on all phones?\n\nResults already collected keep the old set name.'))return;
+    busyR=true;em('Renaming…');
+    const nb={};Object.keys(BANK).forEach(k=>{nb[k===old?nw:k]=BANK[k]});
+    const cfg=norm(),g={},gm={};
+    Object.keys(cfg.groups).forEach(k=>{g[k===old?nw:k]=cfg.groups[k]});
+    ['ky','ot'].forEach(x=>{const m=cfg.gm[x];gm[x]={mode:m.mode,set:m.mode==='set'&&m.set===old?nw:m.set}});
+    let j;
+    try{j=await post2({action:'saveQuestions',sets:nb})}
+    catch(e){try{const q=await(await fetch(CFG.SUBMIT_URL+'?action=questions',{cache:'no-store'})).json();
+        if(q&&q.sets&&String(q.version)!==BANKV&&Object.keys(q.sets).join()===Object.keys(nb).join())j={ok:true,version:q.version}}catch(e2){}
+      if(!j)j={ok:false,error:'Could not reach the server. Check the internet and try again.'}}
+    if(!j.ok){busyR=false;ee(j.error||'Could not rename.');return}
+    applyBank(nb,j.version);
+    let c;try{c=await post2({action:'saveConfig',mode:gm.ky.mode,set:gm.ky.set,groups:g,gm})}catch(e){c=null}
+    busyR=false;ren=null;
+    if(c&&c.ok&&c.groups){setExam(c);dr=norm();paint();if(qRepaint)qRepaint();em('Renamed ✓ Set '+old+' is now Set '+nw+'. Its group and exam-set choice moved with it. Phones pick this up the next time they are online. Tests already in progress are not affected.')}
+    else{dr=norm();paint();if(qRepaint)qRepaint();ee('Set '+old+' was renamed to '+nw+', but its group and exam-set choice could not be updated. Check the group of Set '+nw+' above, then click “Apply to all phones”.')}
+  };
+  const doDelete=async old=>{                          // removes a set everywhere: questions, group and exam-set choice
+    if(busyR)return;
+    if(Object.keys(BANK).length<=1){ee('Set '+old+' is the only set, so it cannot be deleted. To remove all published sets, use “Go back to built-in questions” in Question sets.');return}
+    if(!$('esv').disabled){ee('You have group changes that are not applied yet. Click “Apply to all phones” first (or reload this page), then delete.');return}
+    if(!navigator.onLine){ee('You are offline. Connect to the internet to delete.');return}
+    if(!confirm('Delete Set '+old+' ('+qSize(old)+' questions) for all phones?\n\nThis cannot be undone from the app. Results already collected are kept. Tip: download the current sets (CSV) first if you may need these questions again.'))return;
+    busyR=true;em('Deleting…');
+    const nb={};Object.keys(BANK).forEach(k=>{if(k!==old)nb[k]=BANK[k]});
+    const cfg=norm(),g={},gm={};
+    Object.keys(cfg.groups).forEach(k=>{if(k!==old)g[k]=cfg.groups[k]});
+    ['ky','ot'].forEach(x=>{const m=cfg.gm[x];gm[x]=m.mode==='set'&&m.set===old?{mode:'random',set:''}:{mode:m.mode,set:m.set}});
+    let j;
+    try{j=await post2({action:'saveQuestions',sets:nb})}
+    catch(e){try{const q=await(await fetch(CFG.SUBMIT_URL+'?action=questions',{cache:'no-store'})).json();
+        if(q&&q.sets&&String(q.version)!==BANKV&&Object.keys(q.sets).join()===Object.keys(nb).join())j={ok:true,version:q.version}}catch(e2){}
+      if(!j)j={ok:false,error:'Could not reach the server. Check the internet and try again.'}}
+    if(!j.ok){busyR=false;ee(j.error||'Could not delete.');return}
+    applyBank(nb,j.version);
+    let c;try{c=await post2({action:'saveConfig',mode:gm.ky.mode,set:gm.ky.set,groups:g,gm})}catch(e){c=null}
+    busyR=false;ren=null;
+    if(c&&c.ok&&c.groups){setExam(c);dr=norm();paint();if(qRepaint)qRepaint();em('Deleted ✓ Set '+old+' is gone. '+(cfg.gm.ky.set===old||cfg.gm.ot.set===old?'A group that used only this set now gives a random set. ':'')+'Phones pick this up the next time they are online. Tests already in progress are not affected.')}
+    else{dr=norm();paint();if(qRepaint)qRepaint();ee('Set '+old+' was deleted, but the group settings could not be saved. Check the groups above, then click “Apply to all phones”.')}
   };
   examRepaint=()=>{if($('gmodes'))paint()};
   paint();syncExam().then(()=>{if($('gmodes')){dr=norm();paint()}});
@@ -720,6 +780,29 @@ function loadImporter(){                                  // the file reader is 
   return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='import.js';sc.charset='utf-8';
     sc.onload=()=>res(window.QImport);sc.onerror=()=>rej(new Error('Could not load the file reader. Check the internet connection and try again.'));document.head.appendChild(sc)});
 }
+/* ---------- admin: split the questions of one file into several sets ---------- */
+function parseSplit(txt,total){          // "30" -> sets of 30 (last one smaller); "30, 40, 20" or "30-40-20" -> these sizes in order
+  const p=String(txt).split(/[^0-9]+/).filter(Boolean).map(Number);
+  if(!p.length||p.some(n=>n<1))return{err:'Type how many questions each set should have: one number such as 30, or sizes such as 30, 40, 20.'};
+  if(p.length===1){const o=[];for(let r=total;r>0;r-=p[0])o.push(Math.min(p[0],r));return{sizes:o}}
+  const sum=p.reduce((a,b)=>a+b,0);
+  if(sum!==total)return{err:'The sizes add up to '+sum+' but the file has '+total+' questions. Make them add up to '+total+'.'};
+  return{sizes:p};
+}
+function splitNames(base,n){             // G -> G, H, I ... ; a longer name -> NAME-1, NAME-2 ...
+  base=String(base||'').trim()||'A';const o=[];
+  if(/^[A-Za-z]$/.test(base)&&base.toUpperCase().charCodeAt(0)+n-1<=90){const c=base.toUpperCase().charCodeAt(0);for(let i=0;i<n;i++)o.push(String.fromCharCode(c+i))}
+  else for(let i=0;i<n;i++)o.push(base.slice(0,8)+'-'+(i+1));
+  return o;
+}
+function splitBank(raw,sizes,names,shuf){
+  const it=[];Object.keys(raw).forEach(k=>{raw[k].mcq.forEach(x=>it.push(['mcq',x]));raw[k].fib.forEach(x=>it.push(['fib',x]))});
+  if(shuf)for(let i=it.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[it[i],it[j]]=[it[j],it[i]]}
+  const out={};let p=0;
+  sizes.forEach((n,i)=>{const c=it.slice(p,p+n);p+=n;out[names[i]]={mcq:c.filter(x=>x[0]==='mcq').map(x=>x[1]),fib:c.filter(x=>x[0]==='fib').map(x=>x[1])}});
+  return out;
+}
+/* ---- end split helpers ---- */
 function adminQ(){
   let pend=null;
   const qe=m=>{$('qe').textContent=m||'';$('qm').textContent=''},qm=m=>{$('qm').textContent=m||'';$('qe').textContent=''};
@@ -729,7 +812,7 @@ function adminQ(){
     $('qrs').hidden=!BANKV||BANKV==='0';
   };
   const post=body=>fetch(CFG.SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({pin:sessionStorage.getItem(AP)||''},body))}).then(r=>r.json());
-  paint();
+  paint();qRepaint=paint;
   $('qdl').onclick=()=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bankCSV(BANK)],{type:'text/csv;charset=utf-8'}));
     a.download='KANQI-questions-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();
@@ -738,9 +821,27 @@ function adminQ(){
   const nextFree=()=>{for(const c of 'ABCDEFGHIJKL')if(!BANK[c])return c;return 'A'};
   $('qsn').value=nextFree();
   $('qch').onclick=()=>$('qf').click();
+  let raw=null,rinfo=null,rname='';
+  const show=()=>{                                // builds the sets to publish: the file as it is, or split as asked
+    if(!raw)return;pend=null;$('qup').hidden=true;
+    const total=Object.keys(raw).reduce((a,k)=>a+raw[k].mcq.length+raw[k].fib.length,0),txt=$('qsp').value.trim();
+    let sets=raw,note='';
+    if(txt){
+      const r=parseSplit(txt,total);if(r.err){$('qpv').innerHTML='';qe(r.err);return}
+      sets=splitBank(raw,r.sizes,splitNames($('qsn').value,r.sizes.length),$('qshuf').checked);
+      note=total+' questions split into '+r.sizes.length+' set'+(r.sizes.length===1?'':'s')+' ('+r.sizes.join(' + ')+')'+($('qshuf').checked?', mixed randomly':', in file order')+'. ';
+    }
+    const bad=chkSets(sets);if(bad){$('qpv').innerHTML='';qe(bad);return}
+    pend=sets;
+    $('qpv').innerHTML='<div class="tw"><table class="tbl"><thead><tr><th>Set</th><th>MCQ</th><th>Fill blanks</th><th>Total</th><th>What happens</th><th>First question</th></tr></thead><tbody>'+
+      Object.keys(pend).map(k=>`<tr><td>${esc(k)}</td><td>${pend[k].mcq.length}</td><td>${pend[k].fib.length}</td><td>${pend[k].mcq.length+pend[k].fib.length}</td><td>${BANK[k]?'Replaces current Set '+esc(k):'New set'}</td><td>${esc(((pend[k].mcq[0]||pend[k].fib[0]).q||'').slice(0,60))}</td></tr>`).join('')+'</tbody></table></div>';
+    qm('Read as '+rname.split('.').pop().toUpperCase()+' ('+rinfo.format+'): '+rinfo.found+' questions found, all valid. '+note+'Check the preview, then publish. Phones pick it up the next time they are online. Exams already in progress are not affected.');
+    $('qup').hidden=false;
+  };
+  $('qsp').oninput=show;$('qshuf').onchange=show;$('qsn').oninput=()=>{if(raw&&$('qsp').value.trim())show()};
   $('qf').onchange=async()=>{
     const f=$('qf').files[0];$('qf').value='';if(!f)return;
-    pend=null;$('qup').hidden=true;$('qpv').innerHTML='';qe('');qm('Reading '+f.name+'…');
+    pend=null;raw=null;$('qup').hidden=true;$('qpv').innerHTML='';qe('');qm('Reading '+f.name+'…');
     let R;
     try{R=await(await loadImporter()).read(f,{defaultSet:$('qsn').value.trim()||nextFree()})}
     catch(e){qe(e&&e.message?e.message:'Could not read this file.');return}
@@ -750,11 +851,7 @@ function adminQ(){
       const sum=Object.keys(R.sets).map(k=>'Set '+k+': '+(R.sets[k].mcq.length+R.sets[k].fib.length)+' questions found').join('\n');
       qe('Read as '+R.info.format+' — not published yet, please fix:\n'+bad2+(bad&&sum?'\n\n'+sum:''));return;
     }
-    pend=R.sets;
-    $('qpv').innerHTML='<div class="tw"><table class="tbl"><thead><tr><th>Set</th><th>MCQ</th><th>Fill blanks</th><th>Total</th><th>What happens</th><th>First question</th></tr></thead><tbody>'+
-      Object.keys(pend).map(k=>`<tr><td>${esc(k)}</td><td>${pend[k].mcq.length}</td><td>${pend[k].fib.length}</td><td>${pend[k].mcq.length+pend[k].fib.length}</td><td>${BANK[k]?'Replaces current Set '+esc(k):'New set'}</td><td>${esc(((pend[k].mcq[0]||pend[k].fib[0]).q||'').slice(0,60))}</td></tr>`).join('')+'</tbody></table></div>';
-    qm('Read as '+f.name.split('.').pop().toUpperCase()+' ('+R.info.format+'): '+R.info.found+' questions found, all valid. Check the preview, then publish. Phones pick it up the next time they are online. Exams already in progress are not affected.');
-    $('qup').hidden=false;
+    raw=R.sets;rinfo=R.info;rname=f.name;show();
   };
   $('qup').onclick=async()=>{
     if(!pend)return;if(!navigator.onLine){qe('You are offline. Connect to the internet to publish.');return}
@@ -769,7 +866,7 @@ function adminQ(){
     }
     $('qup').disabled=false;
     if(!j.ok){qe(j.error||'Could not publish.');return}
-    applyBank(fin,j.version);pend=null;$('qup').hidden=true;$('qpv').innerHTML='';paint();$('qsn').value=nextFree();if(examRepaint)examRepaint();   // new set shows up in "Exam set" at once
+    applyBank(fin,j.version);pend=null;raw=null;$('qsp').value='';$('qup').hidden=true;$('qpv').innerHTML='';paint();$('qsn').value=nextFree();if(examRepaint)examRepaint();   // new set shows up in "Exam set" at once
     qm('Published ✓ — all phones will use these sets. (You can now choose which set people get, above.)');
   };
   $('qrs').onclick=async()=>{
