@@ -377,7 +377,7 @@ function finish(){
   S.stage='done';S.res={m,f,total:m+f,max:its.length,end:new Date().toLocaleString('en-IN')};save();
   if(CFG.SUBMIT_URL){
     const ob=outbox();
-    if(!ob.some(p=>p.id===S.t0)){ob.push({id:S.t0,name:S.n,designation:S.d,facility:S.f,set:S.p.id,mcq:m,fib:f,total:m+f,max:its.length,submitted:S.res.end,rev:reviewRows().map(r=>[String(r.q).slice(0,300),String(r.ans).slice(0,160),String(r.cor).slice(0,160),r.st==='ok'?'o':r.st==='bad'?'x':'-'])});setOb(ob)}
+    if(!ob.some(p=>p.id===S.t0)){ob.push({id:S.t0,name:S.n,designation:S.d,facility:S.f,set:S.p.id,g:S.p.g,mcq:m,fib:f,total:m+f,max:its.length,submitted:S.res.end,rev:reviewRows().map(r=>[String(r.q).slice(0,300),String(r.ans).slice(0,160),String(r.cor).slice(0,160),r.st==='ok'?'o':r.st==='bad'?'x':'-'])});setOb(ob)}
     flush();
   }
   result();
@@ -568,12 +568,12 @@ function result(){
 /* ---------- admin: PIN, results table, facility averages, CSV (open with #admin, or tap the version on the cover 5 times) ---------- */
 const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYEOFF='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-const AP='kq_admin_pin';let AD=[],ROLE='',ROLE_OLD=false;       // ROLE: 'super' = full control, 'admin' = view only
+const AP='kq_admin_pin';let AD=[],ROLE='',ROLE_OLD=false,AG='';       // ROLE: 'super' = full control, 'admin' = view only
 const num=x=>Number(x)||0,adPass=r=>isPass(num(r.total),num(r.max)||30),pct=r=>num(r.total)/(num(r.max)||30)*100,f1=x=>(Math.round(x*10)/10).toFixed(1);
 const fdate=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})};
 function adminLock(msg){
   cur=admin;view();app.style.maxWidth='980px';
-  app.innerHTML=`<h1>Admin</h1><p class="sub">Enter your Admin PIN (view results) or Super admin PIN (full control).</p>
+  app.innerHTML=`<h1>Admin</h1><p class="sub">Enter your Admin PIN (view results, for all tests or your own test) or Super admin PIN (full control).</p>
   <div class="card"><label for="ap">PIN</label><div class="pinrow"><input id="ap" type="password" autocomplete="off" autocapitalize="off"><button type="button" class="ibtn" id="apv" aria-pressed="false" aria-label="Show PIN" title="Show PIN">${EYE}</button></div>
   <p class="err" id="ae">${esc(msg||'')}</p><button class="btn" id="ago">View results</button></div>
   <button class="btn ghost" id="ahm">${t('toHome')}</button>`;
@@ -598,7 +598,7 @@ async function adminLoad(pin){
     const j=await r.json();
     if(!j.ok){try{sessionStorage.removeItem(AP)}catch(e){}adminLock(j.error||'Could not load results.');return}
     try{sessionStorage.setItem(AP,pin)}catch(e){}
-    AD=j.rows||[];ROLE=j.role==='super'?'super':'admin';ROLE_OLD=!j.role;adminView();
+    AD=j.rows||[];ROLE=j.role==='super'?'super':'admin';ROLE_OLD=!j.role;AG=j.g||'';adminView();
   }catch(e){adminLock('Could not reach the results server. Check the internet and the script deployment.')}
 }
 function adminView(){
@@ -607,7 +607,7 @@ function adminView(){
   const grp={};
   AD.forEach(r=>{const raw=String(r.facility||'').trim()||'(blank)',k=raw.toLowerCase().replace(/\s+/g,' ');(grp[k]=grp[k]||{name:raw,n:0,sum:0,p:0,ps:0});const g=grp[k];g.n++;if(adPass(r))g.ps++;g.sum+=num(r.total);g.p+=pct(r)});
   const fac=Object.values(grp).sort((a,b)=>b.p/b.n-a.p/a.n);
-  app.innerHTML=`<h1>Results</h1><p class="sub">${n} attempt${n===1?'':'s'} recorded · <b>${SU?'Super admin':'Admin (view only)'}</b></p>${ROLE_OLD?'<p class="note" style="text-align:left">The results script is an old version. Paste the new Kayakalp_Results_Code.gs into Apps Script and deploy a New version to switch on Admin / Super admin levels.</p>':''}
+  app.innerHTML=`<h1>Results</h1><p class="sub">${n} attempt${n===1?'':'s'} recorded · <b>${SU?'Super admin':'Admin (view only)'+(AG?' · '+esc(gName(AG)):'')}</b></p>${ROLE_OLD?'<p class="note" style="text-align:left">The results script is an old version. Paste the new Kayakalp_Results_Code.gs into Apps Script and deploy a New version to switch on Admin / Super admin levels.</p>':''}
   <div class="stats"><div><b>${n}</b><span>Attempts</span></div><div><b>${n?f1(avg):'–'}</b><span>Average score</span></div><div><b>${n?mx:'–'}</b><span>Highest</span></div><div><b>${n?mn:'–'}</b><span>Lowest</span></div><div><b>${n?Math.round(AD.filter(adPass).length/n*100)+'%':'–'}</b><span>Pass rate (${CFG.PASS_PCT}%)</span></div></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Facility-wise average</h2>
   <div class="tw"><table class="tbl"><thead><tr><th>Facility / District</th><th>Attempts</th><th>Avg score</th><th>Avg %</th><th>Passed</th></tr></thead><tbody>
@@ -670,7 +670,7 @@ Answer: 48 | forty eight</pre>
   };
   $('aq').oninput=draw;$('as').onchange=draw;draw();
   $('ab').onclick=e=>{const b=e.target.closest('[data-rv]');if(b)adminReview(b.dataset.rv,b)};
-  $('akb').onclick=async()=>{await syncBank();keyScreen()};
+  $('akb').onclick=async()=>{await syncBank();await syncExam();keyScreen()};
   if(SU){adminExam();adminQ();adminLive()}
   $('adl').onclick=csv;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
 }
@@ -900,8 +900,8 @@ async function adminReview(id,btn){
 let KS='';
 function keyScreen(set){
   cur=keyScreen;view();app.style.maxWidth='820px';
-  const ks=Object.keys(BANK),L='ABCD';KS=ks.includes(set)?set:ks.includes(KS)?KS:ks[0];
-  const B=BANK[KS],nm=B.mcq.length;
+  const ks=AG?setsOf(AG):Object.keys(BANK),L='ABCD';KS=ks.includes(set)?set:ks.includes(KS)?KS:ks[0];
+  const B=BANK[KS]||{mcq:[],fib:[]},nm=B.mcq.length;
   app.innerHTML=`<h1>Answer key</h1><p class="sub">Correct answers for discussion · ${ks.length} set${ks.length===1?'':'s'}</p>
   <div class="rvf noprint" id="kt">${ks.map(k=>`<button type="button" data-k="${esc(k)}" class="${k===KS?'on':''}">Set ${esc(k)}</button>`).join('')}</div>
   ${nm?`<h2 class="kh">Set ${esc(KS)} · ${nm} multiple-choice</h2>

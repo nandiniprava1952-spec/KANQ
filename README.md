@@ -99,3 +99,13 @@ The Super admin does **not** have to run live sessions. Each test has its own **
 - **Needs:** the new `Kayakalp_Results_Code.gs` pasted into Apps Script and deployed as a **New version**, plus the new `live.js` and `sw.js`. Start a new session after updating.
 
 - **Faster question delivery.** Phones now check for the next question every ~1.1 s (1.5 s during a question) for groups up to ~50, and slow down automatically for larger groups (up to 3 s at 140+) so Apps Script is not overloaded. Upload the new `live.js` and `sw.js`.
+
+## Live session v4: pause with leaderboard, top 5 at the end
+- **Pause & show leaderboard to everyone (top 5 with names)** freezes the timer and auto-advance and locks answers until the host taps **Resume**. During an open question the ranking counts only the earlier questions.
+- **When the session ends** the top 5 is at the top of the final screen on every phone and on the host screen.
+- **Needs:** the new `Kayakalp_Results_Code.gs` deployed as a **New version**, plus the new `live.js` and `sw.js`.
+
+## Test-wise view-only Admin PINs
+- `ADMIN_PIN_OT` (Other Training) and `ADMIN_PIN_NQ` (NQAS OSCE) show Results, Facility-wise average, All results with each answer review, and Answer keys for that test only. `ADMIN_PIN` still shows all tests.
+- The Results tab gets a new **Test** column. Older rows are placed by the group their set is in now; older `Mixed` rows are visible only to `ADMIN_PIN` / `SUPER_PIN`.
+- **Needs:** set the two PINs, deploy the script as a **New version**, upload `app.js`, `live.js` and `sw.js`.
