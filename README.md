@@ -49,6 +49,15 @@ Admin page > **Training groups & exam sets**: tap **Rename** on a set row, type 
 ## Deleting a set (admin)
 Admin page > **Training groups & exam sets**: tap **Delete** on a set row and confirm. The set's questions, its group and any "one set" choice for it are removed for all phones (a group that used only that set switches to random). The last remaining set cannot be deleted (use *Go back to built-in questions* in Question sets). Apply or undo unsaved group changes first. Results already collected are kept. Download the current sets (CSV) first if you may need the questions again.
 
+## Set G (Other Training) and Word files marked in red
+`data.js` has **Set G (26 MCQs)** from *MCQ_Questions_with_Answers.docx* (ANC/neonatal/IMNCI/FCM/immunization topics); it starts under **Other Training** until the admin assigns a group. `MCQ_Set_G.csv` holds the same questions for the Admin upload. The Word reader now also understands files where the correct option is **red, highlighted or bold** (exactly one such option per question, e.g. `Q1. ...` then `A.` `B.` `C.` `D.` lines) and ignores stray punctuation-only lines.
+
+## Admin levels (Admin = view only, Super admin = full control)
+Set **two** PINs in `Kayakalp_Results_Code.gs`: `ADMIN_PIN` and `SUPER_PIN` (6+ characters, different). Open `#admin` and type either PIN; the page shows who you are.
+- **Admin (view only):** Results summary, Facility-wise average, All results (with each person's answer review and CSV download) and Answer keys.
+- **Super admin:** all of the above plus Training groups & exam sets, Question sets (upload, split, publish, back to built-in), Rename and Delete.
+The script enforces this on the server: changing questions or settings with the Admin PIN is refused. If `SUPER_PIN` is not set nobody can change questions or settings. After editing the script: Deploy > Manage deployments > Edit > New version. Upgrading: put your previous PIN in `SUPER_PIN` and choose a new `ADMIN_PIN` for viewers.
+
 ## Choosing the exam set (admin)
 Admin page > **Exam set**: pick *Random* (each person gets a random set), a single set (*Set A, B, …*, everyone gets it) or *Mixed* (30 questions picked from all sets), then **Apply to all phones**. Needs the latest `Kayakalp_Results_Code.gs` deployed as a *New version*. Phones read the choice when the app opens and again when a person taps *Start examination* (if online). Phones that have never been online since the change use their last known choice (random by default).
 

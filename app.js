@@ -214,7 +214,7 @@ function cover(){
   <div class="cslot"><button class="cinst" id="cinst" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>${t('install')}</button>
   <div class="pill busy cb" id="cbusy" role="status" aria-live="polite"><i></i><em style="font-style:normal"></em></div>
   ${/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone()?`<p class="chint">${t('ios')}</p>`:''}</div>
-  <div class="ver" id="ver">v1.5</div></section>`;
+  <div class="ver" id="ver">v1.7</div></section>`;
   {let c=0,tm;$('ver').onclick=()=>{c++;clearTimeout(tm);tm=setTimeout(()=>c=0,2000);if(c>=5){c=0;admin()}}}
   $('enter').onclick=()=>{try{sessionStorage.setItem('kq_seen',1)}catch(e){}home()};
   $('cinst').onclick=doInstall;paintBadge();
@@ -266,7 +266,8 @@ const EK='kq_examcfg';let EXC={mode:CFG.MODE==='pool'?'pool':'random',set:'',ver
 /* ---------- training groups (home-screen tabs); the admin decides which sets appear under which group ---------- */
 const GROUPS=[{id:'ky',ic:'KY',n:'Kayakalp Assessor Exam'},{id:'ot',ic:'OT',n:'Other Training'}];let LG='ky';
 const gName=id=>(GROUPS.find(x=>x.id===id)||GROUPS[0]).n;
-const grpOf=k=>{const v=EXC.groups&&EXC.groups[k];return v==='ot'||v==='none'?v:'ky'};            // a set nobody has assigned stays under Kayakalp
+const DEFAULT_GRP={G:'ot'};                                                                    // built-in Set G (MCH / immunization training MCQs) starts under Other Training
+const grpOf=k=>{const v=EXC.groups&&EXC.groups[k];return v==='ot'||v==='none'||v==='ky'?v:(DEFAULT_GRP[k]||'ky')};            // a set nobody has assigned stays under Kayakalp
 const setsOf=g=>Object.keys(BANK).filter(k=>grpOf(k)===g);
 const modeOf=g=>{const m=EXC.gm&&EXC.gm[g];if(m&&okMode(m.mode))return{mode:m.mode,set:String(m.set||'')};return g==='ky'?{mode:EXC.mode,set:EXC.set}:{mode:'random',set:''}};
 const qSize=k=>BANK[k]?BANK[k].mcq.length+BANK[k].fib.length:NQ;
@@ -566,12 +567,12 @@ function result(){
 /* ---------- admin: PIN, results table, facility averages, CSV (open with #admin, or tap the version on the cover 5 times) ---------- */
 const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYEOFF='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-const AP='kq_admin_pin';let AD=[];
+const AP='kq_admin_pin';let AD=[],ROLE='',ROLE_OLD=false;       // ROLE: 'super' = full control, 'admin' = view only
 const num=x=>Number(x)||0,adPass=r=>isPass(num(r.total),num(r.max)||30),pct=r=>num(r.total)/(num(r.max)||30)*100,f1=x=>(Math.round(x*10)/10).toFixed(1);
 const fdate=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})};
 function adminLock(msg){
   cur=admin;view();app.style.maxWidth='980px';
-  app.innerHTML=`<h1>Admin</h1><p class="sub">Enter the admin PIN to view results.</p>
+  app.innerHTML=`<h1>Admin</h1><p class="sub">Enter your Admin PIN (view results) or Super admin PIN (full control).</p>
   <div class="card"><label for="ap">PIN</label><div class="pinrow"><input id="ap" type="password" autocomplete="off" autocapitalize="off"><button type="button" class="ibtn" id="apv" aria-pressed="false" aria-label="Show PIN" title="Show PIN">${EYE}</button></div>
   <p class="err" id="ae">${esc(msg||'')}</p><button class="btn" id="ago">View results</button></div>
   <button class="btn ghost" id="ahm">${t('toHome')}</button>`;
@@ -581,7 +582,7 @@ function adminLock(msg){
     const l=show?'Hide PIN':'Show PIN';$('apv').setAttribute('aria-label',l);$('apv').title=l;i.focus()};
   $('ago').onclick=go;$('ap').onkeydown=e=>{if(e.key==='Enter')go()};$('ahm').onclick=leaveAdmin;
 }
-function leaveAdmin(){try{sessionStorage.removeItem(AP)}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()}
+function leaveAdmin(){ROLE='';try{sessionStorage.removeItem(AP)}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()}
 function admin(){
   let pin='';try{pin=sessionStorage.getItem(AP)||''}catch(e){}
   pin?adminLoad(pin):adminLock();
@@ -596,15 +597,16 @@ async function adminLoad(pin){
     const j=await r.json();
     if(!j.ok){try{sessionStorage.removeItem(AP)}catch(e){}adminLock(j.error||'Could not load results.');return}
     try{sessionStorage.setItem(AP,pin)}catch(e){}
-    AD=j.rows||[];adminView();
+    AD=j.rows||[];ROLE=j.role==='super'?'super':'admin';ROLE_OLD=!j.role;adminView();
   }catch(e){adminLock('Could not reach the results server. Check the internet and the script deployment.')}
 }
 function adminView(){
+  const SU=ROLE==='super';
   const n=AD.length,avg=n?AD.reduce((s,r)=>s+num(r.total),0)/n:0,mx=n?Math.max(...AD.map(r=>num(r.total))):0,mn=n?Math.min(...AD.map(r=>num(r.total))):0;
   const grp={};
   AD.forEach(r=>{const raw=String(r.facility||'').trim()||'(blank)',k=raw.toLowerCase().replace(/\s+/g,' ');(grp[k]=grp[k]||{name:raw,n:0,sum:0,p:0,ps:0});const g=grp[k];g.n++;if(adPass(r))g.ps++;g.sum+=num(r.total);g.p+=pct(r)});
   const fac=Object.values(grp).sort((a,b)=>b.p/b.n-a.p/a.n);
-  app.innerHTML=`<h1>Results</h1><p class="sub">${n} attempt${n===1?'':'s'} recorded</p>
+  app.innerHTML=`<h1>Results</h1><p class="sub">${n} attempt${n===1?'':'s'} recorded · <b>${SU?'Super admin':'Admin (view only)'}</b></p>${ROLE_OLD?'<p class="note" style="text-align:left">The results script is an old version. Paste the new Kayakalp_Results_Code.gs into Apps Script and deploy a New version to switch on Admin / Super admin levels.</p>':''}
   <div class="stats"><div><b>${n}</b><span>Attempts</span></div><div><b>${n?f1(avg):'–'}</b><span>Average score</span></div><div><b>${n?mx:'–'}</b><span>Highest</span></div><div><b>${n?mn:'–'}</b><span>Lowest</span></div><div><b>${n?Math.round(AD.filter(adPass).length/n*100)+'%':'–'}</b><span>Pass rate (${CFG.PASS_PCT}%)</span></div></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Facility-wise average</h2>
   <div class="tw"><table class="tbl"><thead><tr><th>Facility / District</th><th>Attempts</th><th>Avg score</th><th>Avg %</th><th>Passed</th></tr></thead><tbody>
@@ -617,7 +619,7 @@ function adminView(){
   <h2 style="font-size:20px;margin:22px 0 8px">Answer keys</h2>
   <div class="card"><p class="note" style="margin-top:0">All questions of every set with the correct answers, set by set, for discussion after the test.</p>
   <button class="btn" id="akb">View answer keys (all sets)</button></div>
-  <h2 style="font-size:20px;margin:22px 0 8px">Training groups &amp; exam sets</h2>
+  ${SU?`<h2 style="font-size:20px;margin:22px 0 8px">Training groups &amp; exam sets</h2>
   <div class="card"><p class="note" id="esrc" style="margin-top:0;text-align:left;white-space:pre-line"></p>
   <p class="note" style="text-align:left;margin-bottom:6px"><b>Which group does each question set appear under?</b></p>
   <div class="tw"><table class="tbl"><thead><tr><th>Set</th><th>Questions</th><th>Appears under</th><th>Rename / Delete</th></tr></thead><tbody id="gtb"></tbody></table></div>
@@ -636,7 +638,7 @@ A) Open   B) Covered with lids   C) Broken   D) Unmarked
 Answer: B
 2. Waste is stored for not more than ____ hours.
 Answer: 48 | forty eight</pre>
-      <p class="note">An "Answer Key" list at the end (1-B 2-C …) or a * before the correct option also works. Word's automatic numbering is understood.</p>
+      <p class="note">An "Answer Key" list at the end (1-B 2-C …) or a * before the correct option also works. Word's automatic numbering is understood. In a Word file the correct option can also be marked by <b>red text, highlighting or bold</b> (only that option in each question).</p>
       <p class="note"><b>Excel / CSV</b> — one question per row, with columns like Question, A, B, C, D, Answer (add a Set column for several sets; leave A–D empty for a fill-in-the-blank). The CSV template below shows the layout.</p>
     </details>
     <label class="note" for="qsn" style="display:block;margin-top:10px">Set name (used when the file does not say which set it is)</label>
@@ -652,7 +654,7 @@ Answer: 48 | forty eight</pre>
     <div id="qpv"></div>
     <button class="btn" id="qup" hidden>Publish to all phones</button>
     <button class="btn ghost" id="qrs" hidden>Go back to built-in questions</button>
-  </div>
+  </div>`:''}
   <button class="btn" id="adl">Download CSV (opens in Excel)</button>
   <button class="btn ghost" id="arf">Refresh</button>
   <button class="btn ghost" id="aout">Lock &amp; exit admin</button>`;
@@ -666,8 +668,8 @@ Answer: 48 | forty eight</pre>
   $('aq').oninput=draw;$('as').onchange=draw;draw();
   $('ab').onclick=e=>{const b=e.target.closest('[data-rv]');if(b)adminReview(b.dataset.rv,b)};
   $('akb').onclick=async()=>{await syncBank();keyScreen()};
-  adminExam();
-  adminQ();$('adl').onclick=csv;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
+  if(SU){adminExam();adminQ()}
+  $('adl').onclick=csv;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
 }
 
 let qRepaint=null;let examRepaint=null;                                     // lets the question-set card refresh the Exam set buttons

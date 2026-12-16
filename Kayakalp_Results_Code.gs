@@ -1,5 +1,6 @@
 /**
  * Kayakalp / KANQ - result collector + admin data feed
+ * Two admin levels: ADMIN_PIN = view only, SUPER_PIN = full control (changes need the Super PIN, enforced here on the server).
  * Bind this script to a Google Sheet (Extensions > Apps Script), then deploy as a Web app
  * (Execute as: Me, Who has access: Anyone).
  *  - doPost : each submitted exam becomes one row in the "Results" tab (duplicates ignored)
@@ -13,7 +14,10 @@
  *             They are stored in the "Questions" tab (one row per question), so you can also review them in the Sheet.
  */
 const SHEET_NAME = 'Results';
-const ADMIN_PIN  = 'CHANGE-ME';     // <-- set your own PIN (use 6+ characters). Admin page stays locked until changed.
+const ADMIN_PIN  = 'CHANGE-ME';     // VIEW ONLY: Results, Facility-wise average, All results (and each answer review), Answer keys.
+const SUPER_PIN  = 'CHANGE-ME';     // FULL CONTROL: everything Admin can see + question sets, groups, exam set, rename / delete.
+// Set both PINs (6+ characters each, and different from each other). A page stays locked until its PIN is set;
+// without SUPER_PIN nobody can change questions or settings.
 const HEADERS = ['Received at', 'Name', 'Designation', 'Facility / District', 'Set',
                  'MCQ score', 'Fill blanks score', 'Total', 'Out of',
                  'Submitted (participant device)', 'Attempt ID'];
@@ -69,7 +73,7 @@ function doGet(e) {
   if (p.action !== 'results' && p.action !== 'review')
     return ContentService.createTextOutput('Kayakalp result collector is running.');
 
-  if (ADMIN_PIN === 'CHANGE-ME') return json_({ ok: false, error: 'Admin PIN is not set in the script.' });
+  if (ADMIN_PIN === 'CHANGE-ME' && SUPER_PIN === 'CHANGE-ME') return json_({ ok: false, error: 'Admin PINs are not set in the script.' });
 
   const bad = checkPin_(p.pin);
   if (bad) return json_({ ok: false, error: bad });
@@ -83,19 +87,31 @@ function doGet(e) {
     name: v[1], designation: v[2], facility: v[3], set: v[4],
     mcq: v[5], fib: v[6], total: v[7], max: v[8], submitted: String(v[9]), id: String(v[10] || '')
   }));
-  return json_({ ok: true, rows: rows });
+  return json_({ ok: true, role: roleOf_(p.pin), rows: rows });
 }
 
 /* ---------- PIN check (shared; 5 wrong tries lock for 10 minutes) ---------- */
-function checkPin_(pin) {
-  if (ADMIN_PIN === 'CHANGE-ME') return 'Admin PIN is not set in the script.';
+function roleOf_(pin) {
+  pin = String(pin || '');
+  if (SUPER_PIN !== 'CHANGE-ME' && pin === String(SUPER_PIN)) return 'super';
+  if (ADMIN_PIN !== 'CHANGE-ME' && pin === String(ADMIN_PIN)) return 'admin';
+  return '';
+}
+
+/* needSuper = true for anything that changes questions or settings */
+function checkPin_(pin, needSuper) {
+  if (ADMIN_PIN === 'CHANGE-ME' && SUPER_PIN === 'CHANGE-ME') return 'Admin PINs are not set in the script.';
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get('pinfails') || 0);
   if (fails >= 5) return 'Too many wrong PINs. Try again after 10 minutes.';
-  if (String(pin || '') !== String(ADMIN_PIN)) {
+  const role = roleOf_(pin);
+  if (!role) {
     cache.put('pinfails', String(fails + 1), 600);
     return 'Wrong PIN.';
   }
+  if (needSuper && role !== 'super')
+    return SUPER_PIN === 'CHANGE-ME' ? 'SUPER_PIN is not set in the script, so questions and settings cannot be changed.'
+                                     : 'This needs the Super admin PIN.';
   cache.remove('pinfails');
   return '';
 }
@@ -155,7 +171,7 @@ function getQuestions_() {
 }
 
 function saveQuestions_(d) {
-  const bad = checkPin_(d.pin);
+  const bad = checkPin_(d.pin, true);
   if (bad) return json_({ ok: false, error: bad });
   const err = validateSets_(d.sets);
   if (err) return json_({ ok: false, error: err });
@@ -180,7 +196,7 @@ function saveQuestions_(d) {
 }
 
 function resetQuestions_(d) {
-  const bad = checkPin_(d.pin);
+  const bad = checkPin_(d.pin, true);
   if (bad) return json_({ ok: false, error: bad });
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(Q_SHEET);
   if (sh) sh.clear();
@@ -236,7 +252,7 @@ function getConfig_() {
 }
 
 function saveConfig_(d) {
-  const bad = checkPin_(d.pin);
+  const bad = checkPin_(d.pin, true);
   if (bad) return json_({ ok: false, error: bad });
   const mode = String(d.mode || '');
   if (['random', 'set', 'pool'].indexOf(mode) < 0) return json_({ ok: false, error: 'Unknown choice.' });

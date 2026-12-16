@@ -130,12 +130,26 @@ async function readDocx(z){
     }
     return s;
   };
-  const lines=[],tables=[];
+  const lines=[],tables=[],meta=[];                  // meta: formatting score of each option line (2 = coloured/highlighted, 1 = bold, 0 = plain, -1 = not an option)
+  const OPT=/^\s*\(?[A-Da-d][.)\]:]\s+\S/;
+  const emph=p=>{                                    // Word files often mark the correct option in red, highlighted or bold
+    let tot=0,col=0,bold=0;
+    for(const r of Array.from(p.getElementsByTagName('w:r'))){
+      const t=Array.from(r.getElementsByTagName('w:t')).map(e=>e.textContent).join('').replace(/\s/g,'').length;if(!t)continue;tot+=t;
+      const rp=kids(r,'w:rPr')[0];if(!rp)continue;
+      const b=kids(rp,'w:b')[0],c=kids(rp,'w:color')[0],h=kids(rp,'w:highlight')[0],cv=(c&&c.getAttribute('w:val'))||'';
+      const isB=b&&!/^(0|false|off)$/i.test(b.getAttribute('w:val')||''),isH=h&&h.getAttribute('w:val')!=='none';
+      let isC=false;if(/^[0-9a-f]{6}$/i.test(cv)){const v=[0,2,4].map(i=>parseInt(cv.slice(i,i+2),16));isC=Math.max(...v)-Math.min(...v)>60}
+      if(isC||isH)col+=t;else if(isB)bold+=t;
+    }
+    return !tot?0:col/tot>=.6?2:bold/tot>=.6?1:0;
+  };
   const walk=el=>{
     for(const c of Array.from(el.children)){
       if(c.nodeName==='w:p'){const pre=numOf(c),t=ptext(c),pp=kids(c,'w:pPr')[0],ps=pp&&kids(pp,'w:pStyle')[0],sid=ps&&ps.getAttribute('w:val'),
         head=sid&&(/^(heading|title|subtitle)/.test(styleName[sid]||'')||/^(Heading|Title|Subtitle)/i.test(sid))?'\u0001':'';      // headings are marked so they are never mistaken for questions
-        t.split('\n').forEach((x,i)=>lines.push(head+(i===0&&pre?pre+' ':'')+x))}
+        let es=null;t.split('\n').forEach((x,i)=>{const full=(i===0&&pre?pre+' ':'')+x;lines.push(head+full);
+          if(!head&&OPT.test(full)){if(es===null)es=emph(c);meta.push(es)}else meta.push(-1)})}
       else if(c.nodeName==='w:tbl'){
         const rows=[];for(const tr of Array.from(c.getElementsByTagName('w:tr')))
           rows.push(kids(tr,'w:tc').map(tc=>Array.from(tc.getElementsByTagName('w:p')).map(ptext).join(' ').trim()));
@@ -144,6 +158,11 @@ async function readDocx(z){
     }
   };
   walk(doc.getElementsByTagName('w:body')[0]);
+  let grp=[];                                        // per question: if exactly one option is formatted differently (red / highlight / bold) it is the correct one
+  const fin=()=>{if(grp.length>=2){const sc=grp.map(i=>meta[i]),mx=Math.max(...sc),
+      done=grp.some(i=>/[\u2713\u2714\u2611]\s*$/.test(lines[i])||/^\s*\(?[A-Da-d][.)\]:]\s*\*/.test(lines[i]));
+    if(!done&&mx>0&&sc.filter(v=>v===mx).length===1)lines[grp[sc.indexOf(mx)]]+=' \u2713'}grp=[]};
+  lines.forEach((l,i)=>{if(meta[i]>=0)grp.push(i);else if(l.replace(/[\s\u0001]/g,''))fin()});fin();
   return{lines,tables};
 }
 
@@ -313,6 +332,7 @@ function parseText(lines,defSet){
   const isLetter=v=>/^\(?[A-Da-d1-4]\)?[.)]?$/.test(S(v));
   for(let raw of lines){
     let l=S(raw);if(!l)continue;
+    if(!/[\p{L}\p{N}]/u.test(l))continue;                    // a line of only punctuation (a stray "." or "---") is ignored
     if(l.charCodeAt(0)===1){                                   // a heading (Word / ODT / HTML style): never a question, but may name a set or start the answer key
       l=S(l.slice(1));const hm=RE_SET.exec(l);
       if(hm){flush();set=hm[1]}else{flush();if(RE_KEYHEAD.test(l))inKey=true}
