@@ -22,7 +22,8 @@
  *  doGet : ?action=hostlogin&pin=  (which test does this PIN host?)   ?action=livefind&g=ky|ot|nq  (is a session running? public)
  *  AUTO-ADVANCE: with a time limit and meta.auto, the script itself closes the question when the timer ends and opens the next one
  *  (after meta.gap seconds of answer reveal). Any poll triggers it, so it works even if the host screen is asleep.
- *  LEADERBOARD: the host shows/hides it for everyone with {action:'liveCtl', op:'lb'} (top 10 with names).
+ *  LEADERBOARD: top 5 with names, shown to everyone automatically whenever a question is closed (paused); the host can also show/hide it with {action:'liveCtl', op:'lb'}.
+ *  ANSWERS: a participant may change the answer while the question is open (until the timer ends / the host closes it); the last choice counts.
  *  When a session ends, one row per participant goes to the "Results" tab (Set = "Live X") and the review to "Answers".
  */
 const SHEET_NAME = 'Results';
@@ -389,7 +390,7 @@ function liveStart_(d) {
   const o = d.opts || {};
   const code = LV_PREFIX[g] + String(100 + Math.floor(Math.random() * 900));
   const meta = { id: String(Date.now()), code: code, g: g, set: lvCut_(d.set, 24), n: qs.length,
-    key: qs.map(m => m.a).join(''), opts: { c: !!o.c, k: !!o.k, b: !!o.b },
+    key: qs.map(m => m.a).join(''), opts: { c: !!o.c, k: !!o.k, b: true },
     secs: Math.max(0, Math.min(600, parseInt(d.secs, 10) || 0)),
     auto: false, gap: Math.max(0, Math.min(30, parseInt(d.gap, 10) || 0)), lb: false, closedAt: 0,
     phase: 'lobby', qi: -1, openedAt: 0, ver: 1, counts: null, cor: null, cq: null, board: [], total: 0 };
@@ -447,10 +448,10 @@ function liveAnswer_(d) {
   const raw = lvc_().get(k);
   if (!raw) return json_({ ok: false, error: 'join' });
   let p; try { p = JSON.parse(raw); } catch (e) { return json_({ ok: false, error: 'join' }); }
-  const had = p.a.charAt(qi);
-  if (had !== '-') return json_({ ok: true, dup: true, a: Number(had) });        // the first answer is final
-  if (String(ch) === meta.key.charAt(qi)) p.tm = (p.tm || 0) + Math.max(0, now - meta.openedAt);   // answer time breaks ties between equal scores
-  p.a = p.a.substr(0, qi) + ch + p.a.substr(qi + 1);
+  p.tq = Array.isArray(p.tq) ? p.tq : [];                                           // ms taken by the final answer, only when it is correct
+  p.tq[qi] = String(ch) === meta.key.charAt(qi) ? Math.max(0, now - meta.openedAt) : 0;
+  p.tm = p.tq.reduce((s, x) => s + (x || 0), 0);                                   // answer time breaks ties between equal scores
+  p.a = p.a.substr(0, qi) + ch + p.a.substr(qi + 1);                               // participants may change the answer until the timer ends
   lvPut_(k, p);
   return json_({ ok: true, a: ch });
 }
@@ -480,7 +481,7 @@ function lvStand_(meta) {
 
 function lvRank_(meta, rows) {
   meta.total = rows.length;
-  meta.board = rows.slice(0, 10).map(r => [r.n, r.f, r.s, r.r]);
+  meta.board = rows.slice(0, 5).map(r => [r.n, r.f, r.s, r.r]);
   const std = {};
   rows.forEach(r => std[r.id] = [r.r, r.s]);
   lvPut_(lvKey_('std', meta.g), std);

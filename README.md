@@ -91,3 +91,9 @@ The Super admin does **not** have to run live sessions. Each test has its own **
 - **Choose which questions to use.** After picking the set, enter **From / To** question numbers or tap a block button (**1–10, 11–20, 21–30 …, All**). Only that range is used; results are saved as e.g. `Live E 11-20` in the Results tab.
 - **Name is mandatory, the rest is optional.** To join, a participant must enter the code and their **name**; *Designation* and *Facility* are marked (optional) and may be left empty. The leaderboard shows the name (and facility when given).
 - **Needs:** the new `Kayakalp_Results_Code.gs` pasted into Apps Script and deployed as a **New version**, plus the new `live.js` and `sw.js` uploaded. Start a new session after updating (a session started with the old script has no auto-advance).
+
+## Live session v3: top-5 leaderboard on pause, changeable answers, no leave button
+- **Leaderboard (top 5 with names) for everyone when the session is paused.** Whenever a question is closed (between questions, or after the timer ends) every phone and the host screen show the top 5 with names and each person's own rank. During an open question the host can still show/hide it with the button. The old “leaderboard” tick box is gone (it is always on).
+- **Participants can change their answer** until the timer ends (or, with no timer, until the host closes the question). The last choice counts; for ties, the time of the final correct answer is used.
+- **Participants no longer have a Leave / cancel session button.** Cancel / End session remains on the host screen only.
+- **Needs:** the new `Kayakalp_Results_Code.gs` pasted into Apps Script and deployed as a **New version**, plus the new `live.js` and `sw.js`. Start a new session after updating.
