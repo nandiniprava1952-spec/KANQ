@@ -224,50 +224,60 @@ function home(){
   cur=home;view();
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone();
   app.innerHTML=`<h1>${t('welcome')}</h1><p class="sub">${t('choose')}</p>
-  <button class="mod" id="m1"><div class="ic">KY</div><div><h2>${t('m1')}</h2><p>${t('m1d',CFG.SECONDS,nqText())}</p></div><span class="tag">${t('open')}</span></button>
+  ${[['m1','ky','m1'],['m3','ot','m3']].map(([id,g,tt])=>setsOf(g).length
+    ?`<button class="mod" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m1d',CFG.SECONDS,nqText(g))}</p></div><span class="tag">${t('open')}</span></button>`
+    :`<button class="mod soon" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m3x')}</p></div><span class="tag">${t('soon')}</span></button>`).join('\n  ')}
   <button class="mod soon" id="m2"><div class="ic">OS</div><div><h2>${t('m2')}</h2><p>${t('m2d')}</p></div><span class="tag">${t('soon')}</span></button>
   <button class="btn" id="inst" hidden>${t('install')}</button>
   ${ios?`<p class="note">${t('ios')}</p>`:''}
   <button class="btn ghost" id="cv">${t('toCover')}</button>`;
-  $('m1').onclick=landing;
+  $('m1').onclick=()=>setsOf('ky').length?landing('ky'):toast(t('closedT'));
+  $('m3').onclick=()=>setsOf('ot').length?landing('ot'):toast(t('closedT'));
   $('m2').onclick=()=>toast(t('soonT'));
   $('cv').onclick=()=>{try{sessionStorage.removeItem('kq_seen')}catch(e){}cover()};
   const b=$('inst');b.hidden=!deferred||standalone();
   b.onclick=doInstall;
 }
 const g=id=>$(id).value.trim();
-function landing(){
-  cur=landing;view();
-  app.innerHTML=`<h1>${t('l1')}<br>${t('l2')}</h1>
+function landing(grp){
+  if(grp)LG=grp;cur=landing;view();const ot=LG==='ot';
+  app.innerHTML=`<h1>${t(ot?'l1b':'l1')}<br>${t(ot?'l2b':'l2')}</h1>
   <p class="sub">${t('lsub')}</p>
   <div class="card"><label for="n">${t('name')}</label><input id="n" type="text" autocomplete="name">
   <label for="d">${t('desig')}</label><input id="d" type="text">
   <label for="f">${t('fac')}</label><input id="f" type="text">
   <p class="err" id="e"></p>
   <button class="btn" id="go">${t('go')}</button>
-  <ul class="rules"><li>${t('r1',nqText())}</li><li>${t('r2',CFG.SECONDS)}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
+  <ul class="rules"><li>${t('r1',nqText(LG))}</li><li>${t('r2',CFG.SECONDS)}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   $('hm').onclick=home;
   $('go').onclick=async()=>{
     const n=g('n'),d=g('d'),f=g('f');
     if(!n||!d||!f){$('e').textContent=t('err');return}
     if(navigator.onLine){$('go').disabled=true;await Promise.race([Promise.all([syncExam(),syncBank()]),new Promise(r=>setTimeout(r,2500))]);$('go').disabled=false}   // pick up the admin's latest choice (max 2.5 s)
-    const p=makePaper();S={stage:'exam',n,d,f,p,i:0,a:{},dl:Date.now()+CFG.SECONDS*1000,t0:Date.now()};save();run();
+    const p=makePaper(LG);S={stage:'exam',n,d,f,p,i:0,a:{},dl:Date.now()+CFG.SECONDS*1000,t0:Date.now()};save();run();
   };
 }
 
 /* ---------- question bank: built-in sets (data.js) or sets published by the admin ---------- */
 const QB='kq_bank';let BANK=D,BANKV='';
 /* ---------- which set participants get: chosen by admin (random / one set / mixed); default = random ---------- */
-const EK='kq_examcfg';let EXC={mode:CFG.MODE==='pool'?'pool':'random',set:'',ver:''};
+const EK='kq_examcfg';let EXC={mode:CFG.MODE==='pool'?'pool':'random',set:'',ver:'',groups:{},gm:{}};
+/* ---------- training groups (home-screen tabs); the admin decides which sets appear under which group ---------- */
+const GROUPS=[{id:'ky',ic:'KY',n:'Kayakalp Assessor Exam'},{id:'ot',ic:'OT',n:'Other Training'}];let LG='ky';
+const gName=id=>(GROUPS.find(x=>x.id===id)||GROUPS[0]).n;
+const grpOf=k=>{const v=EXC.groups&&EXC.groups[k];return v==='ot'||v==='none'?v:'ky'};            // a set nobody has assigned stays under Kayakalp
+const setsOf=g=>Object.keys(BANK).filter(k=>grpOf(k)===g);
+const modeOf=g=>{const m=EXC.gm&&EXC.gm[g];if(m&&okMode(m.mode))return{mode:m.mode,set:String(m.set||'')};return g==='ky'?{mode:EXC.mode,set:EXC.set}:{mode:'random',set:''}};
 const qSize=k=>BANK[k]?BANK[k].mcq.length+BANK[k].fib.length:NQ;
-function nqText(){                                                    // "30", "40" or "30–40" - how many questions the test will have
-  if(EXC.mode==='pool')return String(NQ);
-  if(EXC.mode==='set'&&BANK[EXC.set])return String(qSize(EXC.set));
-  const z=[...new Set(Object.keys(BANK).map(qSize))].sort((a,b)=>a-b);return z.length>1?z[0]+'–'+z[z.length-1]:String(z[0]||NQ);
+function nqText(g){                                                   // "30", "40" or "30–40" - how many questions the test will have
+  g=g||'ky';const ks=setsOf(g),m=modeOf(g);
+  if(m.mode==='pool')return String(NQ);
+  if(m.mode==='set'&&ks.includes(m.set))return String(qSize(m.set));
+  const z=[...new Set(ks.map(qSize))].sort((a,b)=>a-b);return z.length>1?z[0]+'–'+z[z.length-1]:String(z[0]||NQ);
 }
 const okMode=m=>m==='random'||m==='set'||m==='pool';
-function setExam(c){if(c&&okMode(c.mode)){EXC={mode:c.mode,set:String(c.set||''),ver:String(c.ver||'')};try{localStorage.setItem(EK,JSON.stringify(EXC))}catch(e){}}}
+function setExam(c){if(c&&okMode(c.mode)){EXC={mode:c.mode,set:String(c.set||''),ver:String(c.ver||''),groups:(c.groups&&typeof c.groups==='object')?c.groups:{},gm:(c.gm&&typeof c.gm==='object')?c.gm:{}};try{localStorage.setItem(EK,JSON.stringify(EXC))}catch(e){}}}
 try{setExam(JSON.parse(localStorage.getItem(EK)))}catch(e){}
 async function syncExam(){
   if(!CFG.SUBMIT_URL||!navigator.onLine)return;
@@ -317,11 +327,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncBank(
 
 /* ---------- exam engine (unchanged behaviour) ---------- */
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function makePaper(){
-  const ks=Object.keys(BANK);let id,mcq,fib;
-  if(EXC.mode==='pool'){id='Mixed';const pm=shuffle(ks.flatMap(k=>BANK[k].mcq)),pf=shuffle(ks.flatMap(k=>BANK[k].fib)),nf=Math.min(5,pf.length),nm=Math.min(NQ-nf,pm.length);mcq=pm.slice(0,nm);fib=pf.slice(0,Math.min(pf.length,NQ-nm))}
-  else{id=(EXC.mode==='set'&&BANK[EXC.set])?EXC.set:ks[Math.floor(Math.random()*ks.length)];mcq=shuffle([...BANK[id].mcq]);fib=shuffle([...BANK[id].fib])}
-  return{id,items:[...mcq.map(m=>({t:'m',q:m.q,o:shuffle(m.o.map((x,i)=>({x,ok:i===m.a})))})),...fib.map(f=>({t:'f',q:f.q,a:f.a,alt:f.alt||[]}))]};
+function makePaper(g){
+  g=g||'ky';let ks=setsOf(g).filter(k=>BANK[k]);if(!ks.length)ks=Object.keys(BANK);const m=modeOf(g);let id,mcq,fib;
+  if(m.mode==='pool'){id='Mixed';const pm=shuffle(ks.flatMap(k=>BANK[k].mcq)),pf=shuffle(ks.flatMap(k=>BANK[k].fib)),nf=Math.min(5,pf.length),nm=Math.min(NQ-nf,pm.length);mcq=pm.slice(0,nm);fib=pf.slice(0,Math.min(pf.length,NQ-nm))}
+  else{id=(m.mode==='set'&&ks.includes(m.set))?m.set:ks[Math.floor(Math.random()*ks.length)];mcq=shuffle([...BANK[id].mcq]);fib=shuffle([...BANK[id].fib])}
+  return{id,g,items:[...mcq.map(m=>({t:'m',q:m.q,o:shuffle(m.o.map((x,i)=>({x,ok:i===m.a})))})),...fib.map(f=>({t:'f',q:f.q,a:f.a,alt:f.alt||[]}))]};
 }
 const W={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
 const norm=s=>String(s||'').toLowerCase().replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/g,m=>W[m]).replace(/-/g,' ').replace(/[^a-z0-9.,\s]/g,'').replace(/\s+/g,' ').trim();
@@ -402,7 +412,7 @@ function cardSummary(){
   const[c,x]=newPage();x.textAlign='center';
   x.fillStyle=C_PRI;x.fillRect(0,0,CW,230);x.fillStyle='#ff9933';x.fillRect(0,230,CW,8);
   x.fillStyle='#fff';x.font='700 70px Georgia,serif';x.fillText('KANQI',CW/2,102);
-  x.fillStyle='#cfe9e5';x.font='500 30px '+FF;x.fillText('Kayakalp Assessor Exam  ·  Score Card',CW/2,160);
+  x.fillStyle='#cfe9e5';x.font='500 30px '+FF;x.fillText(gName(S.p&&S.p.g==='ot'?'ot':'ky')+'  ·  Score Card',CW/2,160);
   x.fillStyle='#ff9933';x.fillRect(CW/2-60,184,120,5);
   x.fillStyle=C_INK;fitText(x,S.n,CW-140,54,'700',FF);x.fillText(S.n,CW/2,320);
   x.fillStyle=C_MUTE;fitText(x,S.d,CW-140,30,'500',FF);x.fillText(S.d,CW/2,366);
@@ -549,7 +559,7 @@ function result(){
   $('csi').onclick=e=>cardAct(e.currentTarget,async()=>saveFile(await cardPng()));
   $('csp').onclick=e=>cardAct(e.currentTarget,async()=>saveFile(await cardPdf()));
   const clear=()=>{try{localStorage.removeItem(K)}catch(e){}S=null};
-  const b=$('rs');b.onclick=()=>{if(b.dataset.s){clear();landing()}else{b.dataset.s=1;b.textContent=t('clr')}};
+  const b=$('rs');b.onclick=()=>{if(b.dataset.s){const g0=S&&S.p&&S.p.g;clear();landing(g0)}else{b.dataset.s=1;b.textContent=t('clr')}};
   $('hm').onclick=()=>{if(outbox().length&&S&&outbox().some(p=>p.id===S.t0)){toast(t('willSend'));}clear();home()};
 }
 
@@ -607,9 +617,11 @@ function adminView(){
   <h2 style="font-size:20px;margin:22px 0 8px">Answer keys</h2>
   <div class="card"><p class="note" style="margin-top:0">All questions of every set with the correct answers, set by set, for discussion after the test.</p>
   <button class="btn" id="akb">View answer keys (all sets)</button></div>
-  <h2 style="font-size:20px;margin:22px 0 8px">Exam set</h2>
-  <div class="card"><p class="note" id="esrc" style="margin-top:0;text-align:left"></p>
-  <div class="rvf" id="eopts"></div><p class="note" id="edesc" style="text-align:left"></p>
+  <h2 style="font-size:20px;margin:22px 0 8px">Training groups &amp; exam sets</h2>
+  <div class="card"><p class="note" id="esrc" style="margin-top:0;text-align:left;white-space:pre-line"></p>
+  <p class="note" style="text-align:left;margin-bottom:6px"><b>Which group does each question set appear under?</b></p>
+  <div class="tw"><table class="tbl"><thead><tr><th>Set</th><th>Questions</th><th>Appears under</th></tr></thead><tbody id="gtb"></tbody></table></div>
+  <div id="gmodes"></div>
   <button class="btn" id="esv" disabled>Apply to all phones</button>
   <p class="err" id="ee" style="white-space:pre-line"></p><p class="note" id="em"></p></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Question sets</h2>
@@ -657,35 +669,50 @@ Answer: 48 | forty eight</pre>
 
 let examRepaint=null;                                     // lets the question-set card refresh the Exam set buttons
 function adminExam(){
-  let sel={mode:EXC.mode,set:EXC.set};
+  const mk=m=>({mode:m.mode,set:m.set||''});
+  const norm=()=>({groups:Object.fromEntries(Object.keys(BANK).map(k=>[k,grpOf(k)])),gm:{ky:mk(modeOf('ky')),ot:mk(modeOf('ot'))}});
+  const canon=o=>JSON.stringify(Object.keys(o.groups||{}).sort().map(k=>[k,o.groups[k]]))+JSON.stringify([mk((o.gm||{}).ky||{mode:'random'}),mk((o.gm||{}).ot||{mode:'random'})]);
+  let dr=norm();
   const ee=m=>{$('ee').textContent=m||'';$('em').textContent=''},em=m=>{$('em').textContent=m||'';$('ee').textContent=''};
-  const opts=()=>[{k:'random',m:'random',s:'',l:'Random',d:'Each person gets a random set, so neighbours see different questions.'},
-    ...Object.keys(BANK).map(k=>({k:'set:'+k,m:'set',s:k,l:'Set '+esc(k),d:'Everyone gets Set '+esc(k)+' ('+BANK[k].mcq.length+' MCQ + '+BANK[k].fib.length+' fill in the blank). Questions and options are still shuffled for each person.'})),
-    {k:'pool',m:'pool',s:'',l:'Mixed',d:'Each person gets a mixed paper: 30 questions picked at random from all sets together.'}];
-  const key=c=>c.mode==='set'?'set:'+c.set:c.mode;
-  const paint=()=>{
-    $('esrc').textContent='Now: '+exLabel(EXC)+(EXC.mode==='set'&&!BANK[EXC.set]?' (this set is not in the current questions, so phones use random)':'')+'.';
-    const o=opts();
-    $('eopts').innerHTML=o.map(x=>`<button type="button" data-k="${esc(x.k)}" class="${x.k===key(sel)?'on':''}">${x.l}</button>`).join('');
-    const cu=o.find(x=>x.k===key(sel));$('edesc').innerHTML=cu?cu.d:'';
-    $('esv').disabled=key(sel)===key(EXC);
-    $('eopts').querySelectorAll('button').forEach(b=>b.onclick=()=>{const x=o.find(y=>y.k===b.dataset.k);sel={mode:x.m,set:x.s};ee('');paint()});
+  const fix=()=>{
+    Object.keys(BANK).forEach(k=>{if(!dr.groups[k])dr.groups[k]='ky'});Object.keys(dr.groups).forEach(k=>{if(!BANK[k])delete dr.groups[k]});
+    ['ky','ot'].forEach(g=>{const ks=Object.keys(dr.groups).filter(k=>dr.groups[k]===g),m=dr.gm[g];if(m.mode==='set'&&!ks.includes(m.set))dr.gm[g]={mode:'random',set:''}});
   };
-  examRepaint=()=>{if($('eopts'))paint()};
-  paint();syncExam().then(()=>{if($('esrc')){sel={mode:EXC.mode,set:EXC.set};paint()}});
+  const optsFor=(g,ks)=>[{k:'random',m:'random',s:'',l:'Random',d:'Each person gets a random one of '+ks.length+' set'+(ks.length>1?'s':'')+' ('+ks.map(esc).join(', ')+'), so neighbours see different questions.'},
+    ...ks.map(k=>({k:'set:'+k,m:'set',s:k,l:'Set '+esc(k),d:'Everyone gets Set '+esc(k)+' ('+BANK[k].mcq.length+' MCQ + '+BANK[k].fib.length+' fill in the blank). Questions and options are still shuffled for each person.'})),
+    {k:'pool',m:'pool',s:'',l:'Mixed',d:'Each person gets a mixed paper: 30 questions picked at random from the sets in this group.'}];
+  const key=m=>m.mode==='set'?'set:'+m.set:m.mode;
+  const paint=()=>{
+    fix();
+    $('esrc').textContent='Now:\n'+GROUPS.map(G=>{const ks=setsOf(G.id),m=modeOf(G.id);
+      return '• '+G.n+' — '+(ks.length?(m.mode==='set'&&ks.includes(m.set)?'Set '+m.set+' for everyone':m.mode==='pool'?'a mixed paper':'a random set')+' (sets '+ks.join(', ')+')':'no sets, the tab shows “Soon”')}).join('\n');
+    $('gtb').innerHTML=Object.keys(BANK).map(k=>`<tr><td>Set ${esc(k)}</td><td>${qSize(k)}</td><td><select class="gsel" data-set="${esc(k)}" aria-label="Group for Set ${esc(k)}">${[['ky',gName('ky')],['ot',gName('ot')],['none','Not used']].map(([v,l])=>`<option value="${v}"${dr.groups[k]===v?' selected':''}>${l}</option>`).join('')}</select></td></tr>`).join('');
+    $('gtb').querySelectorAll('select').forEach(s=>s.onchange=()=>{dr.groups[s.dataset.set]=s.value;ee('');paint()});
+    $('gmodes').innerHTML=GROUPS.map(G=>{
+      const ks=Object.keys(dr.groups).filter(k=>dr.groups[k]===G.id);
+      if(!ks.length)return `<h3 class="gh">${G.n}</h3><p class="note" style="text-align:left;margin-top:0">No sets assigned. This tab shows “Soon” on phones.</p>`;
+      const o=optsFor(G.id,ks),cu=o.find(x=>x.k===key(dr.gm[G.id]));
+      return `<h3 class="gh">${G.n}</h3><div class="rvf" data-g="${G.id}">${o.map(x=>`<button type="button" data-k="${esc(x.k)}" class="${cu&&x.k===cu.k?'on':''}">${x.l}</button>`).join('')}</div><p class="note" style="text-align:left">${cu?cu.d:''}</p>`}).join('');
+    $('gmodes').querySelectorAll('.rvf').forEach(r=>r.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      const g=r.dataset.g,x=optsFor(g,Object.keys(dr.groups).filter(k=>dr.groups[k]===g)).find(y=>y.k===b.dataset.k);dr.gm[g]={mode:x.m,set:x.s};ee('');paint()}));
+    $('esv').disabled=canon(dr)===canon(norm());
+  };
+  examRepaint=()=>{if($('gmodes'))paint()};
+  paint();syncExam().then(()=>{if($('gmodes')){dr=norm();paint()}});
   $('esv').onclick=async()=>{
     if(!navigator.onLine){ee('You are offline. Connect to the internet to apply.');return}
     const b=$('esv');b.disabled=true;em('Applying…');
     try{const g=await(await fetch(CFG.SUBMIT_URL+'?action=config',{cache:'no-store'})).json();if(!g||!g.ok)throw 0}
     catch(e){ee('The results script has not been updated yet. Paste the new Kayakalp_Results_Code.gs into Apps Script and deploy a New version first.');b.disabled=false;return}
     let j;
-    try{j=await fetch(CFG.SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'saveConfig',pin:sessionStorage.getItem(AP)||'',mode:sel.mode,set:sel.set})}).then(r=>r.json())}
+    try{j=await fetch(CFG.SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'saveConfig',pin:sessionStorage.getItem(AP)||'',mode:dr.gm.ky.mode,set:dr.gm.ky.set,groups:dr.groups,gm:dr.gm})}).then(r=>r.json())}
     catch(e){
-      try{const g=await(await fetch(CFG.SUBMIT_URL+'?action=config',{cache:'no-store'})).json();if(g&&g.ok&&g.mode===sel.mode&&(g.set||'')===sel.set)j=g}catch(e2){}
+      try{const g=await(await fetch(CFG.SUBMIT_URL+'?action=config',{cache:'no-store'})).json();if(g&&g.ok&&g.groups&&canon(g)===canon(dr))j=g}catch(e2){}
       if(!j)j={ok:false,error:'Could not reach the server. Check the internet and try again.'};
     }
     if(!j.ok){ee(j.error||'Could not apply.');b.disabled=false;return}
-    setExam(j);paint();em('Applied ✓ — phones use this the next time a person starts the test while online. Tests already in progress are not affected.');
+    if(!j.groups){ee('The script is an older version and did not save the groups. Paste the new Kayakalp_Results_Code.gs into Apps Script and deploy a New version.');b.disabled=false;return}
+    setExam(j);dr=norm();paint();em('Applied ✓ — phones use this the next time they open the app or a person starts a test while online. Tests already in progress are not affected.');
   };
 }
 function loadImporter(){                                  // the file reader is only downloaded when an admin uploads questions

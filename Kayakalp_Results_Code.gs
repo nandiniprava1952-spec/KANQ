@@ -8,7 +8,8 @@
  *  - doGet  : ?action=questions returns the published question sets (public; empty = app uses its built-in sets)
  *  - doPost : {action:'saveQuestions',pin,sets} / {action:'resetQuestions',pin} - Admin page publishes or clears question sets
  *  - doGet  : ?action=config returns which set participants get (public): {mode:'random'|'set'|'pool', set:'B'}
- *  - doPost : {action:'saveConfig',pin,mode,set} - Admin page chooses the set for the test (random / one set / mixed)
+ *  - doPost : {action:'saveConfig',pin,mode,set,groups,gm} - Admin page chooses the set for the test (random / one set / mixed),
+ *             which training group (tab on the home screen) each set appears under, and the exam style of each group
  *             They are stored in the "Questions" tab (one row per question), so you can also review them in the Sheet.
  */
 const SHEET_NAME = 'Results';
@@ -228,7 +229,8 @@ function getConfig_() {
   if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
   let c = {};
   try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty('examcfg') || '{}'); } catch (e) {}
-  const out = JSON.stringify({ ok: true, mode: c.mode || 'random', set: c.set || '', ver: c.ver || '0' });
+  const out = JSON.stringify({ ok: true, mode: c.mode || 'random', set: c.set || '', ver: c.ver || '0',
+                               groups: c.groups || {}, gm: c.gm || {} });
   cache.put('examcfg', out, 21600);
   return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
 }
@@ -240,8 +242,30 @@ function saveConfig_(d) {
   if (['random', 'set', 'pool'].indexOf(mode) < 0) return json_({ ok: false, error: 'Unknown choice.' });
   const set = mode === 'set' ? String(d.set || '').trim() : '';
   if (mode === 'set' && (!set || set.length > 12)) return json_({ ok: false, error: 'Choose a set.' });
-  const c = { mode: mode, set: set, ver: String(Date.now()) };
+  const c = { mode: mode, set: set, ver: String(Date.now()), groups: cleanGroups_(d.groups), gm: cleanModes_(d.gm) };
   PropertiesService.getScriptProperties().setProperty('examcfg', JSON.stringify(c));
   CacheService.getScriptCache().remove('examcfg');
-  return json_({ ok: true, mode: c.mode, set: c.set, ver: c.ver });
+  return json_({ ok: true, mode: c.mode, set: c.set, ver: c.ver, groups: c.groups, gm: c.gm });
+}
+
+// set name -> 'ky' (Kayakalp Assessor Exam) | 'ot' (Other Training) | 'none' (not used)
+function cleanGroups_(g) {
+  const o = {};
+  if (g && typeof g === 'object') Object.keys(g).slice(0, 12).forEach(function (k) {
+    if (String(k).length <= 12 && ['ky', 'ot', 'none'].indexOf(g[k]) >= 0) o[k] = g[k];
+  });
+  return o;
+}
+
+// exam style of each group: {ky:{mode,set}, ot:{mode,set}}
+function cleanModes_(m) {
+  const o = {};
+  ['ky', 'ot'].forEach(function (id) {
+    const x = m && m[id];
+    if (x && ['random', 'set', 'pool'].indexOf(x.mode) >= 0) {
+      const s = x.mode === 'set' ? String(x.set || '').trim().slice(0, 12) : '';
+      if (x.mode !== 'set' || s) o[id] = { mode: x.mode, set: s };
+    }
+  });
+  return o;
 }
