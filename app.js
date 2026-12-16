@@ -228,14 +228,12 @@ function home(){
     ?`<button class="mod" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m1d',CFG.SECONDS,nqText(g))}</p></div><span class="tag">${t('open')}</span></button>`
     :`<button class="mod soon" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m3x')}</p></div><span class="tag">${t('soon')}</span></button>`).join('\n  ')}
   <button class="mod" id="mlv"><div class="ic">LV</div><div><h2>${t(LVS?'lvBack':'lvJoinT')}</h2><p>${t('lvJoinD')}</p></div><span class="tag">${t('open')}</span></button>
-  <button class="mod" id="mad"><div class="ic">AD</div><div><h2>Admin / Host</h2><p>View results or run a live session (PIN needed)</p></div><span class="tag">${t('open')}</span></button>
   <button class="btn" id="inst" hidden>${t('install')}</button>
   ${ios?`<p class="note">${t('ios')}</p>`:''}
   <button class="btn ghost" id="cv">${t('toCover')}</button>`;
   $('m1').onclick=()=>setsOf('ky').length?landing('ky'):toast(t('closedT'));
   $('m3').onclick=()=>setsOf('ot').length?landing('ot'):toast(t('closedT'));
   $('mlv').onclick=()=>liveEntry();
-  $('mad').onclick=adminHostSheet;
   $('m2').onclick=()=>setsOf('nq').length?landing('nq'):toast(t('closedT'));
   $('cv').onclick=()=>{try{sessionStorage.removeItem('kq_seen')}catch(e){}cover()};
   const b=$('inst');b.hidden=!deferred||standalone();
@@ -263,17 +261,18 @@ const g=id=>$(id).value.trim();
 const keepTop=()=>false;
 function landing(grp){
   if(grp)LG=grp;cur=landing;view();const ot=LG==='ot',nq=LG==='nq';
-  app.innerHTML=`<h1>${nq?t('m2'):t(ot?'l1b':'l1')}<br>${t(ot||nq?'l2b':'l2')}</h1>
-  <p class="sub">${t('lsub')}</p>
-  <div class="card"><button type="button" class="btn ghost" id="adh" style="margin:0 0 14px">Admin / Host</button><label for="n">${t('name')} *</label><input id="n" type="text" autocomplete="name" required>
+  const tt=nq?'m2':ot?'m3':'m1',ic=GROUPS.find(x=>x.id===LG).ic;
+  app.innerHTML=`<h1>${t(tt)}</h1><p class="sub">${t('lsub')}</p>
+  <div class="card">
+  <div class="mod" style="cursor:default;border:0;padding:0;margin:0 0 6px;background:none"><div class="ic">${ic}</div><div><h2>${t(tt)}</h2><p>${t('m1d',CFG.SECONDS,nqText(LG))}</p></div></div>
+  <label for="n">${t('name')} *</label><input id="n" type="text" autocomplete="name" required>
   <label for="d">${t('desig')} *</label><input id="d" type="text" autocomplete="organization-title">
   <label for="f">${t('fac')} *</label><input id="f" type="text" autocomplete="organization">
   <p class="err" id="e"></p>
-  <button class="btn" id="go">${t('go')}</button>
-  <ul class="rules"><li>${t('r1',nqText(LG))}</li><li>${t('r2',CFG.SECONDS)}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
+  <button class="btn" id="go">${t('go')}</button></div>
+  <div class="card"><ul class="rules" style="margin:0"><li>${t('r1',nqText(LG))}</li><li>${t('r2',CFG.SECONDS)}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   $('hm').onclick=home;
-  $('adh').onclick=adminHostSheet;
   ['n','d','f'].forEach(k=>$(k).onkeydown=e=>{if(e.key==='Enter')$('go').click()});
   if(!keepTop())$('n').focus();
   $('go').onclick=async()=>{
