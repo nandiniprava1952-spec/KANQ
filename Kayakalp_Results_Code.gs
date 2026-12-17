@@ -19,6 +19,9 @@
  *  - doGet  : ?action=live&code=&pid=  (participants poll)   ?action=livehost&pin=  (host screen polls)
  *  Three independent live hosts (HOST_PIN_KY / _OT / _NQ): each PIN runs live sessions of its own test only, so the Super admin
  *  does not have to be involved. The three tests can run live at the same time. Join codes start with 1 = Kayakalp, 2 = Other Training, 3 = NQAS OSCE.
+ *  NORMAL TEST, HOST-CONTROLLED: each test (ky / ot / nq) can have a "gate" that its own host PIN (HOST_PIN_KY / _OT / _NQ, or Super admin) drives:
+ *    doPost {action:'testCtl',pin,g,op:'prepare'|'start'|'close'|'extend'|'release',mins}   doGet ?action=testgate&g= (public: waiting / open / closed)   ?action=testhost&g=&pin= (host screen)
+ *    waiting room -> Start (open for `mins` minutes; the script closes it by itself when the time is over) -> closed. 'release' removes the gate (test open for everyone as before).
  *  doGet : ?action=hostlogin&pin=  (which test does this PIN host?)   ?action=livefind&g=ky|ot|nq  (is a session running? public)
  *  AUTO-ADVANCE: with a time limit and meta.auto, the script itself closes the question when the timer ends and opens the next one
  *  (after meta.gap seconds of answer reveal). Any poll triggers it, so it works even if the host screen is asleep.
@@ -66,6 +69,7 @@ function doPost(e) {
     if (d.action === 'saveQuestions')  return saveQuestions_(d);
     if (d.action === 'resetQuestions') return resetQuestions_(d);
     if (d.action === 'saveConfig')     return saveConfig_(d);
+    if (d.action === 'testCtl')        return testCtl_(d);       // the host of a test starts / closes its normal (self-paced) test
     if (d.action === 'liveStart')      return liveStart_(d);
     if (d.action === 'liveCtl')        return liveCtl_(d);
     if (d.action === 'liveJoin')       return liveJoin_(d);
@@ -98,6 +102,8 @@ function doGet(e) {
   if (p.action === 'live')      return livePoll_(p);
   if (p.action === 'livehost')  return liveHost_(p);
   if (p.action === 'livefind')  return liveFind_(p);
+  if (p.action === 'testgate')  return testGate_(p);
+  if (p.action === 'testhost')  return testHost_(p);
   if (p.action === 'hostlogin') return hostLogin_(p);
   if (p.action !== 'results' && p.action !== 'review')
     return ContentService.createTextOutput('Kayakalp result collector is running.');
@@ -337,6 +343,85 @@ function cleanModes_(m) {
     }
   });
   return o;
+}
+
+/* =====================================================================
+   NORMAL TEST, HOST-CONTROLLED (gate per test). State in Script Properties 'testgate_<g>' (cache copy 'tg_<g>', '0' = no gate).
+   state: 'wait' (waiting room) | 'open' (until closesAt) | 'closed'. An open gate whose time has passed is reported as closed.
+   Phones check the gate when a person opens / starts the test and cap their paper at closesAt; the script only reports the state.
+   ===================================================================== */
+function tgRead_(g) {
+  const c = CacheService.getScriptCache(), hit = c.get('tg_' + g);
+  if (hit === '0') return null;
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  let o = null;
+  try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty('testgate_' + g) || 'null'); } catch (e) {}
+  c.put('tg_' + g, o ? JSON.stringify(o) : '0', 21600);
+  return o;
+}
+function tgWrite_(g, o) {
+  const p = PropertiesService.getScriptProperties(), c = CacheService.getScriptCache();
+  if (o) { p.setProperty('testgate_' + g, JSON.stringify(o)); c.put('tg_' + g, JSON.stringify(o), 21600); }
+  else { p.deleteProperty('testgate_' + g); c.put('tg_' + g, '0', 21600); }
+}
+function tgView_(g) {                               // what everybody may know about the gate
+  const o = tgRead_(g), now = Date.now();
+  if (!o) return { ok: true, gate: false, now: now };
+  let st = o.state;
+  if (st === 'open' && now >= o.closesAt) st = 'closed';
+  return { ok: true, gate: true, state: st, id: o.id, mins: o.mins, openedAt: o.openedAt || 0, closesAt: o.closesAt || 0, now: now, name: LV_NAMES[g] };
+}
+function testGate_(p) {                             // public
+  const g = String(p.g || '');
+  if (!LV_PREFIX[g]) return json_({ ok: false, error: 'Unknown test.' });
+  return json_(tgView_(g));
+}
+function tgSubmitted_(g, since) {                   // how many normal-test results arrived since the gate opened (last 600 rows)
+  if (!since) return 0;
+  const sh = getSheet_(), last = sh.getLastRow();
+  if (last < 2) return 0;
+  const first = Math.max(2, last - 599), n = last - first + 1;
+  const vals = sh.getRange(first, 1, n, 12).getValues();
+  let cfg = {}; try { cfg = JSON.parse(PropertiesService.getScriptProperties().getProperty('examcfg') || '{}'); } catch (e) {}
+  let c = 0;
+  vals.forEach(v => {
+    const t = v[0] instanceof Date ? v[0].getTime() : new Date(v[0]).getTime();
+    if (!(t >= since) || /^Live /.test(String(v[4]))) return;
+    const tt = v[11] ? String(v[11]) : (String(v[4]) === 'Mixed' ? 'ky' : ((cfg.groups && cfg.groups[String(v[4])]) || (String(v[4]) === 'G' ? 'ot' : 'ky')));
+    if (tt === g) c++;
+  });
+  return c;
+}
+function testHost_(p) {                             // host screen
+  const g = String(p.g || '');
+  const bad = checkLivePin_(p.pin, g);
+  if (bad) return json_({ ok: false, error: bad });
+  const out = tgView_(g);
+  out.submitted = out.gate ? tgSubmitted_(g, out.openedAt) : 0;
+  return json_(out);
+}
+function testCtl_(d) {                              // POST, runs under the script lock
+  const g = String(d.g || '');
+  const bad = checkLivePin_(d.pin, g);
+  if (bad) return json_({ ok: false, error: bad });
+  const op = String(d.op || ''), now = Date.now();
+  const mins = Math.max(1, Math.min(600, parseInt(d.mins, 10) || 30));
+  let o = tgRead_(g);
+  if (op === 'prepare') {
+    if (!o || o.state === 'closed') o = { state: 'wait', id: String(now), mins: mins, openedAt: 0, closesAt: 0 };
+  } else if (op === 'start') {
+    o = { state: 'open', id: String(now), mins: mins, openedAt: now, closesAt: now + mins * 60000 };
+  } else if (op === 'close') {
+    if (!o) return json_({ ok: false, error: 'There is no host-controlled test to close.' });
+    if (o.state === 'open') { o.state = 'closed'; o.closesAt = Math.min(o.closesAt, now); }
+  } else if (op === 'extend') {
+    if (!o || o.state !== 'open' || now >= o.closesAt) return json_({ ok: false, error: 'The test is not open, so time cannot be added. Start it again.' });
+    o.closesAt += mins * 60000; o.mins += mins;
+  } else if (op === 'release') {
+    o = null;
+  } else return json_({ ok: false, error: 'Unknown action.' });
+  tgWrite_(g, o);
+  return json_(tgView_(g));
 }
 
 /* =====================================================================

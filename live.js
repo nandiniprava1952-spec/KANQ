@@ -7,19 +7,19 @@ lvJoinT:'Join live session',lvJoinD:'Enter the code shown by the host',lvBack:'R
 lvYouJoined:'You joined',lvWait:'You are in! Waiting for the host to start…',lvJoined:n=>`${n} joined`,lvLocked:'Answer saved. You can change it until the timer ends.',lvLocked0:'Answer saved. You can change it until the host closes the question.',lvNext:'Waiting for the next question…',
 lvTimeUp:'Time is up',lvRight:'Correct!',lvWrong:'Not correct',lvNoAns:'You did not answer',lvBoard:'Leaderboard',lvPaused:'Paused by the host',lvRank:(r,n)=>`Your rank: ${r} of ${n}`,
 lvNoSes:'No live session with this code.',lvEnd0:'This session has already finished.',lvEnded:'Session finished',lvScore:'Your score',lvLate:'Too late — the question is closed',
-lvNoLive:'No live session is running for this test right now. Ask the host, or enter the code when it is shown.',lvNet:'No connection — try again',lvOffl:'Live sessions need an internet connection.',lvNeed:'Enter the 4-digit code and your name.',lvOpt:'(optional)'});
+lvNoLive:'No live session is running for this test right now. Ask the host, or enter the code when it is shown.',lvNet:'No connection — try again',lvOffl:'Live sessions need an internet connection.',gtWaitT:'Waiting for the host',gtWaitD:'The test will open on this screen by itself as soon as the host starts it. Keep this page open.',gtClosedT:'This test is closed',gtClosedD:'The host has closed this test, so it is no longer accepting new attempts. Please ask the host.',gtNet:'No connection. This test is controlled by the host, so you need internet to start it.',gtOpen:m=>`Test is open — it closes in about ${m} min. Finish before then.`,gtShort:'The test is about to close, so it cannot be started now.',gtEnded:'Time is up — the host closed the test. Your answers were submitted.',gtWaitShort:'The host has not started the test yet. Please wait.',lvNeed:'Enter the 4-digit code and your name.',lvOpt:'(optional)'});
 Object.assign(L.od,{
 lvJoinT:'ଲାଇଭ୍ ସେସନ୍‌ରେ ଯୋଗ ଦିଅନ୍ତୁ',lvJoinD:'ହୋଷ୍ଟ ଦେଖାଇଥିବା କୋଡ୍ ଦିଅନ୍ତୁ',lvBack:'ଲାଇଭ୍ ସେସନ୍‌କୁ ଫେରନ୍ତୁ',lvCode:'ସେସନ୍ କୋଡ୍',lvBtn:'ଯୋଗ ଦିଅନ୍ତୁ',lvLeave:'ସେସନ୍ ଛାଡ଼ନ୍ତୁ',
 lvYouJoined:'ଆପଣ ଯୋଗ ଦେଇଛନ୍ତି',lvWait:'ଆପଣ ଯୋଗ ଦେଇଛନ୍ତି! ହୋଷ୍ଟ ଆରମ୍ଭ କରିବା ପାଇଁ ଅପେକ୍ଷା…',lvJoined:n=>`${n} ଜଣ ଯୋଗ ଦେଇଛନ୍ତି`,lvLocked:'ଉତ୍ତର ସେଭ୍ ହେଲା। ଟାଇମର୍ ଶେଷ ନହେବା ପର୍ଯ୍ୟନ୍ତ ଆପଣ ଏହାକୁ ବଦଳାଇପାରିବେ।',lvLocked0:'ଉତ୍ତର ସେଭ୍ ହେଲା। ହୋଷ୍ଟ ପ୍ରଶ୍ନ ବନ୍ଦ କରିବା ପର୍ଯ୍ୟନ୍ତ ଆପଣ ଏହାକୁ ବଦଳାଇପାରିବେ।',lvNext:'ପରବର୍ତ୍ତୀ ପ୍ରଶ୍ନ ପାଇଁ ଅପେକ୍ଷା…',
 lvTimeUp:'ସମୟ ସରିଲା',lvRight:'ସଠିକ୍!',lvWrong:'ଠିକ୍ ନୁହେଁ',lvNoAns:'ଆପଣ ଉତ୍ତର ଦେଇନାହାଁନ୍ତି',lvBoard:'ଲିଡର୍‌ବୋର୍ଡ',lvPaused:'ହୋଷ୍ଟ ବିରତି ଦେଇଛନ୍ତି',lvRank:(r,n)=>`ଆପଣଙ୍କ ସ୍ଥାନ: ${n} ମଧ୍ୟରୁ ${r}`,
 lvNoSes:'ଏହି କୋଡ୍‌ର କୌଣସି ଲାଇଭ୍ ସେସନ୍ ନାହିଁ।',lvEnd0:'ଏହି ସେସନ୍ ପୂର୍ବରୁ ସମାପ୍ତ ହୋଇଛି।',lvEnded:'ସେସନ୍ ସମାପ୍ତ',lvScore:'ଆପଣଙ୍କ ସ୍କୋର',lvLate:'ବହୁତ ଡେରି — ପ୍ରଶ୍ନ ବନ୍ଦ ହୋଇଯାଇଛି',
-lvNoLive:'ଏହି ପରୀକ୍ଷା ପାଇଁ ବର୍ତ୍ତମାନ କୌଣସି ଲାଇଭ୍ ସେସନ୍ ଚାଲିନାହିଁ। ହୋଷ୍ଟଙ୍କୁ ପଚାରନ୍ତୁ, କିମ୍ବା କୋଡ୍ ଦେଖାଇବା ପରେ ଦିଅନ୍ତୁ।',lvNet:'ସଂଯୋଗ ନାହିଁ — ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ',lvOffl:'ଲାଇଭ୍ ସେସନ୍ ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଆବଶ୍ୟକ।',lvNeed:'୪ ଅଙ୍କର କୋଡ୍ ଏବଂ ଆପଣଙ୍କ ନାମ ଦିଅନ୍ତୁ।',lvOpt:'(ଇଚ୍ଛାଧୀନ)'});
+lvNoLive:'ଏହି ପରୀକ୍ଷା ପାଇଁ ବର୍ତ୍ତମାନ କୌଣସି ଲାଇଭ୍ ସେସନ୍ ଚାଲିନାହିଁ। ହୋଷ୍ଟଙ୍କୁ ପଚାରନ୍ତୁ, କିମ୍ବା କୋଡ୍ ଦେଖାଇବା ପରେ ଦିଅନ୍ତୁ।',lvNet:'ସଂଯୋଗ ନାହିଁ — ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ',lvOffl:'ଲାଇଭ୍ ସେସନ୍ ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଆବଶ୍ୟକ।',gtWaitT:'ହୋଷ୍ଟଙ୍କ ଆରମ୍ଭ ପାଇଁ ଅପେକ୍ଷା',gtWaitD:'ହୋଷ୍ଟ ଆରମ୍ଭ କରିବା ମାତ୍ରେ ପରୀକ୍ଷା ଏହି ସ୍କ୍ରିନ୍‌ରେ ନିଜେ ଖୋଲିଯିବ। ଏହି ପୃଷ୍ଠା ଖୋଲା ରଖନ୍ତୁ।',gtClosedT:'ଏହି ପରୀକ୍ଷା ବନ୍ଦ ହୋଇଛି',gtClosedD:'ହୋଷ୍ଟ ଏହି ପରୀକ୍ଷା ବନ୍ଦ କରିଛନ୍ତି, ତେଣୁ ନୂଆ ପ୍ରୟାସ ଗ୍ରହଣ ହେଉନାହିଁ। ଦୟାକରି ହୋଷ୍ଟଙ୍କୁ ପଚାରନ୍ତୁ।',gtNet:'ସଂଯୋଗ ନାହିଁ। ଏହି ପରୀକ୍ଷା ହୋଷ୍ଟ ନିୟନ୍ତ୍ରଣ କରୁଛନ୍ତି, ତେଣୁ ଆରମ୍ଭ କରିବାକୁ ଇଣ୍ଟରନେଟ୍ ଆବଶ୍ୟକ।',gtOpen:m=>`ପରୀକ୍ଷା ଖୋଲା ଅଛି — ପ୍ରାୟ ${m} ମିନିଟ୍ ମଧ୍ୟରେ ବନ୍ଦ ହେବ। ତା' ପୂର୍ବରୁ ଶେଷ କରନ୍ତୁ।`,gtShort:'ପରୀକ୍ଷା ଶୀଘ୍ର ବନ୍ଦ ହେବ, ତେଣୁ ବର୍ତ୍ତମାନ ଆରମ୍ଭ କରାଯାଇପାରିବ ନାହିଁ।',gtEnded:'ସମୟ ସରିଲା — ହୋଷ୍ଟ ପରୀକ୍ଷା ବନ୍ଦ କଲେ। ଆପଣଙ୍କ ଉତ୍ତର ଜମା ହେଲା।',gtWaitShort:'ହୋଷ୍ଟ ଏପର୍ଯ୍ୟନ୍ତ ପରୀକ୍ଷା ଆରମ୍ଭ କରିନାହାଁନ୍ତି। ଦୟାକରି ଅପେକ୍ଷା କରନ୍ତୁ।',lvNeed:'୪ ଅଙ୍କର କୋଡ୍ ଏବଂ ଆପଣଙ୍କ ନାମ ଦିଅନ୍ତୁ।',lvOpt:'(ଇଚ୍ଛାଧୀନ)'});
 Object.assign(L.hi,{
 lvJoinT:'लाइव सत्र में शामिल हों',lvJoinD:'होस्ट द्वारा दिखाया गया कोड दर्ज करें',lvBack:'लाइव सत्र पर लौटें',lvCode:'सत्र कोड',lvBtn:'शामिल हों',lvLeave:'सत्र छोड़ें',
 lvYouJoined:'आप जुड़ गए',lvWait:'आप जुड़ गए! होस्ट के शुरू करने की प्रतीक्षा…',lvJoined:n=>`${n} जुड़े`,lvLocked:'उत्तर सहेजा गया। टाइमर खत्म होने तक आप इसे बदल सकते हैं।',lvLocked0:'उत्तर सहेजा गया। होस्ट के प्रश्न बंद करने तक आप इसे बदल सकते हैं।',lvNext:'अगले प्रश्न की प्रतीक्षा…',
 lvTimeUp:'समय समाप्त',lvRight:'सही!',lvWrong:'गलत',lvNoAns:'आपने उत्तर नहीं दिया',lvBoard:'लीडरबोर्ड',lvPaused:'होस्ट ने सत्र रोका है',lvRank:(r,n)=>`आपकी रैंक: ${n} में से ${r}`,
 lvNoSes:'इस कोड का कोई लाइव सत्र नहीं है।',lvEnd0:'यह सत्र समाप्त हो चुका है।',lvEnded:'सत्र समाप्त',lvScore:'आपका स्कोर',lvLate:'बहुत देर हो गई — प्रश्न बंद है',
-lvNoLive:'इस परीक्षा का कोई लाइव सत्र अभी नहीं चल रहा। होस्ट से पूछें, या कोड दिखने पर दर्ज करें।',lvNet:'कनेक्शन नहीं — फिर कोशिश करें',lvOffl:'लाइव सत्र के लिए इंटरनेट चाहिए।',lvNeed:'4 अंकों का कोड और अपना नाम दर्ज करें।',lvOpt:'(वैकल्पिक)'});
+lvNoLive:'इस परीक्षा का कोई लाइव सत्र अभी नहीं चल रहा। होस्ट से पूछें, या कोड दिखने पर दर्ज करें।',lvNet:'कनेक्शन नहीं — फिर कोशिश करें',lvOffl:'लाइव सत्र के लिए इंटरनेट चाहिए।',gtWaitT:'होस्ट की प्रतीक्षा',gtWaitD:'होस्ट के शुरू करते ही परीक्षा इसी स्क्रीन पर अपने आप खुल जाएगी। यह पेज खुला रखें।',gtClosedT:'यह परीक्षा बंद है',gtClosedD:'होस्ट ने यह परीक्षा बंद कर दी है, इसलिए नए प्रयास स्वीकार नहीं हो रहे। कृपया होस्ट से पूछें।',gtNet:'कनेक्शन नहीं। यह परीक्षा होस्ट नियंत्रित करता है, इसलिए शुरू करने के लिए इंटरनेट चाहिए।',gtOpen:m=>`परीक्षा खुली है — लगभग ${m} मिनट में बंद होगी। उससे पहले पूरी करें।`,gtShort:'परीक्षा जल्दी बंद होने वाली है, इसलिए अभी शुरू नहीं की जा सकती।',gtEnded:'समय समाप्त — होस्ट ने परीक्षा बंद कर दी। आपके उत्तर जमा हो गए।',gtWaitShort:'होस्ट ने अभी परीक्षा शुरू नहीं की है। कृपया प्रतीक्षा करें।',lvNeed:'4 अंकों का कोड और अपना नाम दर्ज करें।',lvOpt:'(वैकल्पिक)'});
 
 (function(){const s=document.createElement('style');s.textContent=`
 .lvo{position:relative;display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-bottom:10px;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;overflow:hidden}
@@ -52,7 +52,7 @@ button.lvo{cursor:pointer}
 `;document.head.appendChild(s)})();
 
 const LVK='kq_live',lvE=encodeURIComponent;
-let LVS=null,lvT=null,lvTick=null,lvSt=null,lvOff=0,lvKey='',lvPend=null,lvBusy=false,lvTU=false,lvFailN=0;
+let gtT=null,ntT=null,ntTick=null,LVS=null,lvT=null,lvTick=null,lvSt=null,lvOff=0,lvKey='',lvPend=null,lvBusy=false,lvTU=false,lvFailN=0;
 try{LVS=JSON.parse(localStorage.getItem(LVK))}catch(e){}
 const lvSave=()=>{try{LVS?localStorage.setItem(LVK,JSON.stringify(LVS)):localStorage.removeItem(LVK)}catch(e){}};
 const lvPost=b=>fetch(CFG.SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)}).then(r=>r.json());
@@ -62,7 +62,7 @@ const lvNow=()=>Date.now()+lvOff;
 const lvPct=(a,b)=>b?Math.round(a/b*100):0;
 
 /* stop every live loop; called by view() and cover() in app.js when the person leaves a live screen */
-function liveStopAll(){clearTimeout(lvT);clearInterval(lvTick);lvT=lvTick=null;clearTimeout(lhT);clearInterval(lhTick);lhT=lhTick=null}
+function liveStopAll(){clearTimeout(lvT);clearInterval(lvTick);lvT=lvTick=null;clearTimeout(lhT);clearInterval(lhTick);lhT=lhTick=null;clearTimeout(gtT);gtT=null;clearTimeout(ntT);clearInterval(ntTick);ntT=ntTick=null}
 
 /* ---------- participant: join ---------- */
 function liveJoin(code){
@@ -225,7 +225,7 @@ function hostLogin(g,msg){
   let st=null;try{st=JSON.parse(sessionStorage.getItem('kq_host'))}catch(e){}
   if(st&&st.pin&&!msg&&(!g||st.g===g||st.role==='super')){lhP=st.pin;lhMode='host';hostHome(g||st.g);return}
   const nm=g?gName(g):'';
-  app.innerHTML=`<h1>Live host${nm?' — '+esc(nm):''}</h1><p class="sub">Enter your host PIN to run a live session${nm?' of this test':''}.</p>
+  app.innerHTML=`<h1>Test host${nm?' — '+esc(nm):''}</h1><p class="sub">Enter your host PIN to start and close this test: the normal test (QR) and live sessions.</p>
   <div class="card"><label for="hp">Host PIN</label><div class="pinrow"><input id="hp" type="password" autocomplete="off" autocapitalize="off"><button type="button" class="ibtn" id="hpv" aria-label="Show PIN">${EYE}</button></div>
   <p class="err" id="he">${esc(msg||'')}</p><button class="btn" id="hgo">Continue</button></div><button class="btn ghost" id="hhm">${t('toHome')}</button>`;
   $('hhm').onclick=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()};
@@ -249,14 +249,16 @@ function hostLogin(g,msg){
 }
 async function hostHome(g){
   cur=hostHome;view();lhMode='host';lhG=g;
-  app.innerHTML=`<h1>Live host</h1><p class="sub"><b>${esc(gName(g))}</b></p><div class="card" id="lvbox"><p class="note">Loading…</p></div>
+  app.innerHTML=`<h1>Test host</h1><p class="sub"><b>${esc(gName(g))}</b></p>
+  <h2 class="lvh2">Normal test — you start and close it (everyone works on their own phone)</h2><div class="card" id="ntbox"><p class="note">Loading…</p></div>
+  <h2 class="lvh2">Live session — you control the questions</h2><div class="card" id="lvbox"><p class="note">Loading…</p></div>
   <h2 class="lvh2">Participants' QR (always joins the live session of this test)</h2>
   <div class="card" style="text-align:center">${lhQr(lhBase()+'#join='+g,170)}<p class="link">${esc(lhBase()+'#join='+g)}</p>
   <p class="note">Print or show this QR once. Whenever a session of this test is running, scanning it opens the join form with the code already filled in. Each session also shows its own 4-digit code and QR.</p></div>
   <button class="btn ghost" id="hout">Sign out</button>`;
   $('hout').onclick=()=>{lhP='';try{sessionStorage.removeItem('kq_host')}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()};
   await Promise.all([syncBank(),syncExam()]);                      // newest questions and group assignments
-  if(cur===hostHome)lhForm($('lvbox'),g);
+  if(cur===hostHome){ntStart($('ntbox'),g);lhForm($('lvbox'),g)}
 }
 
 /* the form: choose the set, what participants see, a time limit, Start. only = one test (host) or null (Super admin: all tests) */
@@ -333,10 +335,11 @@ function adminLive(){
   lhForm(box,null);
   const base=lhBase();
   box.insertAdjacentHTML('beforeend',`<h3 class="gh">Separate hosts (the Super admin does not need to be involved)</h3>
-  <p class="note" style="text-align:left;margin-top:0">Each test has its own <b>live host PIN</b> (set in the script as <code>HOST_PIN_KY</code>, <code>HOST_PIN_OT</code>, <code>HOST_PIN_NQ</code>). A host signs in with the <b>host link / QR</b>, can run live sessions of that test only (no results, no settings), and several tests can be live at the same time. The <b>participant QR</b> stays the same for every session of a test: people scan it, and it joins whatever is live.</p>
+  <p class="note" style="text-align:left;margin-top:0">Each test has its own <b>live host PIN</b> (set in the script as <code>HOST_PIN_KY</code>, <code>HOST_PIN_OT</code>, <code>HOST_PIN_NQ</code>). A host signs in with the <b>host link / QR</b>, can <b>start and close the normal test</b> of that test (with a time limit) and run its live sessions — nothing else (no results, no settings) — and several tests can run at the same time. The <b>participant QR</b> stays the same for every session of a test: people scan it, and it joins whatever is live.</p>
   <div class="lvlinks">${GROUPS.map(G=>`<div class="sharebox"><b>${esc(G.n)}</b>
     <div class="row2" style="align-items:start"><div><p class="note" style="margin:8px 0 0">Host sign-in</p>${lhQr(base+'#host='+G.id,120)}<button class="rvbtn" data-copy="${esc(base+'#host='+G.id)}">Copy link</button></div>
-    <div><p class="note" style="margin:8px 0 0">Participants join</p>${lhQr(base+'#join='+G.id,120)}<button class="rvbtn" data-copy="${esc(base+'#join='+G.id)}">Copy link</button></div></div></div>`).join('')}</div>`);
+    <div><p class="note" style="margin:8px 0 0">Live: participants join</p>${lhQr(base+'#join='+G.id,120)}<button class="rvbtn" data-copy="${esc(base+'#join='+G.id)}">Copy link</button></div></div>
+    <div style="margin-top:10px"><p class="note" style="margin:8px 0 0">Normal test: participants scan to start (the host opens it)</p>${lhQr(base+'#test='+G.id,120)}<button class="rvbtn" data-copy="${esc(base+'#test='+G.id)}">Copy link</button></div></div>`).join('')}</div>`);
   box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyLink(b.dataset.copy));
 }
 
@@ -411,4 +414,114 @@ function lhDraw(){
   arm('lhd','discard','Tap again — nothing will be saved');
   $('lhx').onclick=lhBack;
   lhTimer();
+}
+
+
+/* ====================== NORMAL TEST WITH A HOST GATE ======================
+   The host of a test starts and closes the normal (self-paced) test. Participants who scan #test=ky|ot|nq (or tap the test on the home
+   screen) see "Waiting for the host" until it is started, then the usual start form; their paper is capped at the host's end time.
+   No gate (host control off) = the test works as before. A phone that has seen a gate and is offline cannot start (it cannot ask the host). */
+const GK='kq_gate_';
+const gtCached=g=>{try{return !!localStorage.getItem(GK+g)}catch(e){return false}};
+async function gateFetch(g){
+  const j=await Promise.race([lvGet('action=testgate&g='+g),new Promise((_,r)=>setTimeout(()=>r(new Error('slow')),5000))]);
+  if(!j||!j.ok)throw new Error('bad');
+  try{j.gate?localStorage.setItem(GK+g,'1'):localStorage.removeItem(GK+g)}catch(e){}
+  j.end=j.gate&&j.state==='open'?j.closesAt-(j.now-Date.now()):0;          // the host's end time on this phone's clock
+  return j;
+}
+async function gateStart(g){                                               // called when the person taps Start examination; null = blocked
+  if(!CFG.SUBMIT_URL)return{end:0};
+  const el=$('e');let j;
+  try{j=await gateFetch(g)}catch(e){
+    if(gtCached(g)){if(el)el.textContent=t('gtNet');return null}
+    return{end:0}}
+  if(!j.gate)return{end:0};
+  if(j.state==='wait'){if(el)el.textContent=t('gtWaitShort');return null}
+  if(j.state!=='open'){if(el)el.textContent=t('gtClosedT');return null}
+  if(j.end-Date.now()<5000){if(el)el.textContent=t('gtShort');return null}
+  return{end:j.end};
+}
+async function openTest(g){
+  cur=openTest;view();delete app.dataset.gt;app.innerHTML='<p class="lvwait">…</p>';
+  if(navigator.onLine)await Promise.race([Promise.all([syncExam(),syncBank()]),new Promise(r=>setTimeout(r,2500))]);   // newest questions / paper choice
+  if(cur!==openTest)return;
+  if(!setsOf(g).length){home();toast(t('closedT'));return}
+  gateStep(g);
+}
+async function gateStep(g){
+  clearTimeout(gtT);if(cur!==openTest)return;
+  if(!CFG.SUBMIT_URL){landing(g);return}
+  let j;
+  try{j=await gateFetch(g)}catch(e){
+    if(gtCached(g)){gateScreen(g,'net');gtT=setTimeout(()=>gateStep(g),4000);return}
+    landing(g);return}
+  if(cur!==openTest)return;
+  if(!j.gate){landing(g);return}
+  if(j.state==='open'&&j.end-Date.now()>5000){
+    landing(g);const rem=Math.max(1,Math.round((j.end-Date.now())/60000)),s=app.querySelector('.sub');
+    if(s)s.insertAdjacentHTML('afterend',`<p class="note" style="text-align:left">${t('gtOpen',rem)}</p>`);return}
+  const kind=j.state==='wait'?'wait':'closed';
+  gateScreen(g,kind);
+  gtT=setTimeout(()=>gateStep(g),kind==='wait'?3000:8000);
+}
+function gateScreen(g,kind){
+  if(app.dataset.gt===kind)return;app.dataset.gt=kind;                       // draw once, keep polling quietly
+  const T={wait:['gtWaitT','gtWaitD','⏳'],closed:['gtClosedT','gtClosedD','🔒'],net:[null,'gtNet','📡']}[kind];
+  app.innerHTML=`<h1>${T[0]?t(T[0]):esc(gName(g))}</h1><div class="card" style="text-align:center"><p style="font-size:44px;margin:4px 0">${T[2]}</p>
+  <p class="sub" style="margin:0 0 6px"><b>${esc(gName(g))}</b></p><p class="lvwait">${t(T[1])}</p></div>
+  <button class="btn ghost" id="gth">${t('toHome')}</button>`;
+  $('gth').onclick=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()};
+}
+
+/* ---- host: the Normal test card ---- */
+let ntS=null,ntOff=0,ntKey='',ntBusy=false;
+function ntStart(box,g){
+  if(!box)return;
+  const url=lhBase()+'#test='+g;ntS=null;ntKey='';ntBusy=false;
+  box.innerHTML=`<div style="text-align:center">${lhQr(url,170)}<p class="link">${esc(url)}</p><button class="rvbtn" id="ntc">Copy link</button></div><div id="ntst"><p class="note">Loading…</p></div>`;
+  $('ntc').onclick=()=>copyLink(url);
+  ntLoop(g);clearInterval(ntTick);ntTick=setInterval(ntClock,500);
+}
+async function ntLoop(g){
+  clearTimeout(ntT);if(cur!==hostHome)return;
+  try{
+    const j=await lvGet('action=testhost&g='+g+'&pin='+lvE(lhPin()));
+    if(!j.ok){const b=$('ntst');if(b)b.innerHTML=`<p class="err">${esc(j.error||'Could not load.')}</p>`;ntKey='';ntT=setTimeout(()=>ntLoop(g),6000);return}
+    ntOff=j.now-Date.now();ntS=j;
+    const key=JSON.stringify([j.gate,j.state,j.id,j.closesAt,j.submitted]);
+    if(key!==ntKey||!$('ntst').children.length){ntKey=key;ntDraw(g)}
+  }catch(e){}
+  ntT=setTimeout(()=>ntLoop(g),3000);
+}
+function ntClock(){
+  const s=ntS,e=$('ntcd');if(!s||!e||s.state!=='open')return;
+  const r=Math.max(0,Math.ceil((s.closesAt-(Date.now()+ntOff))/1000));
+  e.textContent=String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0');
+}
+async function ntCtl(g,op,btn,mins){
+  if(ntBusy)return;ntBusy=true;if(btn)btn.disabled=true;
+  try{const j=await lvPost({action:'testCtl',pin:lhPin(),g,op,mins});if(!j.ok)toast(j.error||'Failed')}catch(e){toast('No connection — try again')}
+  ntBusy=false;ntKey='';ntLoop(g);
+}
+function ntDraw(g){
+  const s=ntS,box=$('ntst');if(!s||!box)return;
+  const old=$('ntmin')?$('ntmin').value:null,mv=old||String(s.gate&&s.mins?s.mins:30);
+  const minBox=`<label for="ntmin">Time limit for the whole test, in minutes</label><input id="ntmin" type="text" inputmode="numeric" value="${esc(mv)}" style="max-width:140px">
+    <p class="note" style="text-align:left;margin:4px 0 10px">The test closes by itself when this time is over; answers not given stay blank. Each question still has its own ${CFG.SECONDS}-second timer.</p>`;
+  let h='';
+  if(!s.gate)h=`<p class="note" style="text-align:left;margin-top:12px"><b>Host control is off.</b> Anyone who scans the QR can start the test at any time. Start it yourself, or open a waiting room first so people wait until you tap Start.</p>${minBox}<button class="btn" id="nts">Start test now</button><button class="btn ghost" id="ntw">Open waiting room first</button>`;
+  else if(s.state==='wait')h=`<p class="lvmsg na">Waiting room is open</p><p class="note" style="text-align:center">People who scan the QR now see “Waiting for the host”. Their test opens by itself when you tap Start.</p>${minBox}<button class="btn" id="nts">Start test now</button><button class="btn ghost" id="ntr">Turn off host control</button>`;
+  else if(s.state==='open')h=`<p class="lvmsg ok">Test is open</p><div class="lvbig" id="ntcd" style="text-align:center">--:--</div><p class="note" style="text-align:center">Closes automatically · <b>${s.submitted||0}</b> submitted so far</p><div class="row2"><button class="btn ghost" id="nte">+5 minutes</button><button class="btn ghost" id="ntx">Close test now</button></div>`;
+  else h=`<p class="lvmsg no">Test is closed</p><p class="note" style="text-align:center"><b>${s.submitted||0}</b> submitted. People who scan now see “This test is closed”.</p>${minBox}<button class="btn" id="nts">Start again</button><button class="btn ghost" id="ntr">Turn off host control</button>`;
+  box.innerHTML=h;
+  const mins=()=>{const m=parseInt($('ntmin').value,10);if(!(m>=1&&m<=600)){toast('Enter minutes from 1 to 600');return 0}return m};
+  const on=(id,f)=>{const b=$(id);if(b)b.onclick=()=>f(b)};
+  const arm=(id,op,msg)=>on(id,b=>{if(b.dataset.s){ntCtl(g,op,b)}else{const lab=b.innerHTML;b.dataset.s=1;b.textContent=msg;setTimeout(()=>{if(b.isConnected){delete b.dataset.s;b.innerHTML=lab}},4000)}});
+  on('nts',b=>{const m=mins();if(m)ntCtl(g,'start',b,m)});
+  on('ntw',b=>{const m=mins();if(m)ntCtl(g,'prepare',b,m)});
+  on('nte',b=>ntCtl(g,'extend',b,5));
+  arm('ntx','close','Tap again to close the test');
+  arm('ntr','release','Tap again — anyone can then start the test');
+  ntClock();
 }

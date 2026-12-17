@@ -136,3 +136,14 @@ As soon as a participant joins, their phone shows a **✓ You joined** message (
 
 ## Admin PIN scope
 `ADMIN_PIN` is view-only for the **Kayakalp Assessor Exam only**: Results, Facility-wise average, All results, per-person Review and Answer keys show Kayakalp attempts and sets only, enforced in the script (a Review of another test's attempt is refused). `ADMIN_PIN_OT` / `ADMIN_PIN_NQ` do the same for Other Training / NQAS OSCE; `SUPER_PIN` sees everything.
+
+## Normal test started and closed by the test's host (QR)
+The **host PIN of a test** (`HOST_PIN_KY`, `HOST_PIN_OT`, `HOST_PIN_NQ` - the same PIN that runs its live sessions; the Super admin PIN also works) can start and close that test's normal, self-paced test. No Super admin needed.
+1. **Sign in:** `<app link>#host=ky` (or `ot`, `nq`) and the PIN. The host page has a **Normal test** card above the Live session card.
+2. **Permanent test QR:** `<app link>#test=ky|ot|nq`. Print or project it once. (Admin > Live session also lists it.)
+3. **Open a waiting room (optional):** *Open waiting room first*. People who scan, or tap the test on the home screen, see **Waiting for the host** and the test opens on their screen by itself when you start it.
+4. **Start:** type the **time limit for the whole test in minutes** and tap **Start test now**. The start form opens for everyone; their paper stops at the host's end time (each question keeps its own 60-second timer). A note says how many minutes are left.
+5. **While open:** a live countdown, the number submitted so far, **+5 minutes** and **Close test now** (two taps).
+6. **Stops by itself:** when the time is over the script reports the test as closed. People still answering are **auto-submitted** with what they have answered (unanswered = blank) and see "Time is up"; new scans see **This test is closed**. Results arrive in the normal Results tab.
+7. **After closing:** *Start again* (new time limit) or *Turn off host control* (the test then works as before: anyone can start it any time). Host control is **off** until a host opens a waiting room or starts the test, so existing behaviour does not change.
+Notes: a phone that has seen a host-controlled test needs internet to start it (it has to ask the host); with no host control everything still works offline. The end time is checked on the phone, using the server clock, so it is a practical, not tamper-proof, limit. **Needs:** the updated `Kayakalp_Results_Code.gs` as a New version (new actions `testgate`, `testhost`, `testCtl`) plus the new `app.js`, `live.js`, `sw.js`.

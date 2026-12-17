@@ -231,10 +231,10 @@ function home(){
   <button class="btn" id="inst" hidden>${t('install')}</button>
   ${ios?`<p class="note">${t('ios')}</p>`:''}
   <button class="btn ghost" id="cv">${t('toCover')}</button>`;
-  $('m1').onclick=()=>setsOf('ky').length?landing('ky'):toast(t('closedT'));
-  $('m3').onclick=()=>setsOf('ot').length?landing('ot'):toast(t('closedT'));
+  $('m1').onclick=()=>setsOf('ky').length?openTest('ky'):toast(t('closedT'));
+  $('m3').onclick=()=>setsOf('ot').length?openTest('ot'):toast(t('closedT'));
   $('mlv').onclick=()=>liveEntry();
-  $('m2').onclick=()=>setsOf('nq').length?landing('nq'):toast(t('closedT'));
+  $('m2').onclick=()=>setsOf('nq').length?openTest('nq'):toast(t('closedT'));
   $('cv').onclick=()=>{try{sessionStorage.removeItem('kq_seen')}catch(e){}cover()};
   const b=$('inst');b.hidden=!deferred||standalone();
   b.onclick=doInstall;
@@ -256,7 +256,8 @@ function landing(grp){
     const n=g('n'),d=g('d'),f=g('f');
     if(!n||!d||!f){$('e').textContent=t('err');return}
     if(navigator.onLine){$('go').disabled=true;await Promise.race([Promise.all([syncExam(),syncBank()]),new Promise(r=>setTimeout(r,2500))]);$('go').disabled=false}   // pick up the admin's latest choice (max 2.5 s)
-    const p=makePaper(LG);S={stage:'exam',n,d,f,p,i:0,a:{},dl:Date.now()+CFG.SECONDS*1000,t0:Date.now()};save();run();
+    const gs=await gateStart(LG);if(!gs){$('go').disabled=false;return}          // host-controlled test: waiting / closed / needs internet
+    const p=makePaper(LG);S={stage:'exam',n,d,f,p,i:0,a:{},dl:Date.now()+CFG.SECONDS*1000,t0:Date.now(),end:gs.end||0};save();run();
   };
 }
 
@@ -349,6 +350,7 @@ function fibOk(it,v){
 function run(){view();shown=-1;clearInterval(timer);tick();timer=setInterval(tick,250)}
 function tick(){
   const n=S.p.items.length,now=Date.now();
+  if(S.end&&now>=S.end){toast(t('gtEnded'));finish();return}                      // the host's time limit is over: submit what is answered
   while(S.i<n&&now>=S.dl){S.i++;S.dl+=CFG.SECONDS*1000}
   if(S.i>=n){finish();return}
   if(shown!==S.i){save();draw()}
@@ -927,7 +929,8 @@ function csv(){
 }
 const joinHash=()=>{const m=/^#join(?:=(\d{4}|ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
 const hostHash=()=>{const m=/^#host(?:=(ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
-addEventListener('hashchange',()=>{if(location.hash==='#admin')admin();else if(hostHash()!==null)hostLogin(hostHash());else if(joinHash()!==null)liveEntry(joinHash())});
+const testHash=()=>{const m=/^#test=(ky|ot|nq)$/.exec(location.hash);return m?m[1]:''};                // permanent QR of a normal test
+addEventListener('hashchange',()=>{if(location.hash==='#admin')admin();else if(hostHash()!==null)hostLogin(hostHash());else if(joinHash()!==null)liveEntry(joinHash());else if(testHash())openTest(testHash())});
 
 /* ---------- start ---------- */
 applyLang();flush();syncBank();syncExam();
@@ -935,6 +938,7 @@ if(location.hash==='#admin')admin();
 else if(hostHash()!==null)hostLogin(hostHash());
 else if(joinHash()!==null)liveEntry(joinHash());
 else if(LVS)liveRun();
-else if(S&&S.stage==='exam')run();
+else if(S&&S.stage==='exam')run();                                   // an exam in progress always resumes first
+else if(testHash())openTest(testHash());
 else if(S&&S.stage==='done')result();
 else{let seen=false;try{seen=sessionStorage.getItem('kq_seen')}catch(e){}seen?home():cover()}
