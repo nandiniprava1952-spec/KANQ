@@ -389,21 +389,28 @@ function testGate_(p) {                             // public
   if (!LV_PREFIX[g]) return json_({ ok: false, error: 'Unknown test.' });
   return json_(tgView_(g));
 }
-function tgSubmitted_(g, since) {                   // how many normal-test results arrived since the gate opened (last 600 rows)
-  if (!since) return 0;
+function tgRows_(g, since) {                        // normal-test result rows of this test that arrived since the gate opened (last 600 rows)
+  if (!since) return [];
   const sh = getSheet_(), last = sh.getLastRow();
-  if (last < 2) return 0;
+  if (last < 2) return [];
   const first = Math.max(2, last - 599), n = last - first + 1;
   const vals = sh.getRange(first, 1, n, 12).getValues();
   let cfg = {}; try { cfg = JSON.parse(PropertiesService.getScriptProperties().getProperty('examcfg') || '{}'); } catch (e) {}
-  let c = 0;
-  vals.forEach(v => {
+  return vals.filter(v => {
     const t = v[0] instanceof Date ? v[0].getTime() : new Date(v[0]).getTime();
-    if (!(t >= since) || /^Live /.test(String(v[4]))) return;
+    if (!(t >= since) || /^Live /.test(String(v[4]))) return false;
     const tt = v[11] ? String(v[11]) : (String(v[4]) === 'Mixed' ? 'ky' : ((cfg.groups && cfg.groups[String(v[4])]) || (String(v[4]) === 'G' ? 'ot' : 'ky')));
-    if (tt === g) c++;
+    return tt === g;
   });
-  return c;
+}
+function tgSubmitted_(g, since) { return tgRows_(g, since).length; }
+/* results summary for the HOST screen of a closed normal test: top 10 with names + every score (the phone works out average and pass / not passed) */
+function tgResults_(g, since) {
+  const list = tgRows_(g, since).map(v => ({ n: String(v[1] || ''), f: String(v[3] || ''), t: Number(v[7]) || 0, m: Number(v[8]) || 0 }));
+  list.sort((x, y) => y.t - x.t || x.n.localeCompare(y.n));
+  let rk = 0, prev = null;
+  list.forEach((r, i) => { if (!prev || prev.t !== r.t) rk = i + 1; r.r = rk; prev = r; });
+  return { top: list.slice(0, 10).map(r => [r.n, r.f, r.t, r.m, r.r]), scores: list.map(r => [r.t, r.m]) };
 }
 function testHost_(p) {                             // host screen
   const g = String(p.g || '');
@@ -411,6 +418,7 @@ function testHost_(p) {                             // host screen
   if (bad) return json_({ ok: false, error: bad });
   const out = tgView_(g);
   out.submitted = out.gate ? tgSubmitted_(g, out.openedAt) : 0;
+  if (out.gate && out.state === 'closed' && out.openedAt) out.results = tgResults_(g, out.openedAt);   // host only: top 10, scores
   return json_(out);
 }
 function testCtl_(d) {                              // POST, runs under the script lock

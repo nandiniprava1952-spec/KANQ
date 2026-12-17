@@ -545,7 +545,7 @@ async function ntLoop(g){
     const j=await lvGet('action=testhost&g='+g+'&pin='+lvE(lhPin()));
     if(!j.ok){const b=$('ntst');if(b)b.innerHTML=`<p class="err">${esc(j.error||'Could not load.')}</p>`;ntKey='';ntT=setTimeout(()=>ntLoop(g),6000);return}
     ntOff=j.now-Date.now();ntS=j;
-    const key=JSON.stringify([j.gate,j.free,j.state,j.id,j.closesAt,j.submitted]);
+    const key=JSON.stringify([j.gate,j.free,j.state,j.id,j.closesAt,j.submitted,j.results&&j.results.scores.length]);
     if(key!==ntKey||!$('ntst').children.length){ntKey=key;ntDraw(g)}
   }catch(e){}
   ntT=setTimeout(()=>ntLoop(g),3000);
@@ -561,7 +561,7 @@ function ntClock(){
    Participants start whenever they like and get their questions shuffled, so this is a sample of what they see, not a copy of one phone.
    It lives outside #ntst, so the console refreshing every few seconds does not disturb it. */
 let nvS={set:'',idx:-1};
-const ntvOn=()=>!!(ntS&&ntS.gate&&ntS.state==='open');
+const ntvOn=()=>false;      // the host screen no longer shows the participants' questions for the normal test (QR, countdown and counts only)
 const ntvItems=set=>{const B=BANK[set];return B?[...B.mcq.map(x=>({t:'m',q:x.q,o:x.o})),...B.fib.map(x=>({t:'f',q:x.q}))]:[]};
 function ntvDraw(g){
   const box=$('ntqbox'),grid=$('ntgrid');if(!box)return;
@@ -596,6 +596,21 @@ async function ntCtl(g,op,btn,mins){
   try{const j=await lvPost({action:'testCtl',pin:lhPin(),g,op,mins});if(!j.ok)toast(j.error||'Failed')}catch(e){toast('No connection — try again')}
   ntBusy=false;ntKey='';ntLoop(g);
 }
+/* host: results of a CLOSED normal test (top 10 with names, average, Passed / Not passed). Shown to the host only. */
+function ntResults(s){
+  const R=s.results;if(!R||!R.scores||!R.scores.length)return `<p class="note" style="text-align:center;margin:10px 0 0">No results have arrived yet.</p>`;
+  const n=R.scores.length,pass=R.scores.filter(x=>isPass(x[0],x[1]||30)).length;
+  const avg=R.scores.reduce((a,x)=>a+(x[1]?x[0]/x[1]*100:0),0)/n,avgS=R.scores.reduce((a,x)=>a+x[0],0)/n,mx=R.scores[0][1]||0;
+  const row=r=>{const ps=isPass(r[2],r[3]||30);return `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line,rgba(128,128,128,.25))"><b style="min-width:2em">${r[4]}</b><span style="flex:1;min-width:0;text-align:left;overflow-wrap:anywhere">${esc(r[0])}${r[1]?`<small style="display:block;opacity:.7">${esc(r[1])}</small>`:''}</span><span style="white-space:nowrap"><b>${r[2]}</b> / ${r[3]}</span><span style="background:var(${ps?'--ok':'--bad'});color:#fff;border-radius:999px;padding:1px 10px;font-weight:700">${ps?'✓':'✗'}</span></div>`};
+  return `<div style="margin-top:14px;text-align:left"><h3 style="margin:0 0 8px;font-size:17px">Results (host only)</h3>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;text-align:center">
+    <div class="card" style="flex:1;min-width:90px;margin:0;padding:10px"><div style="font-size:24px;font-weight:700">${n}</div><small>submitted</small></div>
+    <div class="card" style="flex:1;min-width:90px;margin:0;padding:10px"><div style="font-size:24px;font-weight:700">${f1(avg)}%</div><small>average (${f1(avgS)} / ${mx})</small></div>
+    <div class="card" style="flex:1;min-width:90px;margin:0;padding:10px"><div style="font-size:24px;font-weight:700;color:var(--ok,#1a7f45)">${pass}</div><small>Passed</small></div>
+    <div class="card" style="flex:1;min-width:90px;margin:0;padding:10px"><div style="font-size:24px;font-weight:700;color:var(--bad,#c0392b)">${n-pass}</div><small>Not passed</small></div></div>
+  <h3 style="margin:14px 0 2px;font-size:17px">Top ${Math.min(10,R.top.length)}</h3>${R.top.map(row).join('')}
+  <p class="note" style="margin:8px 0 0">Late submissions from phones that were offline can still add to these numbers.</p></div>`;
+}
 function ntDraw(g){
   const s=ntS,box=$('ntst');if(!s||!box)return;
   const old=$('ntmin')?$('ntmin').value:null,mv=old||String(s.gate&&s.mins?s.mins:30);
@@ -606,7 +621,7 @@ function ntDraw(g){
   else if(!s.gate)h=`<p class="lvmsg na">🔒 Locked for participants</p><p class="note" style="text-align:center">The test shows a padlock on the home screen and the QR waits. Open a waiting room, start the test now, or open it for everyone.</p>${minBox}<button class="btn" id="nts">Start test now</button><button class="btn ghost" id="ntw">Open waiting room first</button><button class="btn ghost" id="ntr">Open for everyone (no time limit)</button>`;
   else if(s.state==='wait')h=`<p class="lvmsg na">Waiting room is open</p><p class="note" style="text-align:center">People who scan the QR now see “Waiting for the host”. Their test opens by itself when you tap Start.</p>${minBox}<button class="btn" id="nts">Start test now</button><button class="btn ghost" id="ntr">Open for everyone (no time limit)</button><button class="btn ghost" id="ntl">Lock the test</button>`;
   else if(s.state==='open')h=`<p class="lvmsg ok">Test is open</p><div class="lvbig" id="ntcd" style="text-align:center">--:--</div><p class="note" style="text-align:center">Closes automatically · <b>${s.submitted||0}</b> submitted so far</p><div class="row2"><button class="btn ghost" id="nte">+5 minutes</button><button class="btn ghost" id="ntx">Close test now</button></div>`;
-  else h=`<p class="lvmsg no">Test is closed</p><p class="note" style="text-align:center"><b>${s.submitted||0}</b> submitted. People who scan now see “This test is closed”.</p>${minBox}<button class="btn" id="nts">Start again</button><button class="btn ghost" id="ntr">Open for everyone (no time limit)</button>`;
+  else h=`<p class="lvmsg no">Test is closed</p><p class="note" style="text-align:center"><b>${s.submitted||0}</b> submitted. People who scan now see “This test is closed”.</p>${ntResults(s)}${minBox}<button class="btn" id="nts">Start again</button><button class="btn ghost" id="ntr">Open for everyone (no time limit)</button>`;
   box.innerHTML=h;
   ntvDraw(g);
   const mins=()=>{const m=parseInt($('ntmin').value,10);if(!(m>=1&&m<=600)){toast('Enter minutes from 1 to 600');return 0}return m};

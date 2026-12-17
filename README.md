@@ -162,3 +162,10 @@ A participant's phone is **registered to one module** and cannot open the questi
 - **Effect:** the other two cards show a padlock and "Not for your group"; tapping them, their links and QRs, or a live code of another module show "This phone is registered for <module>. Other modules are not available."
 - **Ends:** after 12 hours, or when an Admin / Host signs in on that phone (right PIN needed). Clearing the browser's site data also resets it, so this is a practical lock, not tamper-proof.
 - **Needs:** the new `app.js`, `live.js`, `i18n.js` and `sw.js`. The Apps Script is unchanged.
+
+## Host screen of a normal test: no questions
+While a normal test is open, the host's **Normal test** card shows only the QR, status, countdown, the number submitted and the +5 minutes / Close buttons. The question preview (timer ring, question and options A-D) next to the QR is removed. Live sessions still show their questions to the host. **Needs:** new `live.js` and `sw.js`.
+
+## Host screen: results of a closed normal test
+When the host closes a normal test (or its time runs out), the **Normal test** card shows a **Results (host only)** block: number submitted, **average** (% and points), **Passed** and **Not passed** counts (using the app's pass mark), and the **Top 10 with names**, facility and score (✓ / ✗). It counts the results that arrived since the test was opened and updates when late submissions arrive. Participants never see it; the host PIN still cannot open the Results page itself.
+- **Needs:** the new `Kayakalp_Results_Code.gs` deployed as a **New version** (the host screen asks the script for the summary), plus `live.js` and `sw.js`.
