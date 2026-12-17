@@ -109,3 +109,38 @@ The Super admin does **not** have to run live sessions. Each test has its own **
 - `ADMIN_PIN_OT` (Other Training) and `ADMIN_PIN_NQ` (NQAS OSCE) show Results, Facility-wise average, All results with each answer review, and Answer keys for that test only. `ADMIN_PIN` still shows all tests.
 - The Results tab gets a new **Test** column. Older rows are placed by the group their set is in now; older `Mixed` rows are visible only to `ADMIN_PIN` / `SUPER_PIN`.
 - **Needs:** set the two PINs, deploy the script as a **New version**, upload `app.js`, `live.js` and `sw.js`.
+
+## Live session v5: leaderboard for the host only, after the last question
+- **Participants never see a leaderboard or a rank** (not during the quiz, not at the end). They see the question, the options / correct answer as ticked by the host, and at the end their own score, Passed / Not passed and answer review.
+- **The host screen shows the top 5 with names only after all questions are finished** (the last question is closed, or the session has ended after it). Before that, no names are shown anywhere. If the host ends the session early, no leaderboard is shown.
+- The host's **Pause** button now only freezes the timer / auto-advance (no leaderboard); **Resume** continues.
+- Works the same for Kayakalp, Other Training and NQAS OSCE hosts (`#host=ky`, `#host=ot`, `#host=nq`) and the Super admin.
+- **View-only Admin PINs per test** (unchanged, already in the script): `ADMIN_PIN` (all tests), `ADMIN_PIN_OT` (Other Training only), `ADMIN_PIN_NQ` (NQAS OSCE only). Each shows Results, Facility-wise average, All results (with each answer review) and Answer keys, and nothing else.
+- **Needs:** the new `Kayakalp_Results_Code.gs` deployed as a **New version**, plus the new `live.js` and `sw.js`. Start a new live session after updating.
+
+## Live session v6: participant names on the host screen
+- As soon as people join, the host screen lists their **names (with facility, if given)** as chips under the join code, in joining order, updating every 2 seconds.
+- While the quiz is running the host screen always shows the **Participants (N)** names under the question (no tap needed; scrolls if the list is long).
+- Names are sent to the host only; participants still do not see each other.
+- **Needs:** the new `Kayakalp_Results_Code.gs` deployed as a **New version**, plus the new `live.js` and `sw.js`.
+
+- **Participants' phones:** after joining, the waiting screen shows a green **✓ You joined** (English / Odia / Hindi) above the code, then their name and the number joined.
+
+## ADMIN_PIN is now Kayakalp-only
+- `ADMIN_PIN` is view-only for the **Kayakalp Assessor Exam** only (Results, Facility-wise average, All results with answer review, Answer keys of Kayakalp sets). Other Training and NQAS OSCE results are not shown to it; they use `ADMIN_PIN_OT` and `ADMIN_PIN_NQ`.
+- Older `Mixed` rows (no test recorded) are counted as Kayakalp. `SUPER_PIN` still sees everything.
+- **Needs:** the new `Kayakalp_Results_Code.gs` deployed as a **New version**, plus the new `app.js` and `sw.js`.
+
+## Join confirmation
+As soon as a participant joins, their phone shows a **✓ You joined** message (also when joining after the session has started); in the waiting room it stays on screen with the code and the number joined. The host screen lists every joined name (with facility) automatically, updating every 2 seconds.
+
+## Admin PIN scope
+`ADMIN_PIN` is view-only for the **Kayakalp Assessor Exam only**: Results, Facility-wise average, All results, per-person Review and Answer keys show Kayakalp attempts and sets only, enforced in the script (a Review of another test's attempt is refused). `ADMIN_PIN_OT` / `ADMIN_PIN_NQ` do the same for Other Training / NQAS OSCE; `SUPER_PIN` sees everything.
+
+## Separate hosts for the normal test (QR) - no Super admin needed
+The **same host PIN** of a test (`HOST_PIN_KY`, `HOST_PIN_OT`, `HOST_PIN_NQ`) now also runs that test's **normal, self-paced test**.
+- **Host sign-in:** `<app link>#host=ky` / `#host=ot` / `#host=nq`, type the PIN. The page has two cards: **Normal test** and **Live session**.
+- **Permanent test QR:** `<app link>#test=ky` / `#test=ot` / `#test=nq`. Print or project it once. Scanning opens that test's start form directly (name, designation, facility, then the exam on the person's own phone). If an exam is already in progress on that phone it resumes first; if the test has no set yet, the home screen opens with "not available".
+- **Choose the paper:** on the Normal test card the host picks *A random set for each person*, *One set for everyone* (choose which set of that test) or *A mixed paper from all sets* and taps **Save for this test**. Phones pick it up when they open or start the test. A host can change only the choice of his own test; questions, groups and results stay with the Super admin.
+- **Super admin:** Admin > Live session shows, for each test, the host sign-in QR, the live join QR and the new normal-test QR.
+- **Needs:** the updated `Kayakalp_Results_Code.gs` as a **New version** (new action `saveTestMode`), plus the new `app.js`, `live.js`, `sw.js`.

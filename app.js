@@ -573,7 +573,7 @@ const num=x=>Number(x)||0,adPass=r=>isPass(num(r.total),num(r.max)||30),pct=r=>n
 const fdate=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})};
 function adminLock(msg){
   cur=admin;view();app.style.maxWidth='980px';
-  app.innerHTML=`<h1>Admin</h1><p class="sub">Enter your Admin PIN (view results, for all tests or your own test) or Super admin PIN (full control).</p>
+  app.innerHTML=`<h1>Admin</h1><p class="sub">Enter your Admin PIN (view results of your own test) or Super admin PIN (full control).</p>
   <div class="card"><label for="ap">PIN</label><div class="pinrow"><input id="ap" type="password" autocomplete="off" autocapitalize="off"><button type="button" class="ibtn" id="apv" aria-pressed="false" aria-label="Show PIN" title="Show PIN">${EYE}</button></div>
   <p class="err" id="ae">${esc(msg||'')}</p><button class="btn" id="ago">View results</button></div>
   <button class="btn ghost" id="ahm">${t('toHome')}</button>`;
@@ -927,7 +927,14 @@ function csv(){
 }
 const joinHash=()=>{const m=/^#join(?:=(\d{4}|ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
 const hostHash=()=>{const m=/^#host(?:=(ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
-addEventListener('hashchange',()=>{if(location.hash==='#admin')admin();else if(hostHash()!==null)hostLogin(hostHash());else if(joinHash()!==null)liveEntry(joinHash())});
+const testHash=()=>{const m=/^#test=(ky|ot|nq)$/.exec(location.hash);return m?m[1]:''};                // permanent QR of a normal (self-paced) test
+async function openTest(g){                                                                       // scan -> that test's start form (after fetching the newest questions / set choice)
+  cur=openTest;view();app.innerHTML='<p class="sub">…</p>';
+  if(navigator.onLine)await Promise.race([Promise.all([syncExam(),syncBank()]),new Promise(r=>setTimeout(r,2500))]);
+  if(cur!==openTest)return;
+  if(setsOf(g).length)landing(g);else{home();toast(t('closedT'))}
+}
+addEventListener('hashchange',()=>{if(location.hash==='#admin')admin();else if(hostHash()!==null)hostLogin(hostHash());else if(joinHash()!==null)liveEntry(joinHash());else if(testHash())openTest(testHash())});
 
 /* ---------- start ---------- */
 applyLang();flush();syncBank();syncExam();
@@ -935,6 +942,7 @@ if(location.hash==='#admin')admin();
 else if(hostHash()!==null)hostLogin(hostHash());
 else if(joinHash()!==null)liveEntry(joinHash());
 else if(LVS)liveRun();
-else if(S&&S.stage==='exam')run();
+else if(S&&S.stage==='exam')run();                                   // an exam in progress always resumes first
+else if(testHash())openTest(testHash());
 else if(S&&S.stage==='done')result();
 else{let seen=false;try{seen=sessionStorage.getItem('kq_seen')}catch(e){}seen?home():cover()}
