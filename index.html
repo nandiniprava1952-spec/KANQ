@@ -165,6 +165,10 @@ main h1::after{content:"";display:block;width:44px;height:4px;border-radius:4px;
 .cover h1 small{color:#ffc069;opacity:1;font-weight:600}
 .gsel{width:100%;padding:8px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
 .gh{font-size:16px;margin:18px 0 6px}
+.ntgrid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.ntgrid.two{grid-template-columns:minmax(230px,320px) minmax(0,1fr);align-items:start}}
+.ntvc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.ntr .opt{cursor:default}
 </style>
 </head>
 <body>

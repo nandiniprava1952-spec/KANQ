@@ -248,7 +248,7 @@ function hostLogin(g,msg){
   $('hgo').onclick=go;$('hp').onkeydown=e=>{if(e.key==='Enter')go()};
 }
 async function hostHome(g){
-  cur=hostHome;view();lhMode='host';lhG=g;
+  cur=hostHome;view();app.style.maxWidth='980px';lhMode='host';lhG=g;
   app.innerHTML=`<h1>Test host</h1><p class="sub"><b>${esc(gName(g))}</b></p>
   <h2 class="lvh2">Normal test — you start and close it (everyone works on their own phone)</h2><div class="card" id="ntbox"><p class="note">Loading…</p></div>
   <h2 class="lvh2">Live session — you control the questions</h2><div class="card" id="lvbox"><p class="note">Loading…</p></div>
@@ -501,8 +501,8 @@ function gateScreen(g,kind){
 let ntS=null,ntOff=0,ntKey='',ntBusy=false;
 function ntStart(box,g){
   if(!box)return;
-  const url=lhBase()+'#test='+g;ntS=null;ntKey='';ntBusy=false;nqS={on:false,set:'',i:0,rev:false};
-  box.innerHTML=`<div style="text-align:center">${lhQr(url,170)}<p class="link">${esc(url)}</p><button class="rvbtn" id="ntc">Copy link</button></div><div id="ntst"><p class="note">Loading…</p></div><div id="ntqbox"></div>`;
+  const url=lhBase()+'#test='+g;ntS=null;ntKey='';ntBusy=false;nvS={set:'',idx:-1};
+  box.innerHTML=`<div class="ntgrid" id="ntgrid"><div class="ntl"><div style="text-align:center">${lhQr(url,170)}<p class="link">${esc(url)}</p><button class="rvbtn" id="ntc">Copy link</button></div><div id="ntst"><p class="note">Loading…</p></div></div><div class="ntr" id="ntqbox"></div></div>`;
   $('ntc').onclick=()=>copyLink(url);
   ntLoop(g);clearInterval(ntTick);ntTick=setInterval(ntClock,500);
 }
@@ -518,34 +518,45 @@ async function ntLoop(g){
   ntT=setTimeout(()=>ntLoop(g),3000);
 }
 function ntClock(){
+  ntvTick();
   const s=ntS,e=$('ntcd');if(!s||!e||s.state!=='open')return;
   const r=Math.max(0,Math.ceil((s.closesAt-(Date.now()+ntOff))/1000));
   e.textContent=String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0');
 }
-/* host's question screen: the questions of this test's set, one at a time, big enough to show the room (the host's own view; participants keep their own shuffled paper).
-   It lives outside #ntst, so the console refreshing every few seconds does not reset it. */
-let nqS={on:false,set:'',i:0,rev:false};
-function ntqDraw(g){
-  const box=$('ntqbox');if(!box)return;
-  if(!nqS.on){box.innerHTML='';return}
+/* host: the participants' exam screen (timer ring, question, options A-D) to the right of the QR code while the test is open.
+   It runs on the host's clock: question 1 when the test was opened, then the next one every CFG.SECONDS, in the set's original order.
+   Participants start whenever they like and get their questions shuffled, so this is a sample of what they see, not a copy of one phone.
+   It lives outside #ntst, so the console refreshing every few seconds does not disturb it. */
+let nvS={set:'',idx:-1};
+const ntvOn=()=>!!(ntS&&ntS.gate&&ntS.state==='open');
+const ntvItems=set=>{const B=BANK[set];return B?[...B.mcq.map(x=>({t:'m',q:x.q,o:x.o})),...B.fib.map(x=>({t:'f',q:x.q}))]:[]};
+function ntvDraw(g){
+  const box=$('ntqbox'),grid=$('ntgrid');if(!box)return;
+  const on=ntvOn();if(grid)grid.classList.toggle('two',on);
+  if(!on){box.innerHTML='';nvS.idx=-1;return}
   const ks=setsOf(g);
-  if(!ks.length){box.innerHTML='<p class="note">No question set is assigned to this test.</p>';return}
-  const m=modeOf(g);if(!ks.includes(nqS.set))nqS.set=(m.mode==='set'&&ks.includes(m.set))?m.set:ks[0];
-  const B=BANK[nqS.set],its=[...B.mcq.map(x=>({t:'m',q:x.q,o:x.o,a:x.a})),...B.fib.map(x=>({t:'f',q:x.q,a:x.a,alt:x.alt||[]}))],n=its.length;
-  nqS.i=Math.max(0,Math.min(n-1,nqS.i));const it=its[nqS.i];
-  const q=esc(it.q).replace(/_{3,}/g,'<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
-  const body=it.t==='m'
-    ?`<ul class="kopts">${it.o.map((o,j)=>`<li class="${nqS.rev&&j===it.a?'ko':''}"><b>${'ABCD'[j]}</b>${esc(o)}${nqS.rev&&j===it.a?' ✓':''}</li>`).join('')}</ul>`
-    :(nqS.rev?`<p class="rva ok" style="font-size:20px">Answer: <b>${esc(it.a)}</b></p>${it.alt.length?`<p class="kalt">Also accepted: ${it.alt.map(esc).join(', ')}</p>`:''}`:'<p class="note" style="text-align:left">Fill in the blank</p>');
-  box.innerHTML=`<div class="card" style="margin-top:14px">${ks.length>1?`<label class="note" for="ntqs" style="display:block;text-align:left">Set shown</label><select id="ntqs" class="gsel" style="margin-bottom:8px">${ks.map(k=>`<option value="${esc(k)}"${k===nqS.set?' selected':''}>Set ${esc(k)}</option>`).join('')}</select>`:''}
-    <p class="note" style="text-align:left;margin:0 0 6px">Question ${nqS.i+1} of ${n} · Set ${esc(nqS.set)}. Participants get their questions in a shuffled order.</p>
-    <div class="q">${q}</div>${body}
-    <div class="row2"><button class="btn ghost" id="ntqb"${nqS.i===0?' disabled':''}>◀ Previous</button><button class="btn ghost" id="ntqf"${nqS.i>=n-1?' disabled':''}>Next ▶</button></div>
-    <button class="btn" id="ntqr">${nqS.rev?'Hide answer':'Show answer'}</button></div>`;
-  const sel=$('ntqs');if(sel)sel.onchange=()=>{nqS.set=sel.value;nqS.i=0;nqS.rev=false;ntqDraw(g)};
-  $('ntqb').onclick=()=>{nqS.i--;nqS.rev=false;ntqDraw(g)};
-  $('ntqf').onclick=()=>{nqS.i++;nqS.rev=false;ntqDraw(g)};
-  $('ntqr').onclick=()=>{nqS.rev=!nqS.rev;ntqDraw(g)};
+  if(!ks.length){box.innerHTML='<div class="ntvc"><p class="note">No question set is assigned to this test.</p></div>';return}
+  const m=modeOf(g);if(!ks.includes(nvS.set))nvS.set=(m.mode==='set'&&ks.includes(m.set))?m.set:ks[0];
+  if(!$('ntvb')){
+    box.innerHTML=`<div class="ntvc">${ks.length>1?`<label class="note" for="ntqs" style="display:block;text-align:left;margin:0 0 4px">Set shown</label><select id="ntqs" class="gsel" style="margin-bottom:12px">${ks.map(k=>`<option value="${esc(k)}"${k===nvS.set?' selected':''}>Set ${esc(k)}</option>`).join('')}</select>`:''}<div id="ntvb"></div>
+      <p class="note" style="text-align:left;margin:12px 0 0">Sample of the participants' screen: questions in order, ${CFG.SECONDS} seconds each, from the moment you opened the test. Participants start when they like and get a shuffled order.</p></div>`;
+    const sel=$('ntqs');if(sel)sel.onchange=()=>{nvS.set=sel.value;nvS.idx=-1;ntvTick()};
+  }
+  ntvTick();
+}
+function ntvTick(){
+  const b=$('ntvb');if(!b||!ntvOn())return;
+  const its=ntvItems(nvS.set),n=its.length;if(!n)return;
+  const ms=CFG.SECONDS*1000,el=Math.max(0,Date.now()+ntOff-ntS.openedAt),idx=Math.floor(el/ms);
+  if(idx>=n){if(nvS.idx!==-2){nvS.idx=-2;b.innerHTML=`<p class="note" style="text-align:center">All ${n} questions have been shown (${CFG.SECONDS} seconds each).</p>`}return}
+  if(nvS.idx!==idx){
+    nvS.idx=idx;const it=its[idx],q=esc(it.q).replace(/_{3,}/g,'<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
+    b.innerHTML=`<div class="top"><div class="bar"><i style="width:${idx/n*100}%"></i></div><div class="meta">${t('of',idx+1,n)}</div></div>
+    <div class="ring" id="ntring"><svg width="96" height="96" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg><b></b></div>
+    <div class="q">${q}</div>${it.t==='m'?it.o.map((o,k)=>`<div class="opt"><span>${'ABCD'[k]}</span>${esc(o)}</div>`).join(''):`<div class="opt" style="color:var(--mute)">${t('ph')}</div>`}`;
+  }
+  const rem=ms-(el%ms),r=$('ntring');if(!r)return;
+  r.querySelector('.fg').style.strokeDashoffset=276.46*(1-rem/ms);r.querySelector('b').textContent=Math.ceil(rem/1000);r.classList.toggle('low',rem<=8000);
 }
 async function ntCtl(g,op,btn,mins){
   if(ntBusy)return;ntBusy=true;if(btn)btn.disabled=true;
@@ -562,11 +573,8 @@ function ntDraw(g){
   else if(s.state==='wait')h=`<p class="lvmsg na">Waiting room is open</p><p class="note" style="text-align:center">People who scan the QR now see “Waiting for the host”. Their test opens by itself when you tap Start.</p>${minBox}<button class="btn" id="nts">Start test now</button><button class="btn ghost" id="ntr">Turn off host control</button>`;
   else if(s.state==='open')h=`<p class="lvmsg ok">Test is open</p><div class="lvbig" id="ntcd" style="text-align:center">--:--</div><p class="note" style="text-align:center">Closes automatically · <b>${s.submitted||0}</b> submitted so far</p><div class="row2"><button class="btn ghost" id="nte">+5 minutes</button><button class="btn ghost" id="ntx">Close test now</button></div>`;
   else h=`<p class="lvmsg no">Test is closed</p><p class="note" style="text-align:center"><b>${s.submitted||0}</b> submitted. People who scan now see “This test is closed”.</p>${minBox}<button class="btn" id="nts">Start again</button><button class="btn ghost" id="ntr">Turn off host control</button>`;
-  if(s.state!=='open'&&s.state!=='closed')nqS.on=false;
-  if(s.gate&&(s.state==='open'||s.state==='closed'))h+=`<button class="btn ghost" id="ntq" style="margin-top:10px">${nqS.on?'Hide questions':'Show questions on this screen'}</button>`;
   box.innerHTML=h;
-  const qb=$('ntq');if(qb)qb.onclick=()=>{nqS.on=!nqS.on;qb.textContent=nqS.on?'Hide questions':'Show questions on this screen';ntqDraw(g)};
-  ntqDraw(g);
+  ntvDraw(g);
   const mins=()=>{const m=parseInt($('ntmin').value,10);if(!(m>=1&&m<=600)){toast('Enter minutes from 1 to 600');return 0}return m};
   const on=(id,f)=>{const b=$(id);if(b)b.onclick=()=>f(b)};
   const arm=(id,op,msg)=>on(id,b=>{if(b.dataset.s){ntCtl(g,op,b)}else{const lab=b.innerHTML;b.dataset.s=1;b.textContent=msg;setTimeout(()=>{if(b.isConnected){delete b.dataset.s;b.innerHTML=lab}},4000)}});
