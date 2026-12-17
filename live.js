@@ -7,19 +7,22 @@ lvJoinT:'Join live session',lvJoinD:'Enter the code shown by the host',lvBack:'R
 lvYouJoined:'You joined',lvWait:'You are in! Waiting for the host to start…',lvJoined:n=>`${n} joined`,lvLocked:'Answer saved. You can change it until the timer ends.',lvLocked0:'Answer saved. You can change it until the host closes the question.',lvNext:'Waiting for the next question…',
 lvTimeUp:'Time is up',lvRight:'Correct!',lvWrong:'Not correct',lvNoAns:'You did not answer',lvBoard:'Leaderboard',lvPaused:'Paused by the host',lvRank:(r,n)=>`Your rank: ${r} of ${n}`,
 lvNoSes:'No live session with this code.',lvEnd0:'This session has already finished.',lvEnded:'Session finished',lvScore:'Your score',lvLate:'Too late — the question is closed',
-lvNoLive:'No live session is running for this test right now. Ask the host, or enter the code when it is shown.',lvNet:'No connection — try again',lvOffl:'Live sessions need an internet connection.',gtWaitT:'Waiting for the host',gtWaitD:'The test will open on this screen by itself as soon as the host starts it. Keep this page open.',gtClosedT:'This test is closed',gtClosedD:'The host has closed this test, so it is no longer accepting new attempts. Please ask the host.',gtNet:'No connection. This test is controlled by the host, so you need internet to start it.',gtOpen:m=>`Test is open — it closes in about ${m} min. Finish before then.`,gtShort:'The test is about to close, so it cannot be started now.',gtEnded:'Time is up — the host closed the test. Your answers were submitted.',gtWaitShort:'The host has not started the test yet. Please wait.',lvNeed:'Enter the 4-digit code and your name.',lvOpt:'(optional)'});
+lvNoLive:'No live session is running for this test right now. Ask the host, or enter the code when it is shown.',lvNet:'No connection — try again',lvOffl:'Live sessions need an internet connection.',gtWaitT:'Waiting for the host',gtWaitD:'The test will open on this screen by itself as soon as the host starts it. Keep this page open.',gtClosedT:'This test is closed',gtClosedD:'The host has closed this test, so it is no longer accepting new attempts. Please ask the host.',gtNet:'No connection. This test is controlled by the host, so you need internet to start it.',gtOpen:m=>`Test is open — it closes in about ${m} min. Finish before then.`,gtShort:'The test is about to close, so it cannot be started now.',gtEnded:'Time is up — the host closed the test. Your answers were submitted.',gtWaitShort:'The host has not started the test yet. Please wait.',lvNeed:'Enter the 4-digit code and your name.',lvOpt:'(optional)',
+lockedLiveD:'Locked — opens when your host starts a live session',lockedLiveT:'Joining is locked. It opens when your host starts a live session. Connect to the internet to check.',lockedD:'Locked — your host will open this test',lockedT:'This test is locked. Your host will open it. Connect to the internet to check.',gtLockT:'This test is locked',gtLockD:'Your host has not opened this test yet. This page opens it by itself as soon as the host does.'});
 Object.assign(L.od,{
 lvJoinT:'ଲାଇଭ୍ ସେସନ୍‌ରେ ଯୋଗ ଦିଅନ୍ତୁ',lvJoinD:'ହୋଷ୍ଟ ଦେଖାଇଥିବା କୋଡ୍ ଦିଅନ୍ତୁ',lvBack:'ଲାଇଭ୍ ସେସନ୍‌କୁ ଫେରନ୍ତୁ',lvCode:'ସେସନ୍ କୋଡ୍',lvBtn:'ଯୋଗ ଦିଅନ୍ତୁ',lvLeave:'ସେସନ୍ ଛାଡ଼ନ୍ତୁ',
 lvYouJoined:'ଆପଣ ଯୋଗ ଦେଇଛନ୍ତି',lvWait:'ଆପଣ ଯୋଗ ଦେଇଛନ୍ତି! ହୋଷ୍ଟ ଆରମ୍ଭ କରିବା ପାଇଁ ଅପେକ୍ଷା…',lvJoined:n=>`${n} ଜଣ ଯୋଗ ଦେଇଛନ୍ତି`,lvLocked:'ଉତ୍ତର ସେଭ୍ ହେଲା। ଟାଇମର୍ ଶେଷ ନହେବା ପର୍ଯ୍ୟନ୍ତ ଆପଣ ଏହାକୁ ବଦଳାଇପାରିବେ।',lvLocked0:'ଉତ୍ତର ସେଭ୍ ହେଲା। ହୋଷ୍ଟ ପ୍ରଶ୍ନ ବନ୍ଦ କରିବା ପର୍ଯ୍ୟନ୍ତ ଆପଣ ଏହାକୁ ବଦଳାଇପାରିବେ।',lvNext:'ପରବର୍ତ୍ତୀ ପ୍ରଶ୍ନ ପାଇଁ ଅପେକ୍ଷା…',
 lvTimeUp:'ସମୟ ସରିଲା',lvRight:'ସଠିକ୍!',lvWrong:'ଠିକ୍ ନୁହେଁ',lvNoAns:'ଆପଣ ଉତ୍ତର ଦେଇନାହାଁନ୍ତି',lvBoard:'ଲିଡର୍‌ବୋର୍ଡ',lvPaused:'ହୋଷ୍ଟ ବିରତି ଦେଇଛନ୍ତି',lvRank:(r,n)=>`ଆପଣଙ୍କ ସ୍ଥାନ: ${n} ମଧ୍ୟରୁ ${r}`,
 lvNoSes:'ଏହି କୋଡ୍‌ର କୌଣସି ଲାଇଭ୍ ସେସନ୍ ନାହିଁ।',lvEnd0:'ଏହି ସେସନ୍ ପୂର୍ବରୁ ସମାପ୍ତ ହୋଇଛି।',lvEnded:'ସେସନ୍ ସମାପ୍ତ',lvScore:'ଆପଣଙ୍କ ସ୍କୋର',lvLate:'ବହୁତ ଡେରି — ପ୍ରଶ୍ନ ବନ୍ଦ ହୋଇଯାଇଛି',
-lvNoLive:'ଏହି ପରୀକ୍ଷା ପାଇଁ ବର୍ତ୍ତମାନ କୌଣସି ଲାଇଭ୍ ସେସନ୍ ଚାଲିନାହିଁ। ହୋଷ୍ଟଙ୍କୁ ପଚାରନ୍ତୁ, କିମ୍ବା କୋଡ୍ ଦେଖାଇବା ପରେ ଦିଅନ୍ତୁ।',lvNet:'ସଂଯୋଗ ନାହିଁ — ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ',lvOffl:'ଲାଇଭ୍ ସେସନ୍ ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଆବଶ୍ୟକ।',gtWaitT:'ହୋଷ୍ଟଙ୍କ ଆରମ୍ଭ ପାଇଁ ଅପେକ୍ଷା',gtWaitD:'ହୋଷ୍ଟ ଆରମ୍ଭ କରିବା ମାତ୍ରେ ପରୀକ୍ଷା ଏହି ସ୍କ୍ରିନ୍‌ରେ ନିଜେ ଖୋଲିଯିବ। ଏହି ପୃଷ୍ଠା ଖୋଲା ରଖନ୍ତୁ।',gtClosedT:'ଏହି ପରୀକ୍ଷା ବନ୍ଦ ହୋଇଛି',gtClosedD:'ହୋଷ୍ଟ ଏହି ପରୀକ୍ଷା ବନ୍ଦ କରିଛନ୍ତି, ତେଣୁ ନୂଆ ପ୍ରୟାସ ଗ୍ରହଣ ହେଉନାହିଁ। ଦୟାକରି ହୋଷ୍ଟଙ୍କୁ ପଚାରନ୍ତୁ।',gtNet:'ସଂଯୋଗ ନାହିଁ। ଏହି ପରୀକ୍ଷା ହୋଷ୍ଟ ନିୟନ୍ତ୍ରଣ କରୁଛନ୍ତି, ତେଣୁ ଆରମ୍ଭ କରିବାକୁ ଇଣ୍ଟରନେଟ୍ ଆବଶ୍ୟକ।',gtOpen:m=>`ପରୀକ୍ଷା ଖୋଲା ଅଛି — ପ୍ରାୟ ${m} ମିନିଟ୍ ମଧ୍ୟରେ ବନ୍ଦ ହେବ। ତା' ପୂର୍ବରୁ ଶେଷ କରନ୍ତୁ।`,gtShort:'ପରୀକ୍ଷା ଶୀଘ୍ର ବନ୍ଦ ହେବ, ତେଣୁ ବର୍ତ୍ତମାନ ଆରମ୍ଭ କରାଯାଇପାରିବ ନାହିଁ।',gtEnded:'ସମୟ ସରିଲା — ହୋଷ୍ଟ ପରୀକ୍ଷା ବନ୍ଦ କଲେ। ଆପଣଙ୍କ ଉତ୍ତର ଜମା ହେଲା।',gtWaitShort:'ହୋଷ୍ଟ ଏପର୍ଯ୍ୟନ୍ତ ପରୀକ୍ଷା ଆରମ୍ଭ କରିନାହାଁନ୍ତି। ଦୟାକରି ଅପେକ୍ଷା କରନ୍ତୁ।',lvNeed:'୪ ଅଙ୍କର କୋଡ୍ ଏବଂ ଆପଣଙ୍କ ନାମ ଦିଅନ୍ତୁ।',lvOpt:'(ଇଚ୍ଛାଧୀନ)'});
+lvNoLive:'ଏହି ପରୀକ୍ଷା ପାଇଁ ବର୍ତ୍ତମାନ କୌଣସି ଲାଇଭ୍ ସେସନ୍ ଚାଲିନାହିଁ। ହୋଷ୍ଟଙ୍କୁ ପଚାରନ୍ତୁ, କିମ୍ବା କୋଡ୍ ଦେଖାଇବା ପରେ ଦିଅନ୍ତୁ।',lvNet:'ସଂଯୋଗ ନାହିଁ — ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ',lvOffl:'ଲାଇଭ୍ ସେସନ୍ ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଆବଶ୍ୟକ।',gtWaitT:'ହୋଷ୍ଟଙ୍କ ଆରମ୍ଭ ପାଇଁ ଅପେକ୍ଷା',gtWaitD:'ହୋଷ୍ଟ ଆରମ୍ଭ କରିବା ମାତ୍ରେ ପରୀକ୍ଷା ଏହି ସ୍କ୍ରିନ୍‌ରେ ନିଜେ ଖୋଲିଯିବ। ଏହି ପୃଷ୍ଠା ଖୋଲା ରଖନ୍ତୁ।',gtClosedT:'ଏହି ପରୀକ୍ଷା ବନ୍ଦ ହୋଇଛି',gtClosedD:'ହୋଷ୍ଟ ଏହି ପରୀକ୍ଷା ବନ୍ଦ କରିଛନ୍ତି, ତେଣୁ ନୂଆ ପ୍ରୟାସ ଗ୍ରହଣ ହେଉନାହିଁ। ଦୟାକରି ହୋଷ୍ଟଙ୍କୁ ପଚାରନ୍ତୁ।',gtNet:'ସଂଯୋଗ ନାହିଁ। ଏହି ପରୀକ୍ଷା ହୋଷ୍ଟ ନିୟନ୍ତ୍ରଣ କରୁଛନ୍ତି, ତେଣୁ ଆରମ୍ଭ କରିବାକୁ ଇଣ୍ଟରନେଟ୍ ଆବଶ୍ୟକ।',gtOpen:m=>`ପରୀକ୍ଷା ଖୋଲା ଅଛି — ପ୍ରାୟ ${m} ମିନିଟ୍ ମଧ୍ୟରେ ବନ୍ଦ ହେବ। ତା' ପୂର୍ବରୁ ଶେଷ କରନ୍ତୁ।`,gtShort:'ପରୀକ୍ଷା ଶୀଘ୍ର ବନ୍ଦ ହେବ, ତେଣୁ ବର୍ତ୍ତମାନ ଆରମ୍ଭ କରାଯାଇପାରିବ ନାହିଁ।',gtEnded:'ସମୟ ସରିଲା — ହୋଷ୍ଟ ପରୀକ୍ଷା ବନ୍ଦ କଲେ। ଆପଣଙ୍କ ଉତ୍ତର ଜମା ହେଲା।',gtWaitShort:'ହୋଷ୍ଟ ଏପର୍ଯ୍ୟନ୍ତ ପରୀକ୍ଷା ଆରମ୍ଭ କରିନାହାଁନ୍ତି। ଦୟାକରି ଅପେକ୍ଷା କରନ୍ତୁ।',lvNeed:'୪ ଅଙ୍କର କୋଡ୍ ଏବଂ ଆପଣଙ୍କ ନାମ ଦିଅନ୍ତୁ।',lvOpt:'(ଇଚ୍ଛାଧୀନ)',
+lockedLiveD:'ବନ୍ଦ — ହୋଷ୍ଟ ଲାଇଭ୍ ସେସନ୍ ଆରମ୍ଭ କଲେ ଖୋଲିବ',lockedLiveT:'ଯୋଗଦାନ ବନ୍ଦ ଅଛି। ହୋଷ୍ଟ ଲାଇଭ୍ ସେସନ୍ ଆରମ୍ଭ କଲେ ଖୋଲିବ। ଯାଞ୍ଚ ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଚାଲୁ ରଖନ୍ତୁ।',lockedD:'ବନ୍ଦ — ହୋଷ୍ଟ ଖୋଲିଲେ ଖୋଲିବ',lockedT:'ଏହି ପରୀକ୍ଷା ବନ୍ଦ ଅଛି। ହୋଷ୍ଟ ଏହାକୁ ଖୋଲିବେ। ଯାଞ୍ଚ ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଚାଲୁ ରଖନ୍ତୁ।',gtLockT:'ଏହି ପରୀକ୍ଷା ବନ୍ଦ ଅଛି',gtLockD:'ହୋଷ୍ଟ ଏପର୍ଯ୍ୟନ୍ତ ଏହି ପରୀକ୍ଷା ଖୋଲିନାହାଁନ୍ତି। ହୋଷ୍ଟ ଖୋଲିବା ମାତ୍ରେ ଏହି ପୃଷ୍ଠା ନିଜେ ଖୋଲିଯିବ।'});
 Object.assign(L.hi,{
 lvJoinT:'लाइव सत्र में शामिल हों',lvJoinD:'होस्ट द्वारा दिखाया गया कोड दर्ज करें',lvBack:'लाइव सत्र पर लौटें',lvCode:'सत्र कोड',lvBtn:'शामिल हों',lvLeave:'सत्र छोड़ें',
 lvYouJoined:'आप जुड़ गए',lvWait:'आप जुड़ गए! होस्ट के शुरू करने की प्रतीक्षा…',lvJoined:n=>`${n} जुड़े`,lvLocked:'उत्तर सहेजा गया। टाइमर खत्म होने तक आप इसे बदल सकते हैं।',lvLocked0:'उत्तर सहेजा गया। होस्ट के प्रश्न बंद करने तक आप इसे बदल सकते हैं।',lvNext:'अगले प्रश्न की प्रतीक्षा…',
 lvTimeUp:'समय समाप्त',lvRight:'सही!',lvWrong:'गलत',lvNoAns:'आपने उत्तर नहीं दिया',lvBoard:'लीडरबोर्ड',lvPaused:'होस्ट ने सत्र रोका है',lvRank:(r,n)=>`आपकी रैंक: ${n} में से ${r}`,
 lvNoSes:'इस कोड का कोई लाइव सत्र नहीं है।',lvEnd0:'यह सत्र समाप्त हो चुका है।',lvEnded:'सत्र समाप्त',lvScore:'आपका स्कोर',lvLate:'बहुत देर हो गई — प्रश्न बंद है',
-lvNoLive:'इस परीक्षा का कोई लाइव सत्र अभी नहीं चल रहा। होस्ट से पूछें, या कोड दिखने पर दर्ज करें।',lvNet:'कनेक्शन नहीं — फिर कोशिश करें',lvOffl:'लाइव सत्र के लिए इंटरनेट चाहिए।',gtWaitT:'होस्ट की प्रतीक्षा',gtWaitD:'होस्ट के शुरू करते ही परीक्षा इसी स्क्रीन पर अपने आप खुल जाएगी। यह पेज खुला रखें।',gtClosedT:'यह परीक्षा बंद है',gtClosedD:'होस्ट ने यह परीक्षा बंद कर दी है, इसलिए नए प्रयास स्वीकार नहीं हो रहे। कृपया होस्ट से पूछें।',gtNet:'कनेक्शन नहीं। यह परीक्षा होस्ट नियंत्रित करता है, इसलिए शुरू करने के लिए इंटरनेट चाहिए।',gtOpen:m=>`परीक्षा खुली है — लगभग ${m} मिनट में बंद होगी। उससे पहले पूरी करें।`,gtShort:'परीक्षा जल्दी बंद होने वाली है, इसलिए अभी शुरू नहीं की जा सकती।',gtEnded:'समय समाप्त — होस्ट ने परीक्षा बंद कर दी। आपके उत्तर जमा हो गए।',gtWaitShort:'होस्ट ने अभी परीक्षा शुरू नहीं की है। कृपया प्रतीक्षा करें।',lvNeed:'4 अंकों का कोड और अपना नाम दर्ज करें।',lvOpt:'(वैकल्पिक)'});
+lvNoLive:'इस परीक्षा का कोई लाइव सत्र अभी नहीं चल रहा। होस्ट से पूछें, या कोड दिखने पर दर्ज करें।',lvNet:'कनेक्शन नहीं — फिर कोशिश करें',lvOffl:'लाइव सत्र के लिए इंटरनेट चाहिए।',gtWaitT:'होस्ट की प्रतीक्षा',gtWaitD:'होस्ट के शुरू करते ही परीक्षा इसी स्क्रीन पर अपने आप खुल जाएगी। यह पेज खुला रखें।',gtClosedT:'यह परीक्षा बंद है',gtClosedD:'होस्ट ने यह परीक्षा बंद कर दी है, इसलिए नए प्रयास स्वीकार नहीं हो रहे। कृपया होस्ट से पूछें।',gtNet:'कनेक्शन नहीं। यह परीक्षा होस्ट नियंत्रित करता है, इसलिए शुरू करने के लिए इंटरनेट चाहिए।',gtOpen:m=>`परीक्षा खुली है — लगभग ${m} मिनट में बंद होगी। उससे पहले पूरी करें।`,gtShort:'परीक्षा जल्दी बंद होने वाली है, इसलिए अभी शुरू नहीं की जा सकती।',gtEnded:'समय समाप्त — होस्ट ने परीक्षा बंद कर दी। आपके उत्तर जमा हो गए।',gtWaitShort:'होस्ट ने अभी परीक्षा शुरू नहीं की है। कृपया प्रतीक्षा करें।',lvNeed:'4 अंकों का कोड और अपना नाम दर्ज करें।',lvOpt:'(वैकल्पिक)',
+lockedLiveD:'बंद — होस्ट के लाइव सत्र शुरू करने पर खुलेगा',lockedLiveT:'शामिल होना बंद है। होस्ट के लाइव सत्र शुरू करने पर खुलेगा। जाँचने के लिए इंटरनेट चालू रखें।',lockedD:'बंद — होस्ट के खोलने पर खुलेगा',lockedT:'यह परीक्षा बंद है। होस्ट इसे खोलेंगे। जाँचने के लिए इंटरनेट चालू रखें।',gtLockT:'यह परीक्षा बंद है',gtLockD:'होस्ट ने अभी यह परीक्षा नहीं खोली है। होस्ट के खोलते ही यह पेज अपने आप खुल जाएगा।'});
 
 (function(){const s=document.createElement('style');s.textContent=`
 .lvo{position:relative;display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-bottom:10px;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;overflow:hidden}
@@ -47,6 +50,7 @@ button.lvo{cursor:pointer}
 .lvck{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:15px;font-weight:400}
 .lvck input{margin-top:4px;width:18px;height:18px;flex:none}
 .lvlinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:10px;text-align:center}
+.mod.lock{opacity:.7}.mod.soon{opacity:.6}.mod .lk{margin-left:auto;flex:none;width:22px;height:22px;color:var(--mute)}
 .lvhost{display:grid;grid-template-columns:1fr;gap:16px}
 @media(min-width:820px){.lvhost.two{grid-template-columns:3fr 2fr}}
 `;document.head.appendChild(s)})();
@@ -62,7 +66,7 @@ const lvNow=()=>Date.now()+lvOff;
 const lvPct=(a,b)=>b?Math.round(a/b*100):0;
 
 /* stop every live loop; called by view() and cover() in app.js when the person leaves a live screen */
-function liveStopAll(){clearTimeout(lvT);clearInterval(lvTick);lvT=lvTick=null;clearTimeout(lhT);clearInterval(lhTick);lhT=lhTick=null;clearTimeout(gtT);gtT=null;clearTimeout(ntT);clearInterval(ntTick);ntT=ntTick=null}
+function liveStopAll(){clearTimeout(lvT);clearInterval(lvTick);lvT=lvTick=null;clearTimeout(lhT);clearInterval(lhTick);lhT=lhTick=null;clearTimeout(gtT);gtT=null;clearTimeout(ntT);clearInterval(ntTick);ntT=ntTick=null;clearTimeout(hgT);hgT=null}
 
 /* ---------- participant: join ---------- */
 function liveJoin(code){
@@ -442,7 +446,7 @@ async function gwPoll(){
   try{j=await gateFetch((S.p&&S.p.g)||LG)}catch(e){gwBusy=false;return}
   gwBusy=false;
   if(!S||S.stage!=='exam'||!S.end)return;
-  if(!j.gate){S.end=0;save();clearInterval(gwT);gwT=null;return}          // host control turned off: the test is open for everybody again
+  if(!j.gate&&j.free){S.end=0;save();clearInterval(gwT);gwT=null;return}  // host opened the test for everybody: no time limit any more
   S.end=j.state==='open'?j.end:Date.now();save();                            // open: the host's current end time (also after +minutes); closed / waiting room: stop now
   if(S.end<=Date.now())tick();                                               // tick() shows "the host closed the test" and submits what is answered
 }
@@ -453,13 +457,39 @@ function gateWatch(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gwT)gwPoll()});
 addEventListener('online',()=>{if(gwT)gwPoll()});
+/* ---- home screen: modules are LOCKED for participants until the host opens the test (waiting room, Start, or Open for everyone) ---- */
+let HG=null,hgT=null,hgBusy=false,hgStale=false;
+const hgOk=g=>!CFG.SUBMIT_URL||!!(HG&&Date.now()-HG.t<120000&&HG.u[g]);
+const hgLive=()=>!CFG.SUBMIT_URL||!!LVS||!!(HG&&Date.now()-HG.t<120000&&HG.lv);        // Join live session: open while any host has a live session waiting or running (or you are already in one)
+function hmLive(){if(!hgLive()){toast(t('lockedLiveT'));hgRefresh();return}liveEntry()}
+const gOpen=j=>!!(j&&(j.free||(j.gate&&(j.state==='wait'||j.state==='open'))));
+function hmTap(g){
+  if(!setsOf(g).length){toast(t('closedT'));return}
+  if(!hgOk(g)){toast(t('lockedT'));hgRefresh();return}
+  openTest(g);
+}
+async function hgRefresh(){
+  clearTimeout(hgT);hgT=null;
+  if(hgBusy||!CFG.SUBMIT_URL||cur!==home)return;
+  hgBusy=true;let okk=false;
+  try{
+    const j=await Promise.race([lvGet('action=testgates'),new Promise((_,r)=>setTimeout(()=>r(new Error('slow')),6000))]);
+    if(j&&j.ok){
+      const u={};['ky','ot','nq'].forEach(g=>u[g]=gOpen(j.gates&&j.gates[g]));
+      const lv=!!(j.live&&(j.live.ky||j.live.ot||j.live.nq));
+      okk=true;hgStale=false;const was=JSON.stringify(HG&&[HG.u,HG.lv]);HG={t:Date.now(),u,lv};
+      if(cur===home&&was!==JSON.stringify([u,lv])){hgBusy=false;home();return}          // a padlock opened or closed: redraw the cards
+    }
+  }catch(e){}
+  hgBusy=false;
+  if(!okk&&cur===home&&HG&&!hgStale&&Date.now()-HG.t>=120000){hgStale=true;home();return}   // cannot reach the host for 2 minutes: show the padlocks
+  if(cur===home)hgT=setTimeout(hgRefresh,7000+Math.random()*2000);
+}
 async function gateStart(g){                                               // called when the person taps Start examination; null = blocked
   if(!CFG.SUBMIT_URL)return{end:0};
   const el=$('e');let j;
-  try{j=await gateFetch(g)}catch(e){
-    if(gtCached(g)){if(el)el.textContent=t('gtNet');return null}
-    return{end:0}}
-  if(!j.gate)return{end:0};
+  try{j=await gateFetch(g)}catch(e){if(el)el.textContent=t('gtNet');return null}      // cannot ask the host: stay locked
+  if(!j.gate){if(j.free)return{end:0};if(el)el.textContent=t('gtLockD');return null}
   if(j.state==='wait'){if(el)el.textContent=t('gtWaitShort');return null}
   if(j.state!=='open'){if(el)el.textContent=t('gtClosedT');return null}
   if(j.end-Date.now()<5000){if(el)el.textContent=t('gtShort');return null}
@@ -476,11 +506,9 @@ async function gateStep(g){
   clearTimeout(gtT);if(cur!==openTest)return;
   if(!CFG.SUBMIT_URL){landing(g);return}
   let j;
-  try{j=await gateFetch(g)}catch(e){
-    if(gtCached(g)){gateScreen(g,'net');gtT=setTimeout(()=>gateStep(g),4000);return}
-    landing(g);return}
+  try{j=await gateFetch(g)}catch(e){gateScreen(g,'net');gtT=setTimeout(()=>gateStep(g),4000);return}   // cannot ask the host: stay locked
   if(cur!==openTest)return;
-  if(!j.gate){landing(g);return}
+  if(!j.gate){if(j.free){landing(g);return}gateScreen(g,'lock');gtT=setTimeout(()=>gateStep(g),5000);return}
   if(j.state==='open'&&j.end-Date.now()>5000){
     landing(g);const rem=Math.max(1,Math.round((j.end-Date.now())/60000)),s=app.querySelector('.sub');
     if(s)s.insertAdjacentHTML('afterend',`<p class="note" style="text-align:left">${t('gtOpen',rem)}</p>`);return}
@@ -490,7 +518,7 @@ async function gateStep(g){
 }
 function gateScreen(g,kind){
   if(app.dataset.gt===kind)return;app.dataset.gt=kind;                       // draw once, keep polling quietly
-  const T={wait:['gtWaitT','gtWaitD','⏳'],closed:['gtClosedT','gtClosedD','🔒'],net:[null,'gtNet','📡']}[kind];
+  const T={wait:['gtWaitT','gtWaitD','⏳'],closed:['gtClosedT','gtClosedD','🔒'],lock:['gtLockT','gtLockD','🔒'],net:[null,'gtNet','📡']}[kind];
   app.innerHTML=`<h1>${T[0]?t(T[0]):esc(gName(g))}</h1><div class="card" style="text-align:center"><p style="font-size:44px;margin:4px 0">${T[2]}</p>
   <p class="sub" style="margin:0 0 6px"><b>${esc(gName(g))}</b></p><p class="lvwait">${t(T[1])}</p></div>
   <button class="btn ghost" id="gth">${t('toHome')}</button>`;
@@ -512,7 +540,7 @@ async function ntLoop(g){
     const j=await lvGet('action=testhost&g='+g+'&pin='+lvE(lhPin()));
     if(!j.ok){const b=$('ntst');if(b)b.innerHTML=`<p class="err">${esc(j.error||'Could not load.')}</p>`;ntKey='';ntT=setTimeout(()=>ntLoop(g),6000);return}
     ntOff=j.now-Date.now();ntS=j;
-    const key=JSON.stringify([j.gate,j.state,j.id,j.closesAt,j.submitted]);
+    const key=JSON.stringify([j.gate,j.free,j.state,j.id,j.closesAt,j.submitted]);
     if(key!==ntKey||!$('ntst').children.length){ntKey=key;ntDraw(g)}
   }catch(e){}
   ntT=setTimeout(()=>ntLoop(g),3000);
@@ -569,10 +597,11 @@ function ntDraw(g){
   const minBox=`<label for="ntmin">Time limit for the whole test, in minutes</label><input id="ntmin" type="text" inputmode="numeric" value="${esc(mv)}" style="max-width:140px">
     <p class="note" style="text-align:left;margin:4px 0 10px">The test closes by itself when this time is over; answers not given stay blank. Each question still has its own ${CFG.SECONDS}-second timer.</p>`;
   let h='';
-  if(!s.gate)h=`<p class="note" style="text-align:left;margin-top:12px"><b>Host control is off.</b> Anyone who scans the QR can start the test at any time. Start it yourself, or open a waiting room first so people wait until you tap Start.</p>${minBox}<button class="btn" id="nts">Start test now</button><button class="btn ghost" id="ntw">Open waiting room first</button>`;
-  else if(s.state==='wait')h=`<p class="lvmsg na">Waiting room is open</p><p class="note" style="text-align:center">People who scan the QR now see “Waiting for the host”. Their test opens by itself when you tap Start.</p>${minBox}<button class="btn" id="nts">Start test now</button><button class="btn ghost" id="ntr">Turn off host control</button>`;
+  if(!s.gate&&s.free)h=`<p class="lvmsg ok">Open for everyone</p><p class="note" style="text-align:center">Participants can start the test any time, with no host time limit.</p>${minBox}<button class="btn" id="nts">Start test now (with time limit)</button><button class="btn ghost" id="ntl">Lock the test</button>`;
+  else if(!s.gate)h=`<p class="lvmsg na">🔒 Locked for participants</p><p class="note" style="text-align:center">The test shows a padlock on the home screen and the QR waits. Open a waiting room, start the test now, or open it for everyone.</p>${minBox}<button class="btn" id="nts">Start test now</button><button class="btn ghost" id="ntw">Open waiting room first</button><button class="btn ghost" id="ntr">Open for everyone (no time limit)</button>`;
+  else if(s.state==='wait')h=`<p class="lvmsg na">Waiting room is open</p><p class="note" style="text-align:center">People who scan the QR now see “Waiting for the host”. Their test opens by itself when you tap Start.</p>${minBox}<button class="btn" id="nts">Start test now</button><button class="btn ghost" id="ntr">Open for everyone (no time limit)</button><button class="btn ghost" id="ntl">Lock the test</button>`;
   else if(s.state==='open')h=`<p class="lvmsg ok">Test is open</p><div class="lvbig" id="ntcd" style="text-align:center">--:--</div><p class="note" style="text-align:center">Closes automatically · <b>${s.submitted||0}</b> submitted so far</p><div class="row2"><button class="btn ghost" id="nte">+5 minutes</button><button class="btn ghost" id="ntx">Close test now</button></div>`;
-  else h=`<p class="lvmsg no">Test is closed</p><p class="note" style="text-align:center"><b>${s.submitted||0}</b> submitted. People who scan now see “This test is closed”.</p>${minBox}<button class="btn" id="nts">Start again</button><button class="btn ghost" id="ntr">Turn off host control</button>`;
+  else h=`<p class="lvmsg no">Test is closed</p><p class="note" style="text-align:center"><b>${s.submitted||0}</b> submitted. People who scan now see “This test is closed”.</p>${minBox}<button class="btn" id="nts">Start again</button><button class="btn ghost" id="ntr">Open for everyone (no time limit)</button>`;
   box.innerHTML=h;
   ntvDraw(g);
   const mins=()=>{const m=parseInt($('ntmin').value,10);if(!(m>=1&&m<=600)){toast('Enter minutes from 1 to 600');return 0}return m};
@@ -583,5 +612,6 @@ function ntDraw(g){
   on('nte',b=>ntCtl(g,'extend',b,5));
   arm('ntx','close','Tap again to close the test');
   arm('ntr','release','Tap again — anyone can then start the test');
+  arm('ntl','lock','Tap again to lock the test');
   ntClock();
 }

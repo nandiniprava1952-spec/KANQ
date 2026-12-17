@@ -214,7 +214,7 @@ function cover(){
   <div class="cslot"><button class="cinst" id="cinst" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>${t('install')}</button>
   <div class="pill busy cb" id="cbusy" role="status" aria-live="polite"><i></i><em style="font-style:normal"></em></div>
   ${/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone()?`<p class="chint">${t('ios')}</p>`:''}</div>
-  <div class="ver" id="ver">v1.7</div></section>`;
+  <div class="ver" id="ver">v1.9</div></section>`;
   {let c=0,tm;$('ver').onclick=()=>{c++;clearTimeout(tm);tm=setTimeout(()=>c=0,2000);if(c>=5){c=0;admin()}}}
   $('enter').onclick=()=>{try{sessionStorage.setItem('kq_seen',1)}catch(e){}home()};
   $('cinst').onclick=doInstall;paintBadge();
@@ -224,20 +224,24 @@ function home(){
   cur=home;view();
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone();
   app.innerHTML=`<h1>${t('welcome')}</h1><p class="sub">${t('choose')}</p>
-  ${[['m1','ky','m1'],['m3','ot','m3'],['m2','nq','m2']].map(([id,g,tt])=>setsOf(g).length
-    ?`<button class="mod" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m1d',CFG.SECONDS,nqText(g))}</p></div><span class="tag">${t('open')}</span></button>`
-    :`<button class="mod soon" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m3x')}</p></div><span class="tag">${t('soon')}</span></button>`).join('\n  ')}
-  <button class="mod" id="mlv"><div class="ic">LV</div><div><h2>${t(LVS?'lvBack':'lvJoinT')}</h2><p>${t('lvJoinD')}</p></div><span class="tag">${t('open')}</span></button>
+  ${[['m1','ky','m1'],['m3','ot','m3'],['m2','nq','m2']].map(([id,g,tt])=>!setsOf(g).length
+    ?`<button class="mod soon" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m3x')}</p></div></button>`
+    :hgOk(g)
+    ?`<button class="mod" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m1d',CFG.SECONDS,nqText(g))}</p></div></button>`
+    :`<button class="mod lock" id="${id}" aria-disabled="true"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('lockedD')}</p></div><svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Locked"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>`).join('\n  ')}
+  ${hgLive()?`<button class="mod" id="mlv"><div class="ic">LV</div><div><h2>${t(LVS?'lvBack':'lvJoinT')}</h2><p>${t('lvJoinD')}</p></div></button>`
+    :`<button class="mod lock" id="mlv" aria-disabled="true"><div class="ic">LV</div><div><h2>${t('lvJoinT')}</h2><p>${t('lockedLiveD')}</p></div><svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Locked"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>`}
   <button class="btn" id="inst" hidden>${t('install')}</button>
   ${ios?`<p class="note">${t('ios')}</p>`:''}
   <button class="btn ghost" id="cv">${t('toCover')}</button>`;
-  $('m1').onclick=()=>setsOf('ky').length?openTest('ky'):toast(t('closedT'));
-  $('m3').onclick=()=>setsOf('ot').length?openTest('ot'):toast(t('closedT'));
-  $('mlv').onclick=()=>liveEntry();
-  $('m2').onclick=()=>setsOf('nq').length?openTest('nq'):toast(t('closedT'));
+  $('m1').onclick=()=>hmTap('ky');
+  $('m3').onclick=()=>hmTap('ot');
+  $('mlv').onclick=()=>hmLive();
+  $('m2').onclick=()=>hmTap('nq');
   $('cv').onclick=()=>{try{sessionStorage.removeItem('kq_seen')}catch(e){}cover()};
   const b=$('inst');b.hidden=!deferred||standalone();
   b.onclick=doInstall;
+  hgRefresh();                                                    // which tests has the host opened? (padlocks)
 }
 const g=id=>$(id).value.trim();
 function landing(grp){

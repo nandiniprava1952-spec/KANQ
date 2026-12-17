@@ -21,7 +21,9 @@
  *  does not have to be involved. The three tests can run live at the same time. Join codes start with 1 = Kayakalp, 2 = Other Training, 3 = NQAS OSCE.
  *  NORMAL TEST, HOST-CONTROLLED: each test (ky / ot / nq) can have a "gate" that its own host PIN (HOST_PIN_KY / _OT / _NQ, or Super admin) drives:
  *    doPost {action:'testCtl',pin,g,op:'prepare'|'start'|'close'|'extend'|'release',mins}   doGet ?action=testgate&g= (public: waiting / open / closed)   ?action=testhost&g=&pin= (host screen)
- *    waiting room -> Start (open for `mins` minutes; the script closes it by itself when the time is over) -> closed. 'release' removes the gate (test open for everyone as before).
+ *    waiting room -> Start (open for `mins` minutes; the script closes it by itself when the time is over) -> closed.
+ *    LOCKED BY DEFAULT: a test with no gate is LOCKED for participants (padlock on the home screen). Host ops: 'prepare' (waiting room), 'start', 'close',
+ *    'release' = open for everyone (state 'free', no time limit), 'lock' = back to locked. doGet ?action=testgates returns all three gates in one call (home screen).
  *  doGet : ?action=hostlogin&pin=  (which test does this PIN host?)   ?action=livefind&g=ky|ot|nq  (is a session running? public)
  *  AUTO-ADVANCE: with a time limit and meta.auto, the script itself closes the question when the timer ends and opens the next one
  *  (after meta.gap seconds of answer reveal). Any poll triggers it, so it works even if the host screen is asleep.
@@ -103,6 +105,7 @@ function doGet(e) {
   if (p.action === 'livehost')  return liveHost_(p);
   if (p.action === 'livefind')  return liveFind_(p);
   if (p.action === 'testgate')  return testGate_(p);
+  if (p.action === 'testgates') return testGates_();
   if (p.action === 'testhost')  return testHost_(p);
   if (p.action === 'hostlogin') return hostLogin_(p);
   if (p.action !== 'results' && p.action !== 'review')
@@ -366,10 +369,20 @@ function tgWrite_(g, o) {
 }
 function tgView_(g) {                               // what everybody may know about the gate
   const o = tgRead_(g), now = Date.now();
-  if (!o) return { ok: true, gate: false, now: now };
+  if (!o) return { ok: true, gate: false, free: false, now: now };             // no gate = locked for participants
+  if (o.state === 'free') return { ok: true, gate: false, free: true, now: now };  // host opened it for everyone
   let st = o.state;
   if (st === 'open' && now >= o.closesAt) st = 'closed';
   return { ok: true, gate: true, state: st, id: o.id, mins: o.mins, openedAt: o.openedAt || 0, closesAt: o.closesAt || 0, now: now, name: LV_NAMES[g] };
+}
+function testGates_() {                             // public: the three gates + which tests have a live session waiting/running, in one call (home-screen padlocks)
+  const gates = {}, live = {};
+  for (const g in LV_PREFIX) {
+    gates[g] = tgView_(g);
+    const m = lvGet_(lvKey_('meta', g));
+    live[g] = !!m && m.phase !== 'ended';
+  }
+  return json_({ ok: true, now: Date.now(), gates: gates, live: live });
 }
 function testGate_(p) {                             // public
   const g = String(p.g || '');
@@ -408,7 +421,7 @@ function testCtl_(d) {                              // POST, runs under the scri
   const mins = Math.max(1, Math.min(600, parseInt(d.mins, 10) || 30));
   let o = tgRead_(g);
   if (op === 'prepare') {
-    if (!o || o.state === 'closed') o = { state: 'wait', id: String(now), mins: mins, openedAt: 0, closesAt: 0 };
+    if (!o || o.state === 'closed' || o.state === 'free') o = { state: 'wait', id: String(now), mins: mins, openedAt: 0, closesAt: 0 };
   } else if (op === 'start') {
     o = { state: 'open', id: String(now), mins: mins, openedAt: now, closesAt: now + mins * 60000 };
   } else if (op === 'close') {
@@ -418,7 +431,9 @@ function testCtl_(d) {                              // POST, runs under the scri
     if (!o || o.state !== 'open' || now >= o.closesAt) return json_({ ok: false, error: 'The test is not open, so time cannot be added. Start it again.' });
     o.closesAt += mins * 60000; o.mins += mins;
   } else if (op === 'release') {
-    o = null;
+    o = { state: 'free', id: String(now) };           // open for everyone, no time limit
+  } else if (op === 'lock') {
+    o = null;                                         // back to locked
   } else return json_({ ok: false, error: 'Unknown action.' });
   tgWrite_(g, o);
   return json_(tgView_(g));
