@@ -19,7 +19,6 @@
  *  - doGet  : ?action=live&code=&pid=  (participants poll)   ?action=livehost&pin=  (host screen polls)
  *  Three independent live hosts (HOST_PIN_KY / _OT / _NQ): each PIN runs live sessions of its own test only, so the Super admin
  *  does not have to be involved. The three tests can run live at the same time. Join codes start with 1 = Kayakalp, 2 = Other Training, 3 = NQAS OSCE.
- *  NORMAL TEST: doPost {action:'saveTestMode',pin,g,mode,set}  the host PIN of a test chooses random / one set / mixed for that test only.
  *  doGet : ?action=hostlogin&pin=  (which test does this PIN host?)   ?action=livefind&g=ky|ot|nq  (is a session running? public)
  *  AUTO-ADVANCE: with a time limit and meta.auto, the script itself closes the question when the timer ends and opens the next one
  *  (after meta.gap seconds of answer reveal). Any poll triggers it, so it works even if the host screen is asleep.
@@ -67,7 +66,6 @@ function doPost(e) {
     if (d.action === 'saveQuestions')  return saveQuestions_(d);
     if (d.action === 'resetQuestions') return resetQuestions_(d);
     if (d.action === 'saveConfig')     return saveConfig_(d);
-    if (d.action === 'saveTestMode')   return saveTestMode_(d);   // a test's own host PIN sets how ITS normal test is given
     if (d.action === 'liveStart')      return liveStart_(d);
     if (d.action === 'liveCtl')        return liveCtl_(d);
     if (d.action === 'liveJoin')       return liveJoin_(d);
@@ -317,30 +315,6 @@ function saveConfig_(d) {
   PropertiesService.getScriptProperties().setProperty('examcfg', JSON.stringify(c));
   CacheService.getScriptCache().remove('examcfg');
   return json_({ ok: true, mode: c.mode, set: c.set, ver: c.ver, groups: c.groups, gm: c.gm });
-}
-
-/* The host of a test (HOST_PIN_KY / _OT / _NQ, or Super admin) chooses how the normal, self-paced test of THAT test is given:
-   random set for each person, one set for everyone, or a mixed paper. Nothing else (questions, groups, other tests) can be changed with a host PIN. */
-function saveTestMode_(d) {
-  const g = String(d.g || '');
-  const bad = checkLivePin_(d.pin, g);
-  if (bad) return json_({ ok: false, error: bad });
-  const mode = String(d.mode || '');
-  if (['random', 'set', 'pool'].indexOf(mode) < 0) return json_({ ok: false, error: 'Unknown choice.' });
-  const set = mode === 'set' ? String(d.set || '').trim() : '';
-  if (mode === 'set' && (!set || set.length > 12)) return json_({ ok: false, error: 'Choose a set.' });
-  let c = {};
-  try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty('examcfg') || '{}'); } catch (e) {}
-  c.groups = c.groups || {}; c.gm = c.gm || {};
-  if (mode === 'set' && ((c.groups[set] || (set === 'G' ? 'ot' : 'ky')) !== g))
-    return json_({ ok: false, error: 'Set ' + set + ' does not belong to this test.' });
-  c.gm[g] = { mode: mode, set: set };
-  if (g === 'ky') { c.mode = mode; c.set = set; }            // Kayakalp also keeps the original top-level choice in step
-  c.mode = c.mode || 'random'; c.set = c.set || '';
-  c.ver = String(Date.now());
-  PropertiesService.getScriptProperties().setProperty('examcfg', JSON.stringify(c));
-  CacheService.getScriptCache().remove('examcfg');
-  return json_({ ok: true, g: g, mode: mode, set: set });
 }
 
 // set name -> 'ky' (Kayakalp Assessor Exam) | 'ot' (Other Training) | 'nq' (NQAS OSCE) | 'none' (not used)

@@ -927,14 +927,7 @@ function csv(){
 }
 const joinHash=()=>{const m=/^#join(?:=(\d{4}|ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
 const hostHash=()=>{const m=/^#host(?:=(ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
-const testHash=()=>{const m=/^#test=(ky|ot|nq)$/.exec(location.hash);return m?m[1]:''};                // permanent QR of a normal (self-paced) test
-async function openTest(g){                                                                       // scan -> that test's start form (after fetching the newest questions / set choice)
-  cur=openTest;view();app.innerHTML='<p class="sub">…</p>';
-  if(navigator.onLine)await Promise.race([Promise.all([syncExam(),syncBank()]),new Promise(r=>setTimeout(r,2500))]);
-  if(cur!==openTest)return;
-  if(setsOf(g).length)landing(g);else{home();toast(t('closedT'))}
-}
-addEventListener('hashchange',()=>{if(location.hash==='#admin')admin();else if(hostHash()!==null)hostLogin(hostHash());else if(joinHash()!==null)liveEntry(joinHash());else if(testHash())openTest(testHash())});
+addEventListener('hashchange',()=>{if(location.hash==='#admin')admin();else if(hostHash()!==null)hostLogin(hostHash());else if(joinHash()!==null)liveEntry(joinHash())});
 
 /* ---------- start ---------- */
 applyLang();flush();syncBank();syncExam();
@@ -942,7 +935,6 @@ if(location.hash==='#admin')admin();
 else if(hostHash()!==null)hostLogin(hostHash());
 else if(joinHash()!==null)liveEntry(joinHash());
 else if(LVS)liveRun();
-else if(S&&S.stage==='exam')run();                                   // an exam in progress always resumes first
-else if(testHash())openTest(testHash());
+else if(S&&S.stage==='exam')run();
 else if(S&&S.stage==='done')result();
 else{let seen=false;try{seen=sessionStorage.getItem('kq_seen')}catch(e){}seen?home():cover()}

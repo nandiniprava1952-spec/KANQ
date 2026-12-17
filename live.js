@@ -225,7 +225,7 @@ function hostLogin(g,msg){
   let st=null;try{st=JSON.parse(sessionStorage.getItem('kq_host'))}catch(e){}
   if(st&&st.pin&&!msg&&(!g||st.g===g||st.role==='super')){lhP=st.pin;lhMode='host';hostHome(g||st.g);return}
   const nm=g?gName(g):'';
-  app.innerHTML=`<h1>Test host${nm?' — '+esc(nm):''}</h1><p class="sub">Enter your host PIN to run this test${nm?'':' '}: the normal test QR and live sessions.</p>
+  app.innerHTML=`<h1>Live host${nm?' — '+esc(nm):''}</h1><p class="sub">Enter your host PIN to run a live session${nm?' of this test':''}.</p>
   <div class="card"><label for="hp">Host PIN</label><div class="pinrow"><input id="hp" type="password" autocomplete="off" autocapitalize="off"><button type="button" class="ibtn" id="hpv" aria-label="Show PIN">${EYE}</button></div>
   <p class="err" id="he">${esc(msg||'')}</p><button class="btn" id="hgo">Continue</button></div><button class="btn ghost" id="hhm">${t('toHome')}</button>`;
   $('hhm').onclick=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()};
@@ -249,42 +249,14 @@ function hostLogin(g,msg){
 }
 async function hostHome(g){
   cur=hostHome;view();lhMode='host';lhG=g;
-  app.innerHTML=`<h1>Test host</h1><p class="sub"><b>${esc(gName(g))}</b></p>
-  <h2 class="lvh2">Normal test (everyone starts on their own phone)</h2><div class="card" id="ntbox"><p class="note">Loading…</p></div>
-  <h2 class="lvh2">Live session (you control the questions)</h2><div class="card" id="lvbox"><p class="note">Loading…</p></div>
+  app.innerHTML=`<h1>Live host</h1><p class="sub"><b>${esc(gName(g))}</b></p><div class="card" id="lvbox"><p class="note">Loading…</p></div>
   <h2 class="lvh2">Participants' QR (always joins the live session of this test)</h2>
   <div class="card" style="text-align:center">${lhQr(lhBase()+'#join='+g,170)}<p class="link">${esc(lhBase()+'#join='+g)}</p>
   <p class="note">Print or show this QR once. Whenever a session of this test is running, scanning it opens the join form with the code already filled in. Each session also shows its own 4-digit code and QR.</p></div>
   <button class="btn ghost" id="hout">Sign out</button>`;
   $('hout').onclick=()=>{lhP='';try{sessionStorage.removeItem('kq_host')}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()};
   await Promise.all([syncBank(),syncExam()]);                      // newest questions and group assignments
-  if(cur===hostHome){lhNormal($('ntbox'),g);lhForm($('lvbox'),g)}
-}
-
-/* Normal test card for the host of one test: permanent QR that opens the test, and how the paper is chosen */
-function lhNormal(box,g){
-  if(!box)return;
-  const url=lhBase()+'#test='+g,ks=setsOf(g),m=modeOf(g);
-  const opt=(v,l)=>`<option value="${v}"${m.mode===v?' selected':''}>${l}</option>`;
-  box.innerHTML=`<div style="text-align:center">${lhQr(url,170)}<p class="link">${esc(url)}</p><button class="rvbtn" id="ntc">Copy link</button></div>
-  <p class="note" style="text-align:left">Show or print this QR once. Anyone who scans it lands on the <b>${esc(gName(g))}</b> start form, enters name, designation and facility, takes the exam at their own pace, and the result is saved automatically. It stays the same for every test day.</p>
-  ${ks.length?`<label for="ntm">Which paper do people get?</label><select id="ntm" class="gsel">
-    ${opt('random','A random set for each person')}${opt('set','One set for everyone')}${opt('pool','A mixed paper from all sets')}</select>
-  <div id="ntsw"${m.mode==='set'?'':' hidden'}><label for="nts">Set</label><select id="nts" class="gsel">${ks.map(k=>`<option value="${esc(k)}"${m.set===k?' selected':''}>Set ${esc(k)} · ${qSize(k)} questions</option>`).join('')}</select></div>
-  <p class="err" id="nte"></p><p class="note" id="nto" style="color:var(--ok)"></p><button class="btn" id="ntsv">Save for this test</button>`
-  :`<p class="err">No question set is assigned to this test yet. Ask the Super admin to add one (Admin → Training groups &amp; exam sets); the QR will work once a set exists.</p>`}`;
-  $('ntc').onclick=()=>copyLink(url);
-  if(!ks.length)return;
-  $('ntm').onchange=()=>{$('ntsw').hidden=$('ntm').value!=='set'};
-  $('ntsv').onclick=async()=>{
-    const b=$('ntsv'),mode=$('ntm').value;b.disabled=true;$('nte').textContent='';$('nto').textContent='';
-    try{
-      const j=await lvPost({action:'saveTestMode',pin:lhPin(),g,mode,set:mode==='set'?$('nts').value:''});
-      if(!j.ok){$('nte').textContent=j.error||'Could not save.';b.disabled=false;return}
-      await syncExam();$('nto').textContent='Saved. Phones pick it up when they open or start the test.';
-    }catch(e){$('nte').textContent='Could not reach the server. Check the internet and that the latest Kayakalp_Results_Code.gs is deployed as a New version.'}
-    b.disabled=false;
-  };
+  if(cur===hostHome)lhForm($('lvbox'),g);
 }
 
 /* the form: choose the set, what participants see, a time limit, Start. only = one test (host) or null (Super admin: all tests) */
@@ -361,11 +333,10 @@ function adminLive(){
   lhForm(box,null);
   const base=lhBase();
   box.insertAdjacentHTML('beforeend',`<h3 class="gh">Separate hosts (the Super admin does not need to be involved)</h3>
-  <p class="note" style="text-align:left;margin-top:0">Each test has its own <b>live host PIN</b> (set in the script as <code>HOST_PIN_KY</code>, <code>HOST_PIN_OT</code>, <code>HOST_PIN_NQ</code>). A host signs in with the <b>host link / QR</b>, can run live sessions of that test, get its <b>normal-test QR</b> and choose its paper (random / one set / mixed) — nothing else (no results, no questions, no other tests) — and several tests can be live at the same time. The <b>participant QR</b> stays the same for every session of a test: people scan it, and it joins whatever is live.</p>
+  <p class="note" style="text-align:left;margin-top:0">Each test has its own <b>live host PIN</b> (set in the script as <code>HOST_PIN_KY</code>, <code>HOST_PIN_OT</code>, <code>HOST_PIN_NQ</code>). A host signs in with the <b>host link / QR</b>, can run live sessions of that test only (no results, no settings), and several tests can be live at the same time. The <b>participant QR</b> stays the same for every session of a test: people scan it, and it joins whatever is live.</p>
   <div class="lvlinks">${GROUPS.map(G=>`<div class="sharebox"><b>${esc(G.n)}</b>
     <div class="row2" style="align-items:start"><div><p class="note" style="margin:8px 0 0">Host sign-in</p>${lhQr(base+'#host='+G.id,120)}<button class="rvbtn" data-copy="${esc(base+'#host='+G.id)}">Copy link</button></div>
-    <div><p class="note" style="margin:8px 0 0">Live: participants join</p>${lhQr(base+'#join='+G.id,120)}<button class="rvbtn" data-copy="${esc(base+'#join='+G.id)}">Copy link</button></div></div>
-    <div style="margin-top:10px"><p class="note" style="margin:8px 0 0">Normal test: participants scan to start</p>${lhQr(base+'#test='+G.id,120)}<button class="rvbtn" data-copy="${esc(base+'#test='+G.id)}">Copy link</button></div></div>`).join('')}</div>`);
+    <div><p class="note" style="margin:8px 0 0">Participants join</p>${lhQr(base+'#join='+G.id,120)}<button class="rvbtn" data-copy="${esc(base+'#join='+G.id)}">Copy link</button></div></div></div>`).join('')}</div>`);
   box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyLink(b.dataset.copy));
 }
 

@@ -136,11 +136,3 @@ As soon as a participant joins, their phone shows a **✓ You joined** message (
 
 ## Admin PIN scope
 `ADMIN_PIN` is view-only for the **Kayakalp Assessor Exam only**: Results, Facility-wise average, All results, per-person Review and Answer keys show Kayakalp attempts and sets only, enforced in the script (a Review of another test's attempt is refused). `ADMIN_PIN_OT` / `ADMIN_PIN_NQ` do the same for Other Training / NQAS OSCE; `SUPER_PIN` sees everything.
-
-## Separate hosts for the normal test (QR) - no Super admin needed
-The **same host PIN** of a test (`HOST_PIN_KY`, `HOST_PIN_OT`, `HOST_PIN_NQ`) now also runs that test's **normal, self-paced test**.
-- **Host sign-in:** `<app link>#host=ky` / `#host=ot` / `#host=nq`, type the PIN. The page has two cards: **Normal test** and **Live session**.
-- **Permanent test QR:** `<app link>#test=ky` / `#test=ot` / `#test=nq`. Print or project it once. Scanning opens that test's start form directly (name, designation, facility, then the exam on the person's own phone). If an exam is already in progress on that phone it resumes first; if the test has no set yet, the home screen opens with "not available".
-- **Choose the paper:** on the Normal test card the host picks *A random set for each person*, *One set for everyone* (choose which set of that test) or *A mixed paper from all sets* and taps **Save for this test**. Phones pick it up when they open or start the test. A host can change only the choice of his own test; questions, groups and results stay with the Super admin.
-- **Super admin:** Admin > Live session shows, for each test, the host sign-in QR, the live join QR and the new normal-test QR.
-- **Needs:** the updated `Kayakalp_Results_Code.gs` as a **New version** (new action `saveTestMode`), plus the new `app.js`, `live.js`, `sw.js`.
