@@ -430,6 +430,29 @@ async function gateFetch(g){
   j.end=j.gate&&j.state==='open'?j.closesAt-(j.now-Date.now()):0;          // the host's end time on this phone's clock
   return j;
 }
+/* While a host-controlled test is running, the phone keeps asking the host's gate (every 5 s), so "Close test" ends the paper at once
+   (answers so far are submitted) and "+5 minutes" gives the extra time. The end time saved at the start (S.end) is only the fallback
+   for a phone that is offline. */
+let gwT=null,gwBusy=false;
+async function gwPoll(){
+  if(gwBusy)return;
+  if(!S||S.stage!=='exam'||!S.end){clearInterval(gwT);gwT=null;return}
+  if(!navigator.onLine)return;
+  gwBusy=true;let j;
+  try{j=await gateFetch((S.p&&S.p.g)||LG)}catch(e){gwBusy=false;return}
+  gwBusy=false;
+  if(!S||S.stage!=='exam'||!S.end)return;
+  if(!j.gate){S.end=0;save();clearInterval(gwT);gwT=null;return}          // host control turned off: the test is open for everybody again
+  S.end=j.state==='open'?j.end:Date.now();save();                            // open: the host's current end time (also after +minutes); closed / waiting room: stop now
+  if(S.end<=Date.now())tick();                                               // tick() shows "the host closed the test" and submits what is answered
+}
+function gateWatch(){
+  clearInterval(gwT);gwT=null;
+  if(!S||S.stage!=='exam'||!S.end||!CFG.SUBMIT_URL)return;
+  gwT=setInterval(gwPoll,5000);gwPoll();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gwT)gwPoll()});
+addEventListener('online',()=>{if(gwT)gwPoll()});
 async function gateStart(g){                                               // called when the person taps Start examination; null = blocked
   if(!CFG.SUBMIT_URL)return{end:0};
   const el=$('e');let j;
@@ -478,8 +501,8 @@ function gateScreen(g,kind){
 let ntS=null,ntOff=0,ntKey='',ntBusy=false;
 function ntStart(box,g){
   if(!box)return;
-  const url=lhBase()+'#test='+g;ntS=null;ntKey='';ntBusy=false;
-  box.innerHTML=`<div style="text-align:center">${lhQr(url,170)}<p class="link">${esc(url)}</p><button class="rvbtn" id="ntc">Copy link</button></div><div id="ntst"><p class="note">Loading…</p></div>`;
+  const url=lhBase()+'#test='+g;ntS=null;ntKey='';ntBusy=false;nqS={on:false,set:'',i:0,rev:false};
+  box.innerHTML=`<div style="text-align:center">${lhQr(url,170)}<p class="link">${esc(url)}</p><button class="rvbtn" id="ntc">Copy link</button></div><div id="ntst"><p class="note">Loading…</p></div><div id="ntqbox"></div>`;
   $('ntc').onclick=()=>copyLink(url);
   ntLoop(g);clearInterval(ntTick);ntTick=setInterval(ntClock,500);
 }
@@ -499,6 +522,31 @@ function ntClock(){
   const r=Math.max(0,Math.ceil((s.closesAt-(Date.now()+ntOff))/1000));
   e.textContent=String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0');
 }
+/* host's question screen: the questions of this test's set, one at a time, big enough to show the room (the host's own view; participants keep their own shuffled paper).
+   It lives outside #ntst, so the console refreshing every few seconds does not reset it. */
+let nqS={on:false,set:'',i:0,rev:false};
+function ntqDraw(g){
+  const box=$('ntqbox');if(!box)return;
+  if(!nqS.on){box.innerHTML='';return}
+  const ks=setsOf(g);
+  if(!ks.length){box.innerHTML='<p class="note">No question set is assigned to this test.</p>';return}
+  const m=modeOf(g);if(!ks.includes(nqS.set))nqS.set=(m.mode==='set'&&ks.includes(m.set))?m.set:ks[0];
+  const B=BANK[nqS.set],its=[...B.mcq.map(x=>({t:'m',q:x.q,o:x.o,a:x.a})),...B.fib.map(x=>({t:'f',q:x.q,a:x.a,alt:x.alt||[]}))],n=its.length;
+  nqS.i=Math.max(0,Math.min(n-1,nqS.i));const it=its[nqS.i];
+  const q=esc(it.q).replace(/_{3,}/g,'<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
+  const body=it.t==='m'
+    ?`<ul class="kopts">${it.o.map((o,j)=>`<li class="${nqS.rev&&j===it.a?'ko':''}"><b>${'ABCD'[j]}</b>${esc(o)}${nqS.rev&&j===it.a?' ✓':''}</li>`).join('')}</ul>`
+    :(nqS.rev?`<p class="rva ok" style="font-size:20px">Answer: <b>${esc(it.a)}</b></p>${it.alt.length?`<p class="kalt">Also accepted: ${it.alt.map(esc).join(', ')}</p>`:''}`:'<p class="note" style="text-align:left">Fill in the blank</p>');
+  box.innerHTML=`<div class="card" style="margin-top:14px">${ks.length>1?`<label class="note" for="ntqs" style="display:block;text-align:left">Set shown</label><select id="ntqs" class="gsel" style="margin-bottom:8px">${ks.map(k=>`<option value="${esc(k)}"${k===nqS.set?' selected':''}>Set ${esc(k)}</option>`).join('')}</select>`:''}
+    <p class="note" style="text-align:left;margin:0 0 6px">Question ${nqS.i+1} of ${n} · Set ${esc(nqS.set)}. Participants get their questions in a shuffled order.</p>
+    <div class="q">${q}</div>${body}
+    <div class="row2"><button class="btn ghost" id="ntqb"${nqS.i===0?' disabled':''}>◀ Previous</button><button class="btn ghost" id="ntqf"${nqS.i>=n-1?' disabled':''}>Next ▶</button></div>
+    <button class="btn" id="ntqr">${nqS.rev?'Hide answer':'Show answer'}</button></div>`;
+  const sel=$('ntqs');if(sel)sel.onchange=()=>{nqS.set=sel.value;nqS.i=0;nqS.rev=false;ntqDraw(g)};
+  $('ntqb').onclick=()=>{nqS.i--;nqS.rev=false;ntqDraw(g)};
+  $('ntqf').onclick=()=>{nqS.i++;nqS.rev=false;ntqDraw(g)};
+  $('ntqr').onclick=()=>{nqS.rev=!nqS.rev;ntqDraw(g)};
+}
 async function ntCtl(g,op,btn,mins){
   if(ntBusy)return;ntBusy=true;if(btn)btn.disabled=true;
   try{const j=await lvPost({action:'testCtl',pin:lhPin(),g,op,mins});if(!j.ok)toast(j.error||'Failed')}catch(e){toast('No connection — try again')}
@@ -514,7 +562,11 @@ function ntDraw(g){
   else if(s.state==='wait')h=`<p class="lvmsg na">Waiting room is open</p><p class="note" style="text-align:center">People who scan the QR now see “Waiting for the host”. Their test opens by itself when you tap Start.</p>${minBox}<button class="btn" id="nts">Start test now</button><button class="btn ghost" id="ntr">Turn off host control</button>`;
   else if(s.state==='open')h=`<p class="lvmsg ok">Test is open</p><div class="lvbig" id="ntcd" style="text-align:center">--:--</div><p class="note" style="text-align:center">Closes automatically · <b>${s.submitted||0}</b> submitted so far</p><div class="row2"><button class="btn ghost" id="nte">+5 minutes</button><button class="btn ghost" id="ntx">Close test now</button></div>`;
   else h=`<p class="lvmsg no">Test is closed</p><p class="note" style="text-align:center"><b>${s.submitted||0}</b> submitted. People who scan now see “This test is closed”.</p>${minBox}<button class="btn" id="nts">Start again</button><button class="btn ghost" id="ntr">Turn off host control</button>`;
+  if(s.state!=='open'&&s.state!=='closed')nqS.on=false;
+  if(s.gate&&(s.state==='open'||s.state==='closed'))h+=`<button class="btn ghost" id="ntq" style="margin-top:10px">${nqS.on?'Hide questions':'Show questions on this screen'}</button>`;
   box.innerHTML=h;
+  const qb=$('ntq');if(qb)qb.onclick=()=>{nqS.on=!nqS.on;qb.textContent=nqS.on?'Hide questions':'Show questions on this screen';ntqDraw(g)};
+  ntqDraw(g);
   const mins=()=>{const m=parseInt($('ntmin').value,10);if(!(m>=1&&m<=600)){toast('Enter minutes from 1 to 600');return 0}return m};
   const on=(id,f)=>{const b=$(id);if(b)b.onclick=()=>f(b)};
   const arm=(id,op,msg)=>on(id,b=>{if(b.dataset.s){ntCtl(g,op,b)}else{const lab=b.innerHTML;b.dataset.s=1;b.textContent=msg;setTimeout(()=>{if(b.isConnected){delete b.dataset.s;b.innerHTML=lab}},4000)}});

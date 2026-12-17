@@ -347,7 +347,7 @@ function fibOk(it,v){
     if(!na.includes(' ')&&ni.split(' ').length<=3&&ni.split(' ').includes(na))return true}
   return false;
 }
-function run(){view();shown=-1;clearInterval(timer);tick();timer=setInterval(tick,250)}
+function run(){view();shown=-1;clearInterval(timer);tick();timer=setInterval(tick,250);if(typeof gateWatch==='function')gateWatch()}   // gateWatch: a host-controlled test keeps asking the host (Close test / +minutes)
 function tick(){
   const n=S.p.items.length,now=Date.now();
   if(S.end&&now>=S.end){toast(t('gtEnded'));finish();return}                      // the host's time limit is over: submit what is answered
