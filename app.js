@@ -220,12 +220,26 @@ function cover(){
   $('cinst').onclick=doInstall;paintBadge();
 }
 function view(){liveStopAll();setCover(false);app.style.cssText='';scrollTo(0,0)}
+/* ---- module scope: a phone that arrived by a module's QR, started its exam or joined its live session can open the questions of THAT module only (12 hours) ---- */
+const SK='kq_scope',SG={ky:'m1',ot:'m3',nq:'m2'};
+function scopeGet(){try{const o=JSON.parse(localStorage.getItem(SK));if(o&&SG[o.g]&&Date.now()-o.t<43200000)return o.g}catch(e){}return''}
+function scopeSet(g){if(SG[g])try{localStorage.setItem(SK,JSON.stringify({g:g,t:Date.now()}))}catch(e){}}
+function scopeClear(){try{localStorage.removeItem(SK)}catch(e){}}
+const scopeBlock=g=>{const s=scopeGet();return !!s&&s!==g};
+const scopeMsg=()=>t('scopeT',t(SG[scopeGet()]));
+function scopeScreen(){
+  cur=scopeScreen;view();const s=scopeGet();
+  app.innerHTML=`<h1>${t(SG[s]||'m1')}</h1><div class="card" style="text-align:center"><p style="font-size:44px;margin:4px 0">🔒</p><p class="lvwait">${scopeMsg()}</p></div><button class="btn ghost" id="sch">${t('toHome')}</button>`;
+  $('sch').onclick=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()};
+}
 function home(){
   cur=home;view();
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone();
   app.innerHTML=`<h1>${t('welcome')}</h1><p class="sub">${t('choose')}</p>
   ${[['m1','ky','m1'],['m3','ot','m3'],['m2','nq','m2']].map(([id,g,tt])=>!setsOf(g).length
     ?`<button class="mod soon" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m3x')}</p></div></button>`
+    :scopeBlock(g)
+    ?`<button class="mod lock" id="${id}" aria-disabled="true"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('scopeD')}</p></div><svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Locked"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>`
     :hgOk(g)
     ?`<button class="mod" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m1d',CFG.SECONDS,nqText(g))}</p></div></button>`
     :`<button class="mod lock" id="${id}" aria-disabled="true"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('lockedD')}</p></div><svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Locked"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>`).join('\n  ')}
@@ -245,6 +259,7 @@ function home(){
 }
 const g=id=>$(id).value.trim();
 function landing(grp){
+  if(scopeBlock(grp||LG)){scopeScreen();return}
   if(grp)LG=grp;cur=landing;view();const ot=LG==='ot',nq=LG==='nq';
   app.innerHTML=`<h1>${nq?t('m2'):t(ot?'l1b':'l1')}<br>${t(ot||nq?'l2b':'l2')}</h1>
   <p class="sub">${t('lsub')}</p>
@@ -260,7 +275,8 @@ function landing(grp){
     const n=g('n'),d=g('d'),f=g('f');
     if(!n||!d||!f){$('e').textContent=t('err');return}
     if(navigator.onLine){$('go').disabled=true;await Promise.race([Promise.all([syncExam(),syncBank()]),new Promise(r=>setTimeout(r,2500))]);$('go').disabled=false}   // pick up the admin's latest choice (max 2.5 s)
-    const gs=await gateStart(LG);if(!gs){$('go').disabled=false;return}          // host-controlled test: waiting / closed / needs internet
+    const gs=await gateStart(LG);if(!gs){$('go').disabled=false;return}
+    scopeSet(LG);                                                              // from now on this phone belongs to this module          // host-controlled test: waiting / closed / needs internet
     const p=makePaper(LG);S={stage:'exam',n,d,f,p,i:0,a:{},dl:Date.now()+CFG.SECONDS*1000,t0:Date.now(),end:gs.end||0};save();run();
   };
 }
@@ -604,7 +620,7 @@ async function adminLoad(pin){
     const j=await r.json();
     if(!j.ok){try{sessionStorage.removeItem(AP)}catch(e){}adminLock(j.error||'Could not load results.');return}
     try{sessionStorage.setItem(AP,pin)}catch(e){}
-    AD=j.rows||[];ROLE=j.role==='super'?'super':'admin';ROLE_OLD=!j.role;AG=j.g||'';adminView();
+    scopeClear();AD=j.rows||[];ROLE=j.role==='super'?'super':'admin';ROLE_OLD=!j.role;AG=j.g||'';adminView();
   }catch(e){adminLock('Could not reach the results server. Check the internet and the script deployment.')}
 }
 function adminView(){
@@ -934,7 +950,8 @@ function csv(){
 const joinHash=()=>{const m=/^#join(?:=(\d{4}|ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
 const hostHash=()=>{const m=/^#host(?:=(ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
 const testHash=()=>{const m=/^#test=(ky|ot|nq)$/.exec(location.hash);return m?m[1]:''};                // permanent QR of a normal test
-addEventListener('hashchange',()=>{if(location.hash==='#admin')admin();else if(hostHash()!==null)hostLogin(hostHash());else if(joinHash()!==null)liveEntry(joinHash());else if(testHash())openTest(testHash())});
+const viaTest=g=>{if(!scopeBlock(g))scopeSet(g);openTest(g)};                                  // the module's own QR registers this phone for it
+addEventListener('hashchange',()=>{if(location.hash==='#admin')admin();else if(hostHash()!==null)hostLogin(hostHash());else if(joinHash()!==null)liveEntry(joinHash());else if(testHash())viaTest(testHash())});
 
 /* ---------- start ---------- */
 applyLang();flush();syncBank();syncExam();
@@ -943,6 +960,6 @@ else if(hostHash()!==null)hostLogin(hostHash());
 else if(joinHash()!==null)liveEntry(joinHash());
 else if(LVS)liveRun();
 else if(S&&S.stage==='exam')run();                                   // an exam in progress always resumes first
-else if(testHash())openTest(testHash());
+else if(testHash())viaTest(testHash());
 else if(S&&S.stage==='done')result();
 else{let seen=false;try{seen=sessionStorage.getItem('kq_seen')}catch(e){}seen?home():cover()}

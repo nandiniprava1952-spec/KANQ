@@ -84,16 +84,19 @@ function liveJoin(code){
   $('go').onclick=async()=>{
     const c=g('lc').replace(/\D/g,''),n=g('n'),d=g('d'),f=g('f');
     if(c.length!==4||n.replace(/\s/g,'').length<1){$('e').textContent=t('lvNeed');if(c.length===4)$('n').focus();return}
+    const G=({1:'ky',2:'ot',3:'nq'})[c.charAt(0)]||'';
+    if(G&&scopeBlock(G)){$('e').textContent=scopeMsg();return}
     $('go').disabled=true;$('e').textContent='';
     const pid=(LVS&&LVS.code===c&&LVS.pid)||lvRid();
     try{
       const j=await lvPost({action:'liveJoin',code:c,pid,name:n,designation:d,facility:f});
       if(!j.ok){$('e').textContent=j.error==='nosession'?t('lvNoSes'):j.error==='ended'?t('lvEnd0'):(j.error||t('lvNet'));$('go').disabled=false;return}
-      LVS={code:c,pid,n,d,f};lvSave();liveRun();toast('✓ '+t('lvYouJoined'));     // confirmation at once, even when the session has already started
+      scopeSet(G);LVS={code:c,pid,n,d,f};lvSave();liveRun();toast('✓ '+t('lvYouJoined'));     // confirmation at once, even when the session has already started
     }catch(e){$('e').textContent=t('lvNet');$('go').disabled=false}
   };
 }
 async function lvFindJoin(g){                           // permanent QR per test (#join=ky|ot|nq): find the session that is live now
+  if(scopeBlock(g)){scopeScreen();return}scopeSet(g);
   cur=lvFindJoin;view();app.innerHTML='<p class="lvwait">…</p>';
   let code='',msg='';
   try{const j=await lvGet('action=livefind&g='+g);if(j.ok&&j.active)code=j.code;else msg=t('lvNoLive')}catch(e){msg=t('lvNet')}
@@ -240,7 +243,7 @@ function hostLogin(g,msg){
     try{
       const j=await lvGet('action=hostlogin&pin='+lvE(pin));
       if(!j.ok){$('he').textContent=j.error||'Wrong PIN.';$('hgo').disabled=false;return}
-      let G=j.g;
+      scopeClear();let G=j.g;
       if(j.role==='super'){
         if(!g){try{sessionStorage.setItem(AP,pin)}catch(e){}admin();return}
         G=g;
@@ -464,6 +467,7 @@ const hgLive=()=>!CFG.SUBMIT_URL||!!LVS||!!(HG&&Date.now()-HG.t<120000&&HG.lv); 
 function hmLive(){if(!hgLive()){toast(t('lockedLiveT'));hgRefresh();return}liveEntry()}
 const gOpen=j=>!!(j&&(j.free||(j.gate&&(j.state==='wait'||j.state==='open'))));
 function hmTap(g){
+  if(scopeBlock(g)){toast(scopeMsg());return}
   if(!setsOf(g).length){toast(t('closedT'));return}
   if(!hgOk(g)){toast(t('lockedT'));hgRefresh();return}
   openTest(g);
@@ -496,6 +500,7 @@ async function gateStart(g){                                               // ca
   return{end:j.end};
 }
 async function openTest(g){
+  if(scopeBlock(g)){scopeScreen();return}
   cur=openTest;view();delete app.dataset.gt;app.innerHTML='<p class="lvwait">…</p>';
   if(navigator.onLine)await Promise.race([Promise.all([syncExam(),syncBank()]),new Promise(r=>setTimeout(r,2500))]);   // newest questions / paper choice
   if(cur!==openTest)return;

@@ -155,3 +155,10 @@ The three test cards (Kayakalp / Other Training / NQAS OSCE) show **no badge** a
 - Needs the updated `Kayakalp_Results_Code.gs` (New version): `release` now means *open for everyone*, `lock` is new, and `?action=testgates` returns all three gates in one call.
 
 **Join live session is locked too.** Its home card shows a padlock ("Locked — opens when your host starts a live session") until any host has a live session waiting or running; then it unlocks by itself (same ~8 s check). A person who is already in a live session always sees *Return to live session*. The script's `?action=testgates` now also returns `live` (which tests have a session waiting / running). Re-deploy the script as a New version.
+
+## One module per phone (participants)
+A participant's phone is **registered to one module** and cannot open the questions of another one from the home screen, a link or a QR.
+- **Registered when** the phone (1) arrives through a module's own QR / link (`#test=ky|ot|nq` or `#join=ky|ot|nq`), (2) taps *Start examination* of a module, or (3) joins a live session (the first digit of the code says which module: 1 Kayakalp, 2 Other Training, 3 NQAS OSCE). Only tapping a card on the home screen does **not** register the phone, so a wrong tap can be undone.
+- **Effect:** the other two cards show a padlock and "Not for your group"; tapping them, their links and QRs, or a live code of another module show "This phone is registered for <module>. Other modules are not available."
+- **Ends:** after 12 hours, or when an Admin / Host signs in on that phone (right PIN needed). Clearing the browser's site data also resets it, so this is a practical lock, not tamper-proof.
+- **Needs:** the new `app.js`, `live.js`, `i18n.js` and `sw.js`. The Apps Script is unchanged.
