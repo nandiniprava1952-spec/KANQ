@@ -569,19 +569,10 @@ function result(){
   <dl class="slip"><dt>${t('cName')}</dt><dd>${esc(S.n)}</dd><dt>${t('cDes')}</dt><dd>${esc(S.d)}</dd><dt>${t('cFac')}</dt><dd>${esc(S.f)}</dd><dt>${t('cSet')}</dt><dd>${esc(S.p.id)}</dd>${qCounts().m?`<dt>${t('cMcq')}</dt><dd>${r.m} / ${qCounts().m}</dd>`:''}${qCounts().f?`<dt>${t('cFib')}</dt><dd>${r.f} / ${qCounts().f}</dd>`:''}<dt>${t('cSub')}</dt><dd>${esc(r.end)}</dd></dl>
   <div class="sync" id="sync"></div></div>
   <button class="btn" id="rvb">${RVI}${t('rev')}</button>
-  <button class="btn ghost" id="csh">${t('shCard')}</button>
-  <div class="row2"><button class="btn ghost" id="csi">${t('svImg')}</button><button class="btn ghost" id="csp">${t('svPdf')}</button></div>
   <button class="btn ghost" id="rs">${t('newP')}</button>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   paintSync();
   $('rvb').onclick=()=>{RV={rows:reviewRows(),sub:S.n+'  ·  '+r.total+' / '+r.max,back:result,backTxt:t('bkRes'),wide:false,f:'all'};reviewScreen()};
-  $('csh').onclick=e=>cardAct(e.currentTarget,async()=>{
-    const f=await cardPng();
-    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'KANQI',text:'KANQI score card'});return}
-    saveFile(f);
-  });
-  $('csi').onclick=e=>cardAct(e.currentTarget,async()=>saveFile(await cardPng()));
-  $('csp').onclick=e=>cardAct(e.currentTarget,async()=>saveFile(await cardPdf()));
   const clear=()=>{try{localStorage.removeItem(K)}catch(e){}S=null};
   const b=$('rs');b.onclick=()=>{if(b.dataset.s){const g0=S&&S.p&&S.p.g;clear();landing(g0)}else{b.dataset.s=1;b.textContent=t('clr')}};
   $('hm').onclick=()=>{if(outbox().length&&S&&outbox().some(p=>p.id===S.t0)){toast(t('willSend'));}clear();home()};
@@ -636,9 +627,12 @@ function adminView(){
   ${fac.map(g=>`<tr><td>${esc(g.name)}</td><td>${g.n}</td><td>${f1(g.sum/g.n)}</td><td>${f1(g.p/g.n)}%</td><td>${g.ps} / ${g.n}</td></tr>`).join('')||'<tr><td colspan="5">No data yet</td></tr>'}</tbody></table></div>
   <h2 style="font-size:20px;margin:22px 0 8px">All results</h2>
   <div class="atools"><input id="aq" type="text" placeholder="Search name, facility, designation…" autocomplete="off">
-  <select id="as" aria-label="Sort"><option value="new">Newest first</option><option value="hi">Highest score</option><option value="lo">Lowest score</option><option value="nm">Name A–Z</option></select></div>
+  <select id="as" aria-label="Sort"><option value="new">Newest first</option><option value="hi">Highest score</option><option value="lo">Lowest score</option><option value="nm">Name A–Z</option></select>
+  <select id="aset" aria-label="Set"><option value="">All sets</option>${[...new Set(AD.map(r=>String(r.set||'')))].sort().map(x=>`<option value="${esc(x)}">Set ${esc(x)}</option>`).join('')}</select>
+  <select id="adt" aria-label="Date"><option value="">All dates</option>${[...new Set(AD.map(r=>dayOf(r.received)))].map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></div>
   <div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Designation</th><th>Facility / District</th><th>Set</th><th>MCQ</th><th>Fill</th><th>Total</th><th>Result</th><th>Received</th><th>Answers</th></tr></thead><tbody id="ab"></tbody></table></div>
   <p class="note" id="ac"></p>
+  <div class="row2"><button class="btn" id="adx">Download Excel (.xlsx)</button><button class="btn ghost" id="adl">Download CSV</button></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Answer keys</h2>
   <div class="card"><p class="note" style="margin-top:0">All questions of every set with the correct answers, set by set, for discussion after the test.</p>
   <button class="btn" id="akb">View answer keys (all sets)</button></div>
@@ -680,21 +674,21 @@ Answer: 48 | forty eight</pre>
     <button class="btn" id="qup" hidden>Publish to all phones</button>
     <button class="btn ghost" id="qrs" hidden>Go back to built-in questions</button>
   </div>`:''}
-  <button class="btn" id="adl">Download CSV (opens in Excel)</button>
   <button class="btn ghost" id="arf">Refresh</button>
   <button class="btn ghost" id="aout">Lock &amp; exit admin</button>`;
   const draw=()=>{
     const q=$('aq').value.trim().toLowerCase(),s=$('as').value;
-    let l=AD.filter(r=>!q||[r.name,r.facility,r.designation,r.set].join(' ').toLowerCase().includes(q));
+    const fs=$('aset').value,fd=$('adt').value;
+    let l=AD.filter(r=>(!q||[r.name,r.facility,r.designation,r.set].join(' ').toLowerCase().includes(q))&&(!fs||String(r.set||'')===fs)&&(!fd||dayOf(r.received)===fd));
     l=[...l].sort(s==='hi'?(a,b)=>num(b.total)-num(a.total):s==='lo'?(a,b)=>num(a.total)-num(b.total):s==='nm'?(a,b)=>String(a.name).localeCompare(String(b.name)):(a,b)=>new Date(b.received)-new Date(a.received));
     $('ab').innerHTML=l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.designation)}</td><td>${esc(r.facility)}</td><td>${esc(r.set)}</td><td>${esc(r.mcq)}</td><td>${esc(r.fib)}</td><td><b>${esc(r.total)}</b>/${esc(r.max)}</td><td style="font-weight:700;color:var(--${adPass(r)?'ok':'bad'})">${adPass(r)?'Pass':'Fail'}</td><td>${esc(fdate(r.received))}</td><td>${r.id?`<button type="button" class="rvbtn" data-rv="${esc(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 10M3.5 18l1.5 1.5L7.5 16"/></svg>Review</button>`:'–'}</td></tr>`).join('')||'<tr><td colspan="11">No matching results</td></tr>';
-    $('ac').textContent=l.length+' shown';
+    AV=l;$('ac').textContent=l.length+' shown (the downloads below contain exactly these rows)';
   };
-  $('aq').oninput=draw;$('as').onchange=draw;draw();
+  $('aq').oninput=draw;$('as').onchange=draw;$('aset').onchange=draw;$('adt').onchange=draw;draw();
   $('ab').onclick=e=>{const b=e.target.closest('[data-rv]');if(b)adminReview(b.dataset.rv,b)};
   $('akb').onclick=async()=>{await syncBank();await syncExam();keyScreen()};
   if(SU){adminExam();adminQ();adminLive()}
-  $('adl').onclick=csv;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
+  $('adl').onclick=csv;$('adx').onclick=xlsx;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
 }
 
 let qRepaint=null;let examRepaint=null;                                     // lets the question-set card refresh the Exam set buttons
@@ -938,14 +932,46 @@ function keyScreen(set){
   $('kpr').onclick=()=>{try{print()}catch(e){toast('Printing is not available here.')}};
   $('kbk').onclick=()=>{cur=admin;view();app.style.maxWidth='980px';adminView()};
 }
+let AV=[];                                                                  // the rows currently shown in the admin table
+const dayOf=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})};
+const XH=['Received','Name','Designation','Facility / District','Set','MCQ score','Fill blanks score','Total','Out of','Percent','Result','Submitted (participant device)'];
+const xrows=()=>(AV.length||!AD.length?AV:AD).map(r=>[fdate(r.received),r.name,r.designation,r.facility,r.set,num(r.mcq),num(r.fib),num(r.total),num(r.max),Math.round(pct(r)*10)/10,adPass(r)?'Pass':'Fail',r.submitted]);
+const xstamp=()=>new Date().toISOString().slice(0,10);
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function csv(){
-  const H=['Received','Name','Designation','Facility / District','Set','MCQ score','Fill blanks score','Total','Out of','Percent','Result','Submitted (participant device)'];
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-  const rows=AD.map(r=>[fdate(r.received),r.name,r.designation,r.facility,r.set,r.mcq,r.fib,r.total,r.max,f1(pct(r)),adPass(r)?'Pass':'Fail',r.submitted]);
-  const txt='\ufeff'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));
-  a.download='KANQI-results-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  const txt='\ufeff'+[XH,...xrows()].map(r=>r.map(q).join(',')).join('\r\n');
+  dl(new Blob([txt],{type:'text/csv;charset=utf-8'}),'KANQI-results-'+xstamp()+'.csv');
+}
+/* a real Excel file (.xlsx) written by hand: a small zip (stored, no compression) of the XML parts */
+function xlsx(){
+  const enc=new TextEncoder(),X=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+  const col=i=>String.fromCharCode(65+i),data=[XH,...xrows()];
+  const rowsXml=data.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{
+    const ref=col(ci)+(ri+1);
+    return typeof v==='number'&&isFinite(v)?`<c r="${ref}"><v>${v}</v></c>`:`<c r="${ref}"${ri===0?' s="1"':''} t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`}).join('')+'</row>').join('');
+  const W=[20,26,22,30,6,11,16,8,8,9,9,26];
+  const files={
+   '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+   '_rels/.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+   'xl/workbook.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Results" sheetId="1" r:id="rId1"/></sheets></workbook>',
+   'xl/_rels/workbook.xml.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+   'xl/styles.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
+   'xl/worksheets/sheet1.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>'+rowsXml+'</sheetData></worksheet>'};
+  const T=new Uint32Array(256).map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+  const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+  const parts=[],cen=[];let off=0;
+  const u16=n=>[n&255,(n>>8)&255],u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];
+  for(const nm in files){
+    const nb=enc.encode(nm),b=enc.encode(files[nm]),c=crc(b);
+    const lh=new Uint8Array([0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(b.length),...u32(b.length),...u16(nb.length),...u16(0)]);
+    parts.push(lh,nb,b);
+    cen.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(b.length),...u32(b.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+    off+=lh.length+nb.length+b.length;
+  }
+  const cl=cen.reduce((a,x)=>a+x.length,0),n=Object.keys(files).length;
+  const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(n),...u16(n),...u32(cl),...u32(off),0,0]);
+  dl(new Blob([...parts,...cen,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'KANQI-results-'+xstamp()+'.xlsx');
 }
 const joinHash=()=>{const m=/^#join(?:=(\d{4}|ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
 const hostHash=()=>{const m=/^#host(?:=(ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
