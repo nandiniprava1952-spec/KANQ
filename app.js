@@ -645,7 +645,7 @@ function adminView(){
   <p class="err" id="ee" style="white-space:pre-line"></p><p class="note" id="em"></p></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Live session (like Slido)</h2>
   <div class="card" id="lvbox"></div>
-  <h2 style="font-size:20px;margin:22px 0 8px">Question sets</h2>
+  <h2 style="font-size:20px;margin:22px 0 8px">Question sets <small style=font-weight:400;font-size:12px;opacity:.7> · app update 61</small></h2>
   <div class="card">
     <p class="note" id="qsrc"></p>
     <p class="note"><b>Upload any file</b> — Excel, CSV, Word, PDF, text, HTML or JSON. A set can have <b>any number of questions (1 to 100)</b>, in any mix of multiple-choice and fill-in-the-blank. The app finds the questions, options and answers by itself and shows a preview before anything is published.</p>

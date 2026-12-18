@@ -449,6 +449,15 @@ function buildSets(recs,defSet){
 }
 
 /* ---------- main entry ---------- */
+/* An answer key laid out as a TABLE at the end of a Word/ODT file (cells like "1 – D", "2 – B") belongs to the numbered questions above it. */
+function keyFromTables(recs,tables){
+  if(!recs||!recs.length||recs.every(r=>r.ans||r.marked>=0))return recs;
+  const key={};
+  (tables||[]).forEach(t=>(t.rows||t).forEach(row=>row.forEach(c=>{const m=/^\s*(\d{1,3})\s*[-\u2010-\u2015.):=]\s*\(?([A-Da-d])\)?\s*$/.exec(S(c));if(m)key[+m[1]]=m[2].toUpperCase()})));
+  if(!Object.keys(key).length)return recs;
+  recs.forEach(r=>{if(!r.ans&&r.marked<0&&key[r.n]!==undefined)r.ans=key[r.n]});
+  return recs;
+}
 async function read(file,opts){
   const defSet=S(opts&&opts.defaultSet)||'A',buf=await file.arrayBuffer(),d=new Uint8Array(buf),name=file.name||'';
   const cands=[];let format='text';
@@ -462,9 +471,9 @@ async function read(file,opts){
     if(z.has('xl/workbook.xml')){format='Excel';const sh=await readXlsx(z);
       const rows=sh.flatMap(s=>s.rows),oneCol=rows.every(r=>r.filter(S).length<=1);
       if(oneCol)add(parseText(rows.map(r=>S(r[0])),defSet));else add(fromTables(sh,sh.length>1))}
-    else if(z.has('word/document.xml')){format='Word';const c=await readDocx(z);add(parseText(c.lines,defSet));add(fromTables(c.tables,false))}
+    else if(z.has('word/document.xml')){format='Word';const c=await readDocx(z);add(keyFromTables(parseText(c.lines,defSet),c.tables));add(fromTables(c.tables,false))}
     else if(z.has('content.xml')){const mt=S(await z.text('mimetype'));format=/spreadsheet/.test(mt)?'OpenDocument spreadsheet':'OpenDocument text';
-      const c=await readOdf(z);add(parseText(c.lines,defSet));add(fromTables(c.tables,c.tables.length>1&&/spreadsheet/.test(mt)))}
+      const c=await readOdf(z);add(keyFromTables(parseText(c.lines,defSet),c.tables));add(fromTables(c.tables,c.tables.length>1&&/spreadsheet/.test(mt)))}
     else throw new Error('This ZIP file is not an Excel, Word or OpenDocument file.');
   }else if(sig==='%PDF'){
     format='PDF';const c=await readPdf(buf);
