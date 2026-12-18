@@ -207,9 +207,9 @@ function lvFinal(){
   <div class="pcs">${f1(f.n?f.score/f.n*100:0)}%</div><span class="pf ${pass?'ok':'no'}">${t(pass?'pass':'fail')}</span>
   <p class="note" style="text-align:center;margin:8px 0 0">${t('pm',Math.ceil(CFG.PASS_PCT*f.n/100),f.n,CFG.PASS_PCT)}</p>
   </div>
-  <button class="btn" id="rvb">${RVI}${t('rev')}</button>
+  ${CFG.PARTICIPANT_REVIEW?`<button class="btn" id="rvb">${RVI}${t('rev')}</button>`:''}
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
-  $('rvb').onclick=()=>{RV={rows:f.rev.map((r,i)=>({n:i+1,q:r[0],ans:r[1],cor:r[2],st:r[3]==='o'?'ok':r[3]==='x'?'bad':'na'})),
+  if($('rvb'))$('rvb').onclick=()=>{RV={rows:f.rev.map((r,i)=>({n:i+1,q:r[0],ans:r[1],cor:r[2],st:r[3]==='o'?'ok':r[3]==='x'?'bad':'na'})),
     sub:(LVS?LVS.n:'')+'  ·  '+f.score+' / '+f.n,back:lvFinal,backTxt:t('bkRes'),wide:false,f:'all'};reviewScreen()};
   $('hm').onclick=()=>{LVS=null;lvSave();home()};
 }
