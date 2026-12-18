@@ -223,9 +223,9 @@ function view(){liveStopAll();setCover(false);app.style.cssText='';scrollTo(0,0)
 /* ---- module scope: a phone that arrived by a module's QR, started its exam or joined its live session can open the questions of THAT module only (12 hours) ---- */
 const SK='kq_scope',SG={ky:'m1',ot:'m3',nq:'m2'};
 function scopeGet(){try{const o=JSON.parse(localStorage.getItem(SK));if(o&&SG[o.g]&&Date.now()-o.t<43200000)return o.g}catch(e){}return''}
-function scopeSet(g){if(SG[g])try{localStorage.setItem(SK,JSON.stringify({g:g,t:Date.now()}))}catch(e){}}
+function scopeSet(g){return;if(SG[g])try{localStorage.setItem(SK,JSON.stringify({g:g,t:Date.now()}))}catch(e){}}
 function scopeClear(){try{localStorage.removeItem(SK)}catch(e){}}
-const scopeBlock=g=>{const s=scopeGet();return !!s&&s!==g};
+const scopeBlock=g=>false;                                                   // no more 'this phone belongs to one module': every module is guarded by its own host gate (padlock until the host opens it)
 const scopeMsg=()=>t('scopeT',t(SG[scopeGet()]));
 function scopeScreen(){
   cur=scopeScreen;view();const s=scopeGet();
