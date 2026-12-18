@@ -71,7 +71,8 @@ function doPost(e) {
     if (d.action === 'saveQuestions')  return saveQuestions_(d);
     if (d.action === 'resetQuestions') return resetQuestions_(d);
     if (d.action === 'saveConfig')     return saveConfig_(d);
-    if (d.action === 'testCtl')        return testCtl_(d);       // the host of a test starts / closes its normal (self-paced) test
+    if (d.action === 'testCtl')        return testCtl_(d);
+    if (d.action === 'testJoin')       return testJoin_(d);      // a participant registers in the waiting room (name shows on the host screen)       // the host of a test starts / closes its normal (self-paced) test
     if (d.action === 'liveStart')      return liveStart_(d);
     if (d.action === 'liveCtl')        return liveCtl_(d);
     if (d.action === 'liveJoin')       return liveJoin_(d);
@@ -373,7 +374,7 @@ function tgView_(g) {                               // what everybody may know a
   if (o.state === 'free') return { ok: true, gate: false, free: true, now: now };  // host opened it for everyone
   let st = o.state;
   if (st === 'open' && now >= o.closesAt) st = 'closed';
-  return { ok: true, gate: true, state: st, id: o.id, mins: o.mins, openedAt: o.openedAt || 0, closesAt: o.closesAt || 0, now: now, name: LV_NAMES[g] };
+  return { ok: true, gate: true, state: st, id: o.id, from: o.waitId || '', mins: o.mins, openedAt: o.openedAt || 0, closesAt: o.closesAt || 0, now: now, name: LV_NAMES[g] };
 }
 function testGates_() {                             // public: the three gates + which tests have a live session waiting/running, in one call (home-screen padlocks)
   const gates = {}, live = {};
@@ -418,8 +419,34 @@ function testHost_(p) {                             // host screen
   if (bad) return json_({ ok: false, error: bad });
   const out = tgView_(g);
   out.submitted = out.gate ? tgSubmitted_(g, out.openedAt) : 0;
+  const rs = tjRoster_(g);
+  const wid = out.state === 'wait' ? out.id : (out.from || '');
+  const rl = (out.gate && rs && wid && rs.wid === wid) ? rs.list : [];
+  out.joined = rl.length;
+  out.names = rl.map(x => [x[1], x[3]]);               // host only: [name, facility] in the order people joined
   if (out.gate && out.state === 'closed' && out.openedAt) out.results = tgResults_(g, out.openedAt);   // host only: top 10, scores
   return json_(out);
+}
+/* waiting-room roster of a normal test: cache 'tj_<g>' = { wid: id of the waiting room, list: [[pid, name, designation, facility, time], ...] } */
+function tjRoster_(g) {
+  const v = CacheService.getScriptCache().get('tj_' + g);
+  if (!v) return null;
+  try { return JSON.parse(v); } catch (e) { return null; }
+}
+function testJoin_(d) {                             // POST, runs under the script lock
+  const g = String(d.g || '');
+  if (!LV_PREFIX[g]) return json_({ ok: false, error: 'Unknown test.' });
+  const o = tgRead_(g);
+  if (!o || o.state !== 'wait') return json_({ ok: false, error: 'notwait' });      // waiting room is not open (any more)
+  const pid = safePid_(d.pid), name = lvCut_(d.name, 60);
+  if (!pid || !name) return json_({ ok: false, error: 'Name needed.' });
+  let rs = tjRoster_(g);
+  if (!rs || rs.wid !== o.id) rs = { wid: o.id, list: [] };
+  const row = [pid, name, lvCut_(d.designation, 60), lvCut_(d.facility, 80), Date.now()];
+  const i = rs.list.findIndex(x => x[0] === pid);
+  if (i >= 0) rs.list[i] = row; else if (rs.list.length < 400) rs.list.push(row);
+  CacheService.getScriptCache().put('tj_' + g, JSON.stringify(rs), 21600);
+  return json_({ ok: true, wid: o.id, joined: rs.list.length });
 }
 function testCtl_(d) {                              // POST, runs under the script lock
   const g = String(d.g || '');
@@ -431,7 +458,7 @@ function testCtl_(d) {                              // POST, runs under the scri
   if (op === 'prepare') {
     if (!o || o.state === 'closed' || o.state === 'free') o = { state: 'wait', id: String(now), mins: mins, openedAt: 0, closesAt: 0 };
   } else if (op === 'start') {
-    o = { state: 'open', id: String(now), mins: mins, openedAt: now, closesAt: now + mins * 60000 };
+    o = { state: 'open', id: String(now), waitId: (o && o.state === 'wait') ? o.id : '', mins: mins, openedAt: now, closesAt: now + mins * 60000 };   // waitId: people who joined the waiting room go straight to the questions
   } else if (op === 'close') {
     if (!o) return json_({ ok: false, error: 'There is no host-controlled test to close.' });
     if (o.state === 'open') { o.state = 'closed'; o.closesAt = Math.min(o.closesAt, now); }

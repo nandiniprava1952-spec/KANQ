@@ -169,3 +169,7 @@ While a normal test is open, the host's **Normal test** card shows only the QR, 
 ## Host screen: results of a closed normal test
 When the host closes a normal test (or its time runs out), the **Normal test** card shows a **Results (host only)** block: number submitted, **average** (% and points), **Passed** and **Not passed** counts (using the app's pass mark), and the **Top 10 with names**, facility and score (✓ / ✗). It counts the results that arrived since the test was opened and updates when late submissions arrive. Participants never see it; the host PIN still cannot open the Results page itself.
 - **Needs:** the new `Kayakalp_Results_Code.gs` deployed as a **New version** (the host screen asks the script for the summary), plus `live.js` and `sw.js`.
+
+
+## Normal test: join the waiting room first
+Host opens the **waiting room** and shows the QR / link. Participants scan, fill name, designation and facility, and tap **Join**; their names appear on the host screen (Joined list, newest at the bottom). When the host taps **Start test now**, everyone who joined goes straight to the question page on their own phone (no second form). People who scan after the host has started see the details form and start as before. Needs the updated `Kayakalp_Results_Code.gs` (new `testJoin` action; the host screen now returns `joined` / `names`) — paste it in Apps Script and redeploy a **new version** of the web app.
