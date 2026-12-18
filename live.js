@@ -567,6 +567,7 @@ function gateScreen(g,kind,r){
   }else if(kind==='in'){
     app.innerHTML=`<h1>${t('gtInT')}</h1><div class="card" style="text-align:center"><p style="font-size:44px;margin:4px 0">✅</p>
     <p class="sub" style="margin:0 0 4px"><b>${esc(r.n)}</b></p><p class="note" style="margin:0 0 8px">${esc(r.f)}</p><p class="sub" style="margin:0 0 6px"><b>${esc(gName(g))}</b></p><p class="lvwait">${t('gtInD')}</p></div>
+    <div class="card"><ul class="rules" style="margin:0"><li>${t('r1',nqText(g))}</li><li>${t('r2',CFG.SECONDS)}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
     <button class="btn ghost" id="gth">${t('toHome')}</button>`;
   }else{
     const T={closed:['gtClosedT','gtClosedD','🔒'],lock:['gtLockT','gtLockD','🔒'],net:[null,'gtNet','📡']}[kind];
