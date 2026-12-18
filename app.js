@@ -1,9 +1,7 @@
 /* KANQI (Kayakalp & NQAS initiative) : app logic (cover, home, theme, online/offline, Kayakalp exam) */
-const CFG={SECONDS:45,MODE:'set',EARLY_NEXT:true,PASS_PCT:70,PARTICIPANT_REVIEW:false,
+const CFG={SECONDS:45,MODE:'set',EARLY_NEXT:true,PASS_PCT:70,
   SUBMIT_URL:'https://script.google.com/macros/s/AKfycbzjzwfLGgNQqqi8xBCzYDen99uOY-f2QR9EBJAXnyPpJeJL0lWbfOTCKMyo7iM_Tjg8Cg/exec'};
-/* PARTICIPANT_REVIEW: false = participants see only their score and Passed / Not passed, NOT which answers were right or wrong or the correct answers
-   (normal test and live session). true = show the 'Answer review' button. The Admin review of each attempt is not affected.
-   MODE 'set' = each person gets one random set; 'pool' = random mix of 30 questions from all sets.
+/* MODE 'set' = each person gets one random set; 'pool' = random mix of 30 questions from all sets.
    PASS_PCT = pass mark in percent of the paper (70 = 21 of 30, 28 of 40, ...).
    SUBMIT_URL = Google Apps Script web-app URL that records results. Results taken offline are queued and sent when online. */
 const K='kayakalp_exam_v1',OB='kq_outbox',TH='kq_theme',app=document.getElementById('app');
@@ -564,17 +562,16 @@ function reviewScreen(){
 }
 function result(){
   cur=result;view();const r=S.res;
+  scopeClear();                                                                // test finished: this phone is free to open another module
   app.innerHTML=`<h1>${t('done')}</h1><p class="sub">${t('thanks',esc(S.n))}</p>
   <div class="card"><div class="score">${r.total}<small style="font-size:28px;color:var(--mute)"> / ${r.max}</small></div>
   <div class="pcs">${f1(r.max?r.total/r.max*100:0)}%</div><span class="pf ${isPass(r.total,r.max)?'ok':'no'}">${t(isPass(r.total,r.max)?'pass':'fail')}</span>
   <p class="note" style="text-align:center;margin:8px 0 0">${t('pm',Math.ceil(CFG.PASS_PCT*r.max/100),r.max,CFG.PASS_PCT)}</p>
   <dl class="slip"><dt>${t('cName')}</dt><dd>${esc(S.n)}</dd><dt>${t('cDes')}</dt><dd>${esc(S.d)}</dd><dt>${t('cFac')}</dt><dd>${esc(S.f)}</dd><dt>${t('cSet')}</dt><dd>${esc(S.p.id)}</dd>${qCounts().m?`<dt>${t('cMcq')}</dt><dd>${r.m} / ${qCounts().m}</dd>`:''}${qCounts().f?`<dt>${t('cFib')}</dt><dd>${r.f} / ${qCounts().f}</dd>`:''}<dt>${t('cSub')}</dt><dd>${esc(r.end)}</dd></dl>
   <div class="sync" id="sync"></div></div>
-  ${CFG.PARTICIPANT_REVIEW?`<button class="btn" id="rvb">${RVI}${t('rev')}</button>`:''}
   <button class="btn ghost" id="rs">${t('newP')}</button>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   paintSync();
-  if($('rvb'))$('rvb').onclick=()=>{RV={rows:reviewRows(),sub:S.n+'  ·  '+r.total+' / '+r.max,back:result,backTxt:t('bkRes'),wide:false,f:'all'};reviewScreen()};
   const clear=()=>{try{localStorage.removeItem(K)}catch(e){}S=null};
   const b=$('rs');b.onclick=()=>{if(b.dataset.s){const g0=S&&S.p&&S.p.g;clear();landing(g0)}else{b.dataset.s=1;b.textContent=t('clr')}};
   $('hm').onclick=()=>{if(outbox().length&&S&&outbox().some(p=>p.id===S.t0)){toast(t('willSend'));}clear();home()};

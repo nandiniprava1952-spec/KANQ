@@ -177,7 +177,3 @@ Host opens the **waiting room** and shows the QR / link. Participants scan, fill
 ## One person, one phone
 - **Waiting room:** the same name + facility cannot join from two phones; the second phone is told so. The host can tap **Remove** next to a name; that phone is asked to join again (its details are kept in the form).
 - **Results:** if the same name + facility sends a second attempt of the same test on the same day, the sheet marks it **Repeat** (column M). Admin counts only the first attempt; a tick box shows the repeats, and the Excel/CSV downloads have a "Repeat attempt" column. Needs the updated `Kayakalp_Results_Code.gs` (paste it, keep your PINs, deploy a new version).
-
-## Participants cannot see their answer review
-By default participants now see only their **score, percentage and Passed / Not passed** - the **Answer review** button is gone from the normal-test result screen and from the live-session final screen, so nobody can see which answers were right or wrong, or the correct answers. The Admin can still open each person's answer review (results table > Review), and the Answer keys page is unchanged.
-To bring the participant review back, set `PARTICIPANT_REVIEW:true` in `CFG` at the top of `app.js` (default `false`). In a live session, the host's own choices *Correct answer after each question* / *How many chose each option* still decide what is shown during the questions.
