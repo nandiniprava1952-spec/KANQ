@@ -142,7 +142,7 @@ The **host PIN of a test** (`HOST_PIN_KY`, `HOST_PIN_OT`, `HOST_PIN_NQ` - the sa
 1. **Sign in:** `<app link>#host=ky` (or `ot`, `nq`) and the PIN. The host page has a **Normal test** card above the Live session card.
 2. **Permanent test QR:** `<app link>#test=ky|ot|nq`. Print or project it once. (Admin > Live session also lists it.)
 3. **Open a waiting room (optional):** *Open waiting room first*. People who scan, or tap the test on the home screen, see **Waiting for the host** and the test opens on their screen by itself when you start it.
-4. **Start:** type the **time limit for the whole test in minutes** and tap **Start test now**. The start form opens for everyone; their paper stops at the host's end time (each question keeps its own 60-second timer). A note says how many minutes are left.
+4. **Start:** type the **time limit for the whole test in minutes** and tap **Start test now**. The start form opens for everyone; their paper stops at the host's end time (each question keeps its own 45-second timer). A note says how many minutes are left.
 5. **While open:** a live countdown, the number submitted so far, **+5 minutes** and **Close test now** (two taps).
 6. **Stops by itself:** when the time is over the script reports the test as closed. People still answering are **auto-submitted** with what they have answered (unanswered = blank) and see "Time is up"; new scans see **This test is closed**. Results arrive in the normal Results tab.
 7. **After closing:** *Start again* (new time limit) or *Turn off host control* (the test then works as before: anyone can start it any time). Host control is **off** until a host opens a waiting room or starts the test, so existing behaviour does not change.

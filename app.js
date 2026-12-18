@@ -1,5 +1,5 @@
 /* KANQI (Kayakalp & NQAS initiative) : app logic (cover, home, theme, online/offline, Kayakalp exam) */
-const CFG={SECONDS:60,MODE:'set',EARLY_NEXT:true,PASS_PCT:70,
+const CFG={SECONDS:45,MODE:'set',EARLY_NEXT:true,PASS_PCT:70,
   SUBMIT_URL:'https://script.google.com/macros/s/AKfycbzjzwfLGgNQqqi8xBCzYDen99uOY-f2QR9EBJAXnyPpJeJL0lWbfOTCKMyo7iM_Tjg8Cg/exec'};
 /* MODE 'set' = each person gets one random set; 'pool' = random mix of 30 questions from all sets.
    PASS_PCT = pass mark in percent of the paper (70 = 21 of 30, 28 of 40, ...).
