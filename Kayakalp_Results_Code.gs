@@ -43,7 +43,7 @@ const HOST_PIN_NQ = 'CHANGE-ME';    // LIVE HOST for NQAS OSCE.  (Leave a host P
 // without SUPER_PIN nobody can change questions or settings.
 const HEADERS = ['Received at', 'Name', 'Designation', 'Facility / District', 'Set',
                  'MCQ score', 'Fill blanks score', 'Total', 'Out of',
-                 'Submitted (participant device)', 'Attempt ID', 'Test'];
+                 'Submitted (participant device)', 'Attempt ID', 'Test', 'Repeat attempt'];
 
 function getSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -55,6 +55,9 @@ function getSheet_() {
     sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
   } else if (!sh.getRange(1, 11).getValue()) {          // older sheet without the Attempt ID column
     sh.getRange(1, 11).setValue(HEADERS[10]).setFontWeight('bold');
+  }
+  if (sh.getLastRow() >= 1 && !sh.getRange(1, 13).getValue()) {     // column M: 'Repeat' = the same person sent a second attempt of the same test on the same day
+    sh.getRange(1, 13).setValue(HEADERS[12]).setFontWeight('bold');
   }
   if (!sh.getRange(1, 12).getValue()) sh.getRange(1, 12).setValue(HEADERS[11]).setFontWeight('bold');
   return sh;
@@ -83,8 +86,22 @@ function doPost(e) {
       const ids = sh.getRange(2, 11, last - 1, 1).getValues().flat().map(String);
       if (ids.indexOf(id) !== -1) return ContentService.createTextOutput('ok (duplicate ignored)');
     }
+    const test = LV_PREFIX[d.g] ? d.g : '';
+    let repeat = '';
+    if (last > 1 && test && !/^Live /.test(String(d.set))) {          // same name + facility, same test, same day, already has a first attempt -> this one is a repeat
+      const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const tz = Session.getScriptTimeZone(), today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+      const nm = norm(d.name), fc = norm(d.facility);
+      const all = sh.getRange(2, 1, last - 1, 13).getValues();
+      for (let i = 0; i < all.length; i++) {
+        const v = all[i];
+        if (String(v[11]) !== test || String(v[12]) === 'Repeat' || norm(v[1]) !== nm || norm(v[3]) !== fc) continue;
+        const t = v[0] instanceof Date ? v[0] : new Date(v[0]);
+        if (!isNaN(t) && Utilities.formatDate(t, tz, 'yyyy-MM-dd') === today) { repeat = 'Repeat'; break; }
+      }
+    }
     sh.appendRow([new Date(), d.name, d.designation, d.facility, d.set,
-                  d.mcq, d.fib, d.total, d.max, d.submitted, id, LV_PREFIX[d.g] ? d.g : '']);
+                  d.mcq, d.fib, d.total, d.max, d.submitted, id, test, repeat]);
     if (id && Array.isArray(d.rev)) saveReview_(id, d.rev);     // per-question answers -> "Answers" tab
     return ContentService.createTextOutput('ok');
   } catch (err) {
@@ -120,7 +137,7 @@ function doGet(e) {
 
   const sh = getSheet_();
   const n = sh.getLastRow() - 1;
-  const vals = n > 0 ? sh.getRange(2, 1, n, 12).getValues() : [];
+  const vals = n > 0 ? sh.getRange(2, 1, n, 13).getValues() : [];
   const mine = only ? vals.filter(v => testOf_(v) === only || (only === 'ky' && testOf_(v) === '')) : vals;   // older 'Mixed' papers (no test recorded) count as Kayakalp
   if (p.action === 'review') {
     if (only && !mine.some(v => String(v[10]) === String(p.id))) return json_({ ok: false, error: 'This PIN cannot open that attempt.' });
@@ -129,7 +146,7 @@ function doGet(e) {
   const rows = mine.map(v => ({
     received: v[0] instanceof Date ? v[0].toISOString() : String(v[0]),
     name: v[1], designation: v[2], facility: v[3], set: v[4],
-    mcq: v[5], fib: v[6], total: v[7], max: v[8], submitted: String(v[9]), id: String(v[10] || '')
+    mcq: v[5], fib: v[6], total: v[7], max: v[8], submitted: String(v[9]), id: String(v[10] || ''), dup: String(v[12]) === 'Repeat'
   }));
   return json_({ ok: true, role: only ? 'admin' : role, g: only, rows: rows });
 }
@@ -388,14 +405,19 @@ function testGates_() {                             // public: the three gates +
 function testGate_(p) {                             // public
   const g = String(p.g || '');
   if (!LV_PREFIX[g]) return json_({ ok: false, error: 'Unknown test.' });
-  return json_(tgView_(g));
+  const out = tgView_(g);
+  if (p.pid && out.gate && out.state === 'wait') {   // lets a phone notice that the host removed it from the waiting list
+    const rs = tjRoster_(g);
+    out.me = !!(rs && rs.wid === out.id && rs.list.some(x => x[0] === String(p.pid)));
+  }
+  return json_(out);
 }
 function tgRows_(g, since) {                        // normal-test result rows of this test that arrived since the gate opened (last 600 rows)
   if (!since) return [];
   const sh = getSheet_(), last = sh.getLastRow();
   if (last < 2) return [];
   const first = Math.max(2, last - 599), n = last - first + 1;
-  const vals = sh.getRange(first, 1, n, 12).getValues();
+  const vals = sh.getRange(first, 1, n, 13).getValues().filter(v => String(v[12]) !== 'Repeat');   // a repeat attempt does not count twice
   let cfg = {}; try { cfg = JSON.parse(PropertiesService.getScriptProperties().getProperty('examcfg') || '{}'); } catch (e) {}
   return vals.filter(v => {
     const t = v[0] instanceof Date ? v[0].getTime() : new Date(v[0]).getTime();
@@ -423,7 +445,7 @@ function testHost_(p) {                             // host screen
   const wid = out.state === 'wait' ? out.id : (out.from || '');
   const rl = (out.gate && rs && wid && rs.wid === wid) ? rs.list : [];
   out.joined = rl.length;
-  out.names = rl.map(x => [x[1], x[3]]);               // host only: [name, facility] in the order people joined
+  out.names = rl.map(x => [x[1], x[3], x[0]]);               // host only: [name, facility] in the order people joined
   if (out.gate && out.state === 'closed' && out.openedAt) out.results = tgResults_(g, out.openedAt);   // host only: top 10, scores
   return json_(out);
 }
@@ -442,6 +464,9 @@ function testJoin_(d) {                             // POST, runs under the scri
   if (!pid || !name) return json_({ ok: false, error: 'Name needed.' });
   let rs = tjRoster_(g);
   if (!rs || rs.wid !== o.id) rs = { wid: o.id, list: [] };
+  const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (rs.list.some(x => x[0] !== pid && norm(x[1]) === norm(name) && norm(x[3]) === norm(d.facility)))      // one entry per person
+    return json_({ ok: false, error: 'This name and facility have already joined from another phone. If that is you, please use that phone, or ask the host to remove the other entry.' });
   const row = [pid, name, lvCut_(d.designation, 60), lvCut_(d.facility, 80), Date.now()];
   const i = rs.list.findIndex(x => x[0] === pid);
   if (i >= 0) rs.list[i] = row; else if (rs.list.length < 400) rs.list.push(row);
@@ -453,6 +478,14 @@ function testCtl_(d) {                              // POST, runs under the scri
   const bad = checkLivePin_(d.pin, g);
   if (bad) return json_({ ok: false, error: bad });
   const op = String(d.op || ''), now = Date.now();
+  if (op === 'kick') {                                  // host removes one person from the waiting list (that phone is asked to join again)
+    const rs = tjRoster_(g);
+    if (rs) {
+      rs.list = rs.list.filter(x => x[0] !== String(d.pid || ''));
+      CacheService.getScriptCache().put('tj_' + g, JSON.stringify(rs), 21600);
+    }
+    return json_({ ok: true });
+  }
   const mins = Math.max(1, Math.min(600, parseInt(d.mins, 10) || 30));
   let o = tgRead_(g);
   if (op === 'prepare') {

@@ -430,8 +430,8 @@ function lhDraw(){
    No gate (host control off) = the test works as before. A phone that has seen a gate and is offline cannot start (it cannot ask the host). */
 const GK='kq_gate_';
 const gtCached=g=>{try{return !!localStorage.getItem(GK+g)}catch(e){return false}};
-async function gateFetch(g){
-  const j=await Promise.race([lvGet('action=testgate&g='+g),new Promise((_,r)=>setTimeout(()=>r(new Error('slow')),5000))]);
+async function gateFetch(g,pid){
+  const j=await Promise.race([lvGet('action=testgate&g='+g+(pid?'&pid='+lvE(pid):'')),new Promise((_,r)=>setTimeout(()=>r(new Error('slow')),5000))]);
   if(!j||!j.ok)throw new Error('bad');
   try{j.gate?localStorage.setItem(GK+g,'1'):localStorage.removeItem(GK+g)}catch(e){}
   j.end=j.gate&&j.state==='open'?j.closesAt-(j.now-Date.now()):0;          // the host's end time on this phone's clock
@@ -511,7 +511,8 @@ async function gateStep(g){
   clearTimeout(gtT);if(cur!==openTest)return;
   if(!CFG.SUBMIT_URL){landing(g);return}
   let j;
-  try{j=await gateFetch(g)}catch(e){gateScreen(g,'net');gtT=setTimeout(()=>gateStep(g),4000);return}   // cannot ask the host: stay locked
+  const reg0=treg(g);
+  try{j=await gateFetch(g,reg0&&reg0.pid)}catch(e){gateScreen(g,'net');gtT=setTimeout(()=>gateStep(g),4000);return}   // cannot ask the host: stay locked
   if(cur!==openTest)return;
   if(!j.gate){if(j.free){landing(g);return}gateScreen(g,'lock');gtT=setTimeout(()=>gateStep(g),5000);return}
   if(j.state==='open'&&j.end-Date.now()>5000){
@@ -525,6 +526,7 @@ async function gateStep(g){
     if(s)s.insertAdjacentHTML('afterend',`<p class="note" style="text-align:left">${t('gtOpen',rem)}</p>`);return}
   if(j.state==='wait'){
     const r=treg(g);
+    if(r&&r.wid===j.id&&j.me===false){gtPre=r;gtNote='The host removed you from the list. Please check your details and tap Join again.';treg(g,null);delete app.dataset.gt;gateScreen(g,'form');gtT=setTimeout(()=>gateStep(g),3000);return}
     if(r&&r.wid===j.id){gateScreen(g,'in',r);gtT=setTimeout(()=>gateStep(g),3000);return}   // already joined: waiting for the host's Start
     gateScreen(g,'form');gtT=setTimeout(()=>gateStep(g),3000);return           // not joined yet: details form (the page keeps what is typed)
   }
@@ -532,7 +534,7 @@ async function gateStep(g){
   gtT=setTimeout(()=>gateStep(g),8000);
 }
 /* waiting room: the person's details, remembered on this phone until the test opens */
-const TRK='kq_treg';
+const TRK='kq_treg';let gtPre=null,gtNote='';
 function treg(g,v){
   try{
     if(v===undefined){const r=JSON.parse(localStorage.getItem(TRK));return r&&r.g===g?r:null}
@@ -561,9 +563,10 @@ function gateScreen(g,kind,r){
     <div class="card"><label for="gn">${t('name')}</label><input id="gn" type="text" autocomplete="name">
     <label for="gd">${t('desig')}</label><input id="gd" type="text">
     <label for="gf">${t('fac')}</label><input id="gf" type="text">
-    <p class="err" id="ge"></p><button class="btn" id="gj">${t('gtJoinBtn')}</button></div>
+    <p class="err" id="ge">${esc(gtNote)}</p><button class="btn" id="gj">${t('gtJoinBtn')}</button></div>
     <button class="btn ghost" id="gth">${t('toHome')}</button>`;
-    $('gj').onclick=()=>gtJoin(g);
+    if(gtPre){$('gn').value=gtPre.n||'';$('gd').value=gtPre.d||'';$('gf').value=gtPre.f||''}
+    gtNote='';$('gj').onclick=()=>gtJoin(g);
   }else if(kind==='in'){
     app.innerHTML=`<h1>${t('gtInT')}</h1><div class="card" style="text-align:center"><p style="font-size:44px;margin:4px 0">✅</p>
     <p class="sub" style="margin:0 0 4px"><b>${esc(r.n)}</b></p><p class="note" style="margin:0 0 8px">${esc(r.f)}</p><p class="sub" style="margin:0 0 6px"><b>${esc(gName(g))}</b></p><p class="lvwait">${t('gtInD')}</p></div>
@@ -587,8 +590,9 @@ function ntStart(box,g){
   $('ntc').onclick=()=>copyLink(url);
   ntLoop(g);clearInterval(ntTick);ntTick=setInterval(ntClock,500);
 }
+let ntG='';
 async function ntLoop(g){
-  clearTimeout(ntT);if(cur!==hostHome)return;
+  ntG=g;clearTimeout(ntT);if(cur!==hostHome)return;
   try{
     const j=await lvGet('action=testhost&g='+g+'&pin='+lvE(lhPin()));
     if(!j.ok){const b=$('ntst');if(b)b.innerHTML=`<p class="err">${esc(j.error||'Could not load.')}</p>`;ntKey='';ntT=setTimeout(()=>ntLoop(g),6000);return}
@@ -602,8 +606,15 @@ async function ntLoop(g){
 function ntNames(){                                   // who has joined the waiting room (updates on its own, never redraws the buttons)
   const s=ntS,b=$('ntnm');if(!s||!b)return;
   const n=s.joined||0,k=n+'|'+(s.names||[]).join('|');if(b.dataset.k===k)return;b.dataset.k=k;
-  b.innerHTML=n?`<div class="lvdet"><b>Joined (${n})</b>${lhNames(s)}</div>`:`<p class="note" style="text-align:center;margin:10px 0 0">${s.state==='wait'?'No one has joined yet.':''}</p>`;
+  const kick=s.state==='wait';
+  b.innerHTML=n?`<div class="lvdet"><b>Joined (${n})</b><ul class="lvnames">${s.names.map(x=>`<li>${esc(x[0])}${x[1]?`<small>${esc(x[1])}</small>`:''}${kick&&x[2]?`<button type="button" class="rvbtn" data-kick="${esc(x[2])}" style="margin-left:8px">Remove</button>`:''}</li>`).join('')}</ul></div>`:`<p class="note" style="text-align:center;margin:10px 0 0">${s.state==='wait'?'No one has joined yet.':''}</p>`;
 }
+document.addEventListener('click',async e=>{                  // host: remove one person from the waiting list
+  const b=e.target.closest&&e.target.closest('[data-kick]');if(!b||!ntS)return;
+  b.disabled=true;
+  try{const j=await lvPost({action:'testCtl',pin:lhPin(),g:ntG,op:'kick',pid:b.dataset.kick});if(!j.ok)toast(j.error||'Failed')}catch(x){toast('No connection — try again')}
+  const nb=$('ntnm');if(nb)nb.dataset.k='';ntLoop(ntG);
+});
 function ntClock(){
   ntvTick();
   const s=ntS,e=$('ntcd');if(!s||!e||s.state!=='open')return;

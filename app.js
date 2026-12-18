@@ -581,7 +581,7 @@ function result(){
 /* ---------- admin: PIN, results table, facility averages, CSV (open with #admin, or tap the version on the cover 5 times) ---------- */
 const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYEOFF='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-const AP='kq_admin_pin';let AD=[],ROLE='',ROLE_OLD=false,AG='';       // ROLE: 'super' = full control, 'admin' = view only
+const AP='kq_admin_pin';let ALLR=[],SHOWDUP=false,AD=[],ROLE='',ROLE_OLD=false,AG='';       // ROLE: 'super' = full control, 'admin' = view only
 const num=x=>Number(x)||0,adPass=r=>isPass(num(r.total),num(r.max)||30),pct=r=>num(r.total)/(num(r.max)||30)*100,f1=x=>(Math.round(x*10)/10).toFixed(1);
 const fdate=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})};
 function adminLock(msg){
@@ -611,7 +611,7 @@ async function adminLoad(pin){
     const j=await r.json();
     if(!j.ok){try{sessionStorage.removeItem(AP)}catch(e){}adminLock(j.error||'Could not load results.');return}
     try{sessionStorage.setItem(AP,pin)}catch(e){}
-    scopeClear();AD=j.rows||[];ROLE=j.role==='super'?'super':'admin';ROLE_OLD=!j.role;AG=j.g||'';adminView();
+    scopeClear();ALLR=j.rows||[];AD=SHOWDUP?ALLR:ALLR.filter(r=>!r.dup);ROLE=j.role==='super'?'super':'admin';ROLE_OLD=!j.role;AG=j.g||'';adminView();
   }catch(e){adminLock('Could not reach the results server. Check the internet and the script deployment.')}
 }
 function adminView(){
@@ -632,6 +632,7 @@ function adminView(){
   <select id="adt" aria-label="Date"><option value="">All dates</option>${[...new Set(AD.map(r=>dayOf(r.received)))].map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></div>
   <div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Designation</th><th>Facility / District</th><th>Set</th><th>MCQ</th><th>Fill</th><th>Total</th><th>Result</th><th>Received</th><th>Answers</th></tr></thead><tbody id="ab"></tbody></table></div>
   <p class="note" id="ac"></p>
+  ${ALLR.some(r=>r.dup)?`<label class="note" style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px"><input type="checkbox" id="adup" ${SHOWDUP?'checked':''} style="margin-top:3px"><span>Show repeat attempts (${ALLR.filter(r=>r.dup).length}): the same name and facility sent a second attempt of the same test on the same day. Only the first attempt counts in the numbers above.</span></label>`:''}
   <div class="row2"><button class="btn" id="adx">Download Excel (.xlsx)</button><button class="btn ghost" id="adl">Download CSV</button></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Answer keys</h2>
   <div class="card"><p class="note" style="margin-top:0">All questions of every set with the correct answers, set by set, for discussion after the test.</p>
@@ -681,13 +682,14 @@ Answer: 48 | forty eight</pre>
     const fs=$('aset').value,fd=$('adt').value;
     let l=AD.filter(r=>(!q||[r.name,r.facility,r.designation,r.set].join(' ').toLowerCase().includes(q))&&(!fs||String(r.set||'')===fs)&&(!fd||dayOf(r.received)===fd));
     l=[...l].sort(s==='hi'?(a,b)=>num(b.total)-num(a.total):s==='lo'?(a,b)=>num(a.total)-num(b.total):s==='nm'?(a,b)=>String(a.name).localeCompare(String(b.name)):(a,b)=>new Date(b.received)-new Date(a.received));
-    $('ab').innerHTML=l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.designation)}</td><td>${esc(r.facility)}</td><td>${esc(r.set)}</td><td>${esc(r.mcq)}</td><td>${esc(r.fib)}</td><td><b>${esc(r.total)}</b>/${esc(r.max)}</td><td style="font-weight:700;color:var(--${adPass(r)?'ok':'bad'})">${adPass(r)?'Pass':'Fail'}</td><td>${esc(fdate(r.received))}</td><td>${r.id?`<button type="button" class="rvbtn" data-rv="${esc(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 10M3.5 18l1.5 1.5L7.5 16"/></svg>Review</button>`:'–'}</td></tr>`).join('')||'<tr><td colspan="11">No matching results</td></tr>';
+    $('ab').innerHTML=l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.designation)}</td><td>${esc(r.facility)}</td><td>${esc(r.set)}</td><td>${esc(r.mcq)}</td><td>${esc(r.fib)}</td><td><b>${esc(r.total)}</b>/${esc(r.max)}</td><td style="font-weight:700;color:var(--${adPass(r)?'ok':'bad'})">${adPass(r)?'Pass':'Fail'}${r.dup?' <small>(repeat)</small>':''}</td><td>${esc(fdate(r.received))}</td><td>${r.id?`<button type="button" class="rvbtn" data-rv="${esc(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 10M3.5 18l1.5 1.5L7.5 16"/></svg>Review</button>`:'–'}</td></tr>`).join('')||'<tr><td colspan="11">No matching results</td></tr>';
     AV=l;$('ac').textContent=l.length+' shown (the downloads below contain exactly these rows)';
   };
   $('aq').oninput=draw;$('as').onchange=draw;$('aset').onchange=draw;$('adt').onchange=draw;draw();
   $('ab').onclick=e=>{const b=e.target.closest('[data-rv]');if(b)adminReview(b.dataset.rv,b)};
   $('akb').onclick=async()=>{await syncBank();await syncExam();keyScreen()};
   if(SU){adminExam();adminQ();adminLive()}
+  if($('adup'))$('adup').onchange=e=>{SHOWDUP=e.target.checked;AD=SHOWDUP?ALLR:ALLR.filter(r=>!r.dup);adminView()};
   $('adl').onclick=csv;$('adx').onclick=xlsx;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
 }
 
@@ -934,8 +936,8 @@ function keyScreen(set){
 }
 let AV=[];                                                                  // the rows currently shown in the admin table
 const dayOf=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})};
-const XH=['Received','Name','Designation','Facility / District','Set','MCQ score','Fill blanks score','Total','Out of','Percent','Result','Submitted (participant device)'];
-const xrows=()=>(AV.length||!AD.length?AV:AD).map(r=>[fdate(r.received),r.name,r.designation,r.facility,r.set,num(r.mcq),num(r.fib),num(r.total),num(r.max),Math.round(pct(r)*10)/10,adPass(r)?'Pass':'Fail',r.submitted]);
+const XH=['Received','Name','Designation','Facility / District','Set','MCQ score','Fill blanks score','Total','Out of','Percent','Result','Submitted (participant device)','Repeat attempt'];
+const xrows=()=>(AV.length||!AD.length?AV:AD).map(r=>[fdate(r.received),r.name,r.designation,r.facility,r.set,num(r.mcq),num(r.fib),num(r.total),num(r.max),Math.round(pct(r)*10)/10,adPass(r)?'Pass':'Fail',r.submitted,r.dup?'Yes':'']);
 const xstamp=()=>new Date().toISOString().slice(0,10);
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function csv(){
@@ -950,7 +952,7 @@ function xlsx(){
   const rowsXml=data.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{
     const ref=col(ci)+(ri+1);
     return typeof v==='number'&&isFinite(v)?`<c r="${ref}"><v>${v}</v></c>`:`<c r="${ref}"${ri===0?' s="1"':''} t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`}).join('')+'</row>').join('');
-  const W=[20,26,22,30,6,11,16,8,8,9,9,26];
+  const W=[20,26,22,30,6,11,16,8,8,9,9,26,14];
   const files={
    '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
    '_rels/.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',

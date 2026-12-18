@@ -173,3 +173,7 @@ When the host closes a normal test (or its time runs out), the **Normal test** c
 
 ## Normal test: join the waiting room first
 Host opens the **waiting room** and shows the QR / link. Participants scan, fill name, designation and facility, and tap **Join**; their names appear on the host screen (Joined list, newest at the bottom). When the host taps **Start test now**, everyone who joined goes straight to the question page on their own phone (no second form). People who scan after the host has started see the details form and start as before. Needs the updated `Kayakalp_Results_Code.gs` (new `testJoin` action; the host screen now returns `joined` / `names`) — paste it in Apps Script and redeploy a **new version** of the web app.
+
+## One person, one phone
+- **Waiting room:** the same name + facility cannot join from two phones; the second phone is told so. The host can tap **Remove** next to a name; that phone is asked to join again (its details are kept in the form).
+- **Results:** if the same name + facility sends a second attempt of the same test on the same day, the sheet marks it **Repeat** (column M). Admin counts only the first attempt; a tick box shows the repeats, and the Excel/CSV downloads have a "Repeat attempt" column. Needs the updated `Kayakalp_Results_Code.gs` (paste it, keep your PINs, deploy a new version).
