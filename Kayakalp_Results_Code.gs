@@ -197,14 +197,14 @@ const Q_HEADERS = ['Set', 'Type', 'Question', 'Option 1', 'Option 2', 'Option 3'
 function validateSets_(sets) {
   if (!sets || typeof sets !== 'object') return 'No question sets received.';
   const ks = Object.keys(sets);
-  if (!ks.length || ks.length > 12) return 'Use 1 to 12 sets.';
+  if (!ks.length || ks.length > 30) return 'Use 1 to 30 sets.';
   for (const k of ks) {
     const v = sets[k];
     if (!String(k).trim() || String(k).length > 12) return 'Set names must be 1-12 characters.';
     if (!v || !Array.isArray(v.mcq) || !Array.isArray(v.fib)) return 'Set ' + k + ' is not valid.';
     const total = v.mcq.length + v.fib.length;
-    if (total < 1 || total > 100)                         // a set can have 1-100 questions (any MCQ / fill-in mix)
-      return 'Set ' + k + ' has ' + total + ' questions (' + v.mcq.length + ' MCQ + ' + v.fib.length + ' fill-in-the-blank) - a set can have 1 to 100.';
+    if (total < 1 || total > 250)                         // a set can have 1-250 questions (any MCQ / fill-in mix)
+      return 'Set ' + k + ' has ' + total + ' questions (' + v.mcq.length + ' MCQ + ' + v.fib.length + ' fill-in-the-blank) - a set can have 1 to 250.';
     for (const m of v.mcq)
       if (!m || !String(m.q || '').trim() || !Array.isArray(m.o) || m.o.length !== 4 ||
           m.o.some(x => !String(x).trim()) || !(m.a >= 0 && m.a <= 3 && m.a % 1 === 0))
@@ -408,7 +408,7 @@ function testGate_(p) {                             // public
   const out = tgView_(g);
   if (p.pid && out.gate && out.state === 'wait') {   // lets a phone notice that the host removed it from the waiting list
     const rs = tjRoster_(g);
-    out.me = !!(rs && rs.wid === out.id && rs.list.some(x => x[0] === String(p.pid)));
+    out.me = !!(rs && rs.wid === out.id && rs.list.some(x => x[0] === safePid_(p.pid)));   // same clean-up as when the phone joined (letters/digits, max 24)
   }
   return json_(out);
 }

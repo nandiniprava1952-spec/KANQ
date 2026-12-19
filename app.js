@@ -308,10 +308,10 @@ async function syncExam(){
 }
 const exLabel=c=>c.mode==='set'?'Set '+c.set+' for everyone':c.mode==='pool'?'a mixed paper from all sets':'a random set for each person';
 /*QHELP-START*/
-const NQ=30,NQ_MIN=1,NQ_MAX=100;                            // a set can have any number of questions from NQ_MIN to NQ_MAX (any MCQ / fill-in mix); a mixed paper has NQ
+const NQ=30,NQ_MIN=1,NQ_MAX=250;                            // a set can have any number of questions from NQ_MIN to NQ_MAX (any MCQ / fill-in mix); a mixed paper has NQ
 function chkSets(s){
   if(!s||typeof s!=='object')return 'No question sets found in the file.';
-  const ks=Object.keys(s);if(!ks.length||ks.length>12)return 'Use 1 to 12 sets.';
+  const ks=Object.keys(s);if(!ks.length||ks.length>30)return 'Use 1 to 30 sets.';
   for(const k of ks){const v=s[k];
     if(!k.trim()||k.length>12)return 'Set names must be 1–12 characters.';
     if(!v||!Array.isArray(v.mcq)||!Array.isArray(v.fib))return 'Set '+k+' is not valid.';
