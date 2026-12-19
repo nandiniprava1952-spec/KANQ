@@ -659,7 +659,7 @@ function ntvTick(){
 }
 async function ntCtl(g,op,btn,mins){
   if(ntBusy)return;ntBusy=true;if(btn)btn.disabled=true;
-  try{const j=await lvPost({action:'testCtl',pin:lhPin(),g,op,mins});if(!j.ok)toast(j.error||'Failed')}catch(e){toast('No connection — try again')}
+  try{const j=await lvPost({action:'testCtl',pin:lhPin(),g,op,mins});if(!j.ok)toast(j.error||'Failed');else if(op==='prepare'&&j.state!=='wait')toast('The waiting room could not be opened — the test is already '+(j.state||'running')+'.')}catch(e){toast('No connection — try again')}
   ntBusy=false;ntKey='';ntLoop(g);
 }
 /* host: results of a CLOSED normal test (top 10 with names, average, Passed / Not passed). Shown to the host only. */

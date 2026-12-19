@@ -489,7 +489,8 @@ function testCtl_(d) {                              // POST, runs under the scri
   const mins = Math.max(1, Math.min(600, parseInt(d.mins, 10) || 30));
   let o = tgRead_(g);
   if (op === 'prepare') {
-    if (!o || o.state === 'closed' || o.state === 'free') o = { state: 'wait', id: String(now), mins: mins, openedAt: 0, closesAt: 0 };
+    // a test whose time ran out is still stored as 'open' (it only shows as closed), so that counts as closed too
+    if (!o || o.state === 'closed' || o.state === 'free' || (o.state === 'open' && now >= o.closesAt)) o = { state: 'wait', id: String(now), mins: mins, openedAt: 0, closesAt: 0 };
   } else if (op === 'start') {
     o = { state: 'open', id: String(now), waitId: (o && o.state === 'wait') ? o.id : '', mins: mins, openedAt: now, closesAt: now + mins * 60000 };   // waitId: people who joined the waiting room go straight to the questions
   } else if (op === 'close') {
