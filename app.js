@@ -241,7 +241,7 @@ function home(){
     :scopeBlock(g)
     ?`<button class="mod lock" id="${id}" aria-disabled="true"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('scopeD')}</p></div><svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Locked"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>`
     :hgOk(g)
-    ?`<button class="mod" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m1d',CFG.SECONDS,nqText(g))}</p></div></button>`
+    ?`<button class="mod" id="${id}"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('m1d',secOf(g),nqText(g))}</p></div></button>`
     :`<button class="mod lock" id="${id}" aria-disabled="true"><div class="ic">${GROUPS.find(x=>x.id===g).ic}</div><div><h2>${t(tt)}</h2><p>${t('lockedD')}</p></div><svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Locked"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>`).join('\n  ')}
   ${hgLive()?`<button class="mod" id="mlv"><div class="ic">LV</div><div><h2>${t(LVS?'lvBack':'lvJoinT')}</h2><p>${t('lvJoinD')}</p></div></button>`
     :`<button class="mod lock" id="mlv" aria-disabled="true"><div class="ic">LV</div><div><h2>${t('lvJoinT')}</h2><p>${t('lockedLiveD')}</p></div><svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Locked"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>`}
@@ -268,7 +268,7 @@ function landing(grp){
   <label for="f">${t('fac')}</label><input id="f" type="text">
   <p class="err" id="e"></p>
   <button class="btn" id="go">${t('go')}</button>
-  <ul class="rules"><li>${t('r1',nqText(LG))}</li><li>${t('r2',CFG.SECONDS)}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
+  <ul class="rules"><li>${t('r1',nqText(LG))}</li><li>${t('r2',secOf(LG))}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   $('hm').onclick=home;
   $('go').onclick=async()=>{
@@ -277,7 +277,7 @@ function landing(grp){
     if(navigator.onLine){$('go').disabled=true;await Promise.race([Promise.all([syncExam(),syncBank()]),new Promise(r=>setTimeout(r,2500))]);$('go').disabled=false}   // pick up the admin's latest choice (max 2.5 s)
     const gs=await gateStart(LG);if(!gs){$('go').disabled=false;return}
     scopeSet(LG);                                                              // from now on this phone belongs to this module          // host-controlled test: waiting / closed / needs internet
-    const p=makePaper(LG);S={stage:'exam',n,d,f,p,i:0,a:{},dl:Date.now()+CFG.SECONDS*1000,t0:Date.now(),end:gs.end||0};save();run();
+    const p=makePaper(LG);S={stage:'exam',n,d,f,p,i:0,a:{},dl:Date.now()+secOf(LG)*1000,sec:secOf(LG),t0:Date.now(),end:gs.end||0};save();run();
   };
 }
 
@@ -291,6 +291,7 @@ const gName=id=>(GROUPS.find(x=>x.id===id)||GROUPS[0]).n;
 const DEFAULT_GRP={G:'ot'};                                                                    // built-in Set G (MCH / immunization training MCQs) starts under Other Training
 const grpOf=k=>{const v=EXC.groups&&EXC.groups[k];return v==='ot'||v==='nq'||v==='none'||v==='ky'?v:(DEFAULT_GRP[k]||'ky')};            // a set nobody has assigned stays under Kayakalp
 const setsOf=g=>Object.keys(BANK).filter(k=>grpOf(k)===g);
+const secOf=g=>{const m=EXC.gm&&EXC.gm[g],v=m?Math.round(+m.secs):0;return v>=5&&v<=600?v:CFG.SECONDS};   // seconds per question of a group: set by the Super admin, else CFG.SECONDS
 const modeOf=g=>{const m=EXC.gm&&EXC.gm[g];if(m&&okMode(m.mode))return{mode:m.mode,set:String(m.set||'')};return g==='ky'?{mode:EXC.mode,set:EXC.set}:{mode:'random',set:''}};
 const qSize=k=>BANK[k]?BANK[k].mcq.length+BANK[k].fib.length:NQ;
 function nqText(g){                                                   // "30", "40" or "30–40" - how many questions the test will have
@@ -371,11 +372,11 @@ function run(){view();shown=-1;clearInterval(timer);tick();timer=setInterval(tic
 function tick(){
   const n=S.p.items.length,now=Date.now();
   if(S.end&&now>=S.end){toast(t('gtEnded'));finish();return}                      // the host's time limit is over: submit what is answered
-  while(S.i<n&&now>=S.dl){S.i++;S.dl+=CFG.SECONDS*1000}
+  while(S.i<n&&now>=S.dl){S.i++;S.dl+=(S.sec||CFG.SECONDS)*1000}
   if(S.i>=n){finish();return}
   if(shown!==S.i){save();draw()}
   const rem=Math.max(0,S.dl-now),r=$('ring');if(!r)return;
-  r.querySelector('.fg').style.strokeDashoffset=276.46*(1-rem/(CFG.SECONDS*1000));
+  r.querySelector('.fg').style.strokeDashoffset=276.46*(1-rem/((S.sec||CFG.SECONDS)*1000));
   r.querySelector('b').textContent=Math.ceil(rem/1000);r.classList.toggle('low',rem<=8000);
 }
 function draw(){
@@ -391,7 +392,7 @@ function draw(){
   <p class="note">${t(it.t==='m'?'n1':'n2')}${t('n3')}</p></div>`;
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{S.a[S.i]=+b.dataset.k;save();app.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===b))});
   const fi=$('fi');if(fi)fi.oninput=()=>{S.a[S.i]=fi.value;save()};
-  const nx=$('nx');if(nx)nx.onclick=()=>{S.i++;S.dl=Date.now()+CFG.SECONDS*1000;tick()};
+  const nx=$('nx');if(nx)nx.onclick=()=>{S.i++;S.dl=Date.now()+(S.sec||CFG.SECONDS)*1000;tick()};
 }
 function finish(){
   clearInterval(timer);const its=S.p.items;let m=0,f=0;
@@ -694,14 +695,15 @@ Answer: 48 | forty eight</pre>
 
 let qRepaint=null;let examRepaint=null;                                     // lets the question-set card refresh the Exam set buttons
 function adminExam(){
-  const mk=m=>({mode:m.mode,set:m.set||''});
-  const norm=()=>({groups:Object.fromEntries(Object.keys(BANK).map(k=>[k,grpOf(k)])),gm:Object.fromEntries(GROUPS.map(G=>[G.id,mk(modeOf(G.id))]))});
+  const vs=v=>{v=Math.round(+v);return v>=5&&v<=600?v:0};
+  const mk=m=>({mode:m.mode,set:m.set||'',secs:vs(m.secs)});
+  const norm=()=>({groups:Object.fromEntries(Object.keys(BANK).map(k=>[k,grpOf(k)])),gm:Object.fromEntries(GROUPS.map(G=>[G.id,mk(Object.assign({},modeOf(G.id),{secs:(EXC.gm&&EXC.gm[G.id]||{}).secs}))]))});
   const canon=o=>JSON.stringify(Object.keys(o.groups||{}).sort().map(k=>[k,o.groups[k]]))+JSON.stringify(GROUPS.map(G=>mk((o.gm||{})[G.id]||{mode:'random'})));
   let dr=norm();
   const ee=m=>{$('ee').textContent=m||'';$('em').textContent=''},em=m=>{$('em').textContent=m||'';$('ee').textContent=''};
   const fix=()=>{
     Object.keys(BANK).forEach(k=>{if(!dr.groups[k])dr.groups[k]='ky'});Object.keys(dr.groups).forEach(k=>{if(!BANK[k])delete dr.groups[k]});
-    GROUPS.forEach(G=>{const g=G.id;const ks=Object.keys(dr.groups).filter(k=>dr.groups[k]===g),m=dr.gm[g];if(m.mode==='set'&&!ks.includes(m.set))dr.gm[g]={mode:'random',set:''}});
+    GROUPS.forEach(G=>{const g=G.id;const ks=Object.keys(dr.groups).filter(k=>dr.groups[k]===g),m=dr.gm[g];if(m.mode==='set'&&!ks.includes(m.set))dr.gm[g]={mode:'random',set:'',secs:m.secs||0}});
   };
   const optsFor=(g,ks)=>[{k:'random',m:'random',s:'',l:'Random',d:'Each person gets a random one of '+ks.length+' set'+(ks.length>1?'s':'')+' ('+ks.map(esc).join(', ')+'), so neighbours see different questions.'},
     ...ks.map(k=>({k:'set:'+k,m:'set',s:k,l:'Set '+esc(k),d:'Everyone gets Set '+esc(k)+' ('+BANK[k].mcq.length+' MCQ + '+BANK[k].fib.length+' fill in the blank). Questions and options are still shuffled for each person.'})),
@@ -722,9 +724,10 @@ function adminExam(){
       const ks=Object.keys(dr.groups).filter(k=>dr.groups[k]===G.id);
       if(!ks.length)return `<h3 class="gh">${G.n}</h3><p class="note" style="text-align:left;margin-top:0">No sets assigned. This tab shows “Soon” on phones.</p>`;
       const o=optsFor(G.id,ks),cu=o.find(x=>x.k===key(dr.gm[G.id]));
-      return `<h3 class="gh">${G.n}</h3><div class="rvf" data-g="${G.id}">${o.map(x=>`<button type="button" data-k="${esc(x.k)}" class="${cu&&x.k===cu.k?'on':''}">${x.l}</button>`).join('')}</div><p class="note" style="text-align:left">${cu?cu.d:''}</p>`}).join('');
+      return `<h3 class="gh">${G.n}</h3><div class="rvf" data-g="${G.id}">${o.map(x=>`<button type="button" data-k="${esc(x.k)}" class="${cu&&x.k===cu.k?'on':''}">${x.l}</button>`).join('')}</div><p class="note" style="text-align:left">${cu?cu.d:''}</p><label class="note" style="display:block;text-align:left;margin:0 0 10px">Seconds per question (5–600; empty = ${CFG.SECONDS}) <input type="text" inputmode="numeric" class="secin" data-g="${G.id}" value="${dr.gm[G.id].secs||''}" maxlength="3" style="width:5em"></label>`}).join('');
+    $('gmodes').querySelectorAll('.secin').forEach(i=>i.oninput=()=>{const raw=i.value.trim(),v=vs(raw);dr.gm[i.dataset.g].secs=v;ee(raw&&!v?'Seconds per question must be a whole number from 5 to 600.':'');$('esv').disabled=canon(dr)===canon(norm())});
     $('gmodes').querySelectorAll('.rvf').forEach(r=>r.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-      const g=r.dataset.g,x=optsFor(g,Object.keys(dr.groups).filter(k=>dr.groups[k]===g)).find(y=>y.k===b.dataset.k);dr.gm[g]={mode:x.m,set:x.s};ee('');paint()}));
+      const g=r.dataset.g,x=optsFor(g,Object.keys(dr.groups).filter(k=>dr.groups[k]===g)).find(y=>y.k===b.dataset.k);dr.gm[g]={mode:x.m,set:x.s,secs:dr.gm[g].secs||0};ee('');paint()}));
     $('esv').disabled=canon(dr)===canon(norm());
   };
   let ren=null,busyR=false;
@@ -743,7 +746,7 @@ function adminExam(){
     const nb={};Object.keys(BANK).forEach(k=>{nb[k===old?nw:k]=BANK[k]});
     const cfg=norm(),g={},gm={};
     Object.keys(cfg.groups).forEach(k=>{g[k===old?nw:k]=cfg.groups[k]});
-    GROUPS.forEach(G=>{const x=G.id,m=cfg.gm[x];gm[x]={mode:m.mode,set:m.mode==='set'&&m.set===old?nw:m.set}});
+    GROUPS.forEach(G=>{const x=G.id,m=cfg.gm[x];gm[x]={mode:m.mode,set:m.mode==='set'&&m.set===old?nw:m.set,secs:m.secs||0}});
     let j;
     try{j=await post2({action:'saveQuestions',sets:nb})}
     catch(e){try{const q=await(await fetch(CFG.SUBMIT_URL+'?action=questions',{cache:'no-store'})).json();
@@ -766,7 +769,7 @@ function adminExam(){
     const nb={};Object.keys(BANK).forEach(k=>{if(k!==old)nb[k]=BANK[k]});
     const cfg=norm(),g={},gm={};
     Object.keys(cfg.groups).forEach(k=>{if(k!==old)g[k]=cfg.groups[k]});
-    GROUPS.forEach(G=>{const x=G.id,m=cfg.gm[x];gm[x]=m.mode==='set'&&m.set===old?{mode:'random',set:''}:{mode:m.mode,set:m.set}});
+    GROUPS.forEach(G=>{const x=G.id,m=cfg.gm[x];gm[x]=m.mode==='set'&&m.set===old?{mode:'random',set:'',secs:m.secs||0}:{mode:m.mode,set:m.set,secs:m.secs||0}});
     let j;
     try{j=await post2({action:'saveQuestions',sets:nb})}
     catch(e){try{const q=await(await fetch(CFG.SUBMIT_URL+'?action=questions',{cache:'no-store'})).json();

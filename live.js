@@ -544,7 +544,7 @@ function treg(g,v){
 }
 function gtAuto(g,r,j){                                                           // the host started: open the paper for a person who has already joined
   LG=g;scopeSet(g);
-  const p=makePaper(g);S={stage:'exam',n:r.n,d:r.d,f:r.f,p,i:0,a:{},dl:Date.now()+CFG.SECONDS*1000,t0:Date.now(),end:j.end||0};save();run();
+  const p=makePaper(g);S={stage:'exam',n:r.n,d:r.d,f:r.f,p,i:0,a:{},dl:Date.now()+secOf(g)*1000,sec:secOf(g),t0:Date.now(),end:j.end||0};save();run();
 }
 async function gtJoin(g){
   const n=($('gn').value||'').trim(),d=($('gd').value||'').trim(),f=($('gf').value||'').trim(),e=$('ge');
@@ -571,7 +571,7 @@ function gateScreen(g,kind,r){
   }else if(kind==='in'){
     app.innerHTML=`<h1>${t('gtInT')}</h1><div class="card" style="text-align:center"><p style="font-size:44px;margin:4px 0">✅</p>
     <p class="sub" style="margin:0 0 4px"><b>${esc(r.n)}</b></p><p class="note" style="margin:0 0 8px">${esc(r.f)}</p><p class="sub" style="margin:0 0 6px"><b>${esc(gName(g))}</b></p><p class="lvwait">${t('gtInD')}</p></div>
-    <div class="card"><ul class="rules" style="margin:0"><li>${t('r1',nqText(g))}</li><li>${t('r2',CFG.SECONDS)}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
+    <div class="card"><ul class="rules" style="margin:0"><li>${t('r1',nqText(g))}</li><li>${t('r2',secOf(g))}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
     <button class="btn ghost" id="gth">${t('toHome')}</button>`;
   }else{
     const T={closed:['gtClosedT','gtClosedD','🔒'],lock:['gtLockT','gtLockD','🔒'],net:[null,'gtNet','📡']}[kind];
@@ -681,7 +681,7 @@ function ntDraw(g){
   const s=ntS,box=$('ntst');if(!s||!box)return;
   const old=$('ntmin')?$('ntmin').value:null,mv=old||String(s.gate&&s.mins?s.mins:30);
   const minBox=`<label for="ntmin">Time limit for the whole test, in minutes</label><input id="ntmin" type="text" inputmode="numeric" value="${esc(mv)}" style="max-width:140px">
-    <p class="note" style="text-align:left;margin:4px 0 10px">The test closes by itself when this time is over; answers not given stay blank. Each question still has its own ${CFG.SECONDS}-second timer.</p>`;
+    <p class="note" style="text-align:left;margin:4px 0 10px">The test closes by itself when this time is over; answers not given stay blank. Each question still has its own ${secOf(g)}-second timer.</p>`;
   let h='';
   if(!s.gate&&s.free)h=`<p class="lvmsg ok">Open for everyone</p><p class="note" style="text-align:center">Participants can start the test any time, with no host time limit.</p>${minBox}<button class="btn" id="nts">Start test now (with time limit)</button><button class="btn ghost" id="ntl">Lock the test</button>`;
   else if(!s.gate)h=`<p class="lvmsg na">🔒 Locked for participants</p><p class="note" style="text-align:center">The test shows a padlock on the home screen and the QR waits. Open a waiting room, start the test now, or open it for everyone.</p>${minBox}<button class="btn" id="nts">Start test now</button><button class="btn ghost" id="ntw">Open waiting room first</button><button class="btn ghost" id="ntr">Open for everyone (no time limit)</button>`;

@@ -347,7 +347,7 @@ function saveConfig_(d) {
 // set name -> 'ky' (Kayakalp Assessor Exam) | 'ot' (Other Training) | 'nq' (NQAS OSCE) | 'none' (not used)
 function cleanGroups_(g) {
   const o = {};
-  if (g && typeof g === 'object') Object.keys(g).slice(0, 12).forEach(function (k) {
+  if (g && typeof g === 'object') Object.keys(g).slice(0, 40).forEach(function (k) {
     if (String(k).length <= 12 && ['ky', 'ot', 'nq', 'none'].indexOf(g[k]) >= 0) o[k] = g[k];
   });
   return o;
@@ -360,7 +360,11 @@ function cleanModes_(m) {
     const x = m && m[id];
     if (x && ['random', 'set', 'pool'].indexOf(x.mode) >= 0) {
       const s = x.mode === 'set' ? String(x.set || '').trim().slice(0, 12) : '';
-      if (x.mode !== 'set' || s) o[id] = { mode: x.mode, set: s };
+      if (x.mode !== 'set' || s) {
+        const e = { mode: x.mode, set: s }, sc = Math.round(Number(x.secs));
+        if (sc >= 5 && sc <= 600) e.secs = sc;          // seconds per question of this group (empty = the app's default)
+        o[id] = e;
+      }
     }
   });
   return o;
