@@ -197,7 +197,7 @@ const Q_HEADERS = ['Set', 'Type', 'Question', 'Option 1', 'Option 2', 'Option 3'
 function validateSets_(sets) {
   if (!sets || typeof sets !== 'object') return 'No question sets received.';
   const ks = Object.keys(sets);
-  if (!ks.length || ks.length > 30) return 'Use 1 to 30 sets.';
+  if (!ks.length || ks.length > 100) return 'Use 1 to 100 sets.';
   for (const k of ks) {
     const v = sets[k];
     if (!String(k).trim() || String(k).length > 12) return 'Set names must be 1-12 characters.';
@@ -347,7 +347,7 @@ function saveConfig_(d) {
 // set name -> 'ky' (Kayakalp Assessor Exam) | 'ot' (Other Training) | 'nq' (NQAS OSCE) | 'none' (not used)
 function cleanGroups_(g) {
   const o = {};
-  if (g && typeof g === 'object') Object.keys(g).slice(0, 40).forEach(function (k) {
+  if (g && typeof g === 'object') Object.keys(g).slice(0, 150).forEach(function (k) {
     if (String(k).length <= 12 && ['ky', 'ot', 'nq', 'none'].indexOf(g[k]) >= 0) o[k] = g[k];
   });
   return o;
