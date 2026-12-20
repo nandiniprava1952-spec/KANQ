@@ -232,7 +232,7 @@ function scopeScreen(){
   app.innerHTML=`<h1>${t(SG[s]||'m1')}</h1><div class="card" style="text-align:center"><p style="font-size:44px;margin:4px 0">🔒</p><p class="lvwait">${scopeMsg()}</p></div><button class="btn ghost" id="sch">${t('toHome')}</button>`;
   $('sch').onclick=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()};
 }
-function home(){
+function home(){DCH='';
   cur=home;view();
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone();
   app.innerHTML=`<h1>${t('welcome')}</h1><p class="sub">${t('choose')}</p>
@@ -271,6 +271,7 @@ function landing(grp){
   <ul class="rules"><li>${t('r1',nqText(LG))}</li><li>${t('r2',secOf(LG))}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   $('hm').onclick=home;
+  if(DCH)locPreset('fx',dnameOf(DCH));
   if(navigator.onLine&&typeof lvGet==='function')lvGet('action=testgate&g='+LG).then(j=>{if(j&&j.ok&&j.dist)locPreset('fx',j.dist)}).catch(()=>{});     // the hosting district appears on its own
   $('go').onclick=async()=>{
     const n=g('n'),d=g('d'),f=locGet('fx');
@@ -1008,9 +1009,9 @@ function xlsx(){
   const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(n),...u16(n),...u32(cl),...u32(off),0,0]);
   dl(new Blob([...parts,...cen,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'KANQI-results-'+xstamp()+'.xlsx');
 }
-const joinHash=()=>{const m=/^#join(?:=(\d{4}|ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
+const joinHash=()=>{const m=/^#join(?:=(\d{4}|(?:ky|ot|nq)(?:\.[a-z]+)?))?$/.exec(location.hash);return m?(m[1]||''):null};
 const hostHash=()=>{const m=/^#host(?:=(ky|ot|nq))?$/.exec(location.hash);return m?(m[1]||''):null};
-const testHash=()=>{const m=/^#test=(ky|ot|nq)$/.exec(location.hash);return m?m[1]:''};                // permanent QR of a normal test
+const testHash=()=>{const m=/^#test=(ky|ot|nq)(?:\.([a-z]+))?$/.exec(location.hash);if(m)DCH=m[2]||'';return m?m[1]:''};                // permanent QR of a normal test
 const viaTest=g=>{if(!scopeBlock(g))scopeSet(g);openTest(g)};                                  // the module's own QR registers this phone for it
 addEventListener('hashchange',()=>{if(location.hash==='#admin')admin();else if(hostHash()!==null)hostLogin(hostHash());else if(joinHash()!==null)liveEntry(joinHash());else if(testHash())viaTest(testHash())});
 

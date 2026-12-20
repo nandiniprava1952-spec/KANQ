@@ -59,8 +59,11 @@ const LVK='kq_live',lvE=encodeURIComponent;
 let gtT=null,ntT=null,ntTick=null,LVS=null,lvT=null,lvTick=null,lvSt=null,lvOff=0,lvKey='',lvPend=null,lvBusy=false,lvTU=false,lvFailN=0;
 try{LVS=JSON.parse(localStorage.getItem(LVK))}catch(e){}
 const lvSave=()=>{try{LVS?localStorage.setItem(LVK,JSON.stringify(LVS)):localStorage.removeItem(LVK)}catch(e){}};
-const lvPost=b=>fetch(CFG.SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)}).then(r=>r.json());
-const lvGet=q=>fetch(CFG.SUBMIT_URL+'?'+q,{cache:'no-store'}).then(r=>r.json());
+let DCH='';          // district channel (lower-case district name) of the link / host in use: sessions and tests are kept per district, so several districts can run the same test at once
+const lvPost=b=>fetch(CFG.SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(DCH&&b.dc===undefined?Object.assign({dc:DCH},b):b)}).then(r=>r.json());
+const lvGet=q=>fetch(CFG.SUBMIT_URL+'?'+q+(DCH&&!/(^|&)dc=/.test(q)?'&dc='+encodeURIComponent(DCH):''),{cache:'no-store'}).then(r=>r.json());
+const lhCh=g=>g+(LHD?'.'+LHD.toLowerCase():'');                                     // link channel of a host: nq or nq.rayagada
+const dnameOf=sl=>(typeof DISTRICTS!=='undefined'&&DISTRICTS.find(x=>x.toLowerCase()===sl))||'';
 const lvRid=()=>{const a=new Uint8Array(9);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(36).padStart(2,'0')).join('')+Date.now().toString(36)};
 const lvNow=()=>Date.now()+lvOff;
 const lvPct=(a,b)=>b?Math.round(a/b*100):0;
@@ -83,7 +86,7 @@ function liveJoin(code){
   $('hm').onclick=home;
   let lkc='';const lk=async()=>{const c=g('lc').replace(/\D/g,''),G=({1:'ky',2:'ot',3:'nq'})[c.charAt(0)];if(c.length!==4||!G||c===lkc)return;lkc=c;     // the session's hosting district fills the form
     try{const j=await lvGet('action=livefind&g='+G);if(j&&j.ok&&j.active&&j.code===c&&j.dist)locPreset('lo',j.dist)}catch(e){}};
-  $('lc').oninput=lk;lk();
+  $('lc').oninput=lk;lk();if(DCH)locPreset('lo',dnameOf(DCH));
   $('go').onclick=async()=>{
     const c=g('lc').replace(/\D/g,''),n=g('n'),d=g('d'),f=locGet('lo',true);
     if(c.length!==4||n.replace(/\s/g,'').length<1){$('e').textContent=t('lvNeed');if(c.length===4)$('n').focus();return}
@@ -98,7 +101,7 @@ function liveJoin(code){
     }catch(e){$('e').textContent=t('lvNet');$('go').disabled=false}
   };
 }
-async function lvFindJoin(g){                           // permanent QR per test (#join=ky|ot|nq): find the session that is live now
+async function lvFindJoin(g){ const gg=String(g).split('.');g=gg[0];DCH=gg[1]||'';                          // permanent QR per test (#join=ky|ot|nq): find the session that is live now
   if(scopeBlock(g)){scopeScreen();return}scopeSet(g);
   cur=lvFindJoin;view();app.innerHTML='<p class="lvwait">…</p>';
   let code='',msg='';
@@ -107,7 +110,7 @@ async function lvFindJoin(g){                           // permanent QR per test
   liveJoin(code);if(msg&&$('e'))$('e').textContent=msg;
 }
 function liveEntry(code){
-  if(/^[a-z]{2}$/.test(code||'')){lvFindJoin(code);return}
+  if(/^(ky|ot|nq)(\.[a-z]+)?$/.test(code||'')){lvFindJoin(code);return}
   LVS&&(!code||code===LVS.code)?liveRun():liveJoin(code)}
 
 /* ---------- participant: live loop ---------- */
@@ -236,7 +239,7 @@ function qrDownload(u,fn){                                                      
   catch(e){toast('Could not create the image')}
 }
 function lhQr(u,px){let v='';try{const q=qrcode(0,'M');q.addData(u);q.make();v=q.createSvgTag(4,0)}catch(e){}return `<div class="lvq" style="background:#fff;padding:6px;border-radius:8px;width:max-content;margin:6px auto"><div style="width:${px||130}px;height:${px||130}px">${v.replace('<svg','<svg style="width:100%;height:100%"')}</div></div>`}
-function hostBadge(){                                                       // top right, before Online/Offline: the district (or State) this host works for
+function hostBadge(){DCH=LHD?LHD.toLowerCase():'';                                                       // top right, before Online/Offline: the district (or State) this host works for
   const h=$('hdist');if(!h)return;h.textContent='📍 '+(LHD||'Odisha · State');h.style.display='inline-flex'
 }
 function lhBack(){lhMode==='host'?hostHome(lhG):adminLoad(lhPin())}
@@ -275,10 +278,10 @@ async function hostHome(g){
   <h2 class="lvh2">Normal test — you start and close it (everyone works on their own phone)</h2><div class="card" id="ntbox"><p class="note">Loading…</p></div>
   <h2 class="lvh2">Live session — you control the questions</h2><div class="card" id="lvbox"><p class="note">Loading…</p></div>
   <h2 class="lvh2">Participants' QR (always joins the live session of this test)</h2>
-  <div class="card" style="text-align:center">${lhQr(lhBase()+'#join='+g,170)}<p class="link">${esc(lhBase()+'#join='+g)}</p>
+  <div class="card" style="text-align:center">${lhQr(lhBase()+'#join='+lhCh(g),170)}<p class="link">${esc(lhBase()+'#join='+lhCh(g))}</p>
   <p class="note">Print or show this QR once. Whenever a session of this test is running, scanning it opens the join form with the code already filled in. Each session also shows its own 4-digit code and QR.</p></div>
   <button class="btn ghost" id="hout">Sign out</button>`;
-  $('hout').onclick=()=>{lhP='';LHD='';try{sessionStorage.removeItem('kq_host')}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()};
+  $('hout').onclick=()=>{lhP='';LHD='';DCH='';try{sessionStorage.removeItem('kq_host')}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()};
   await Promise.all([syncBank(),syncExam()]);                      // newest questions and group assignments
   if(cur===hostHome){ntStart($('ntbox'),g);lhForm($('lvbox'),g)}
 }
@@ -353,7 +356,7 @@ async function lhForm(box,only){
 
 /* Super admin card: the form for all tests + host links and QR codes */
 function adminLive(){
-  const box=$('lvbox');if(!box)return;lhMode='admin';lhP='';LHD='';
+  const box=$('lvbox');if(!box)return;lhMode='admin';lhP='';LHD='';DCH='';
   lhForm(box,null);
   const base=lhBase();
   box.insertAdjacentHTML('beforeend',`<h3 class="gh">Separate hosts (the Super admin does not need to be involved)</h3>
@@ -584,7 +587,7 @@ function gateScreen(g,kind,r){
     <p class="err" id="ge">${esc(gtNote)}</p><button class="btn" id="gj">${t('gtJoinBtn')}</button></div>
     <button class="btn ghost" id="gth">${t('toHome')}</button>`;
     if(gtPre){$('gn').value=gtPre.n||'';$('gd').value=gtPre.d||''}
-    locPreset('gx',GTD[g]);gtNote='';$('gj').onclick=()=>gtJoin(g);
+    locPreset('gx',GTD[g]);if(DCH)locPreset('gx',dnameOf(DCH));gtNote='';$('gj').onclick=()=>gtJoin(g);
   }else if(kind==='in'){
     app.innerHTML=`<h1>${t('gtInT')}</h1><div class="card" style="text-align:center"><p style="font-size:44px;margin:4px 0">✅</p>
     <p class="sub" style="margin:0 0 4px"><b>${esc(r.n)}</b></p><p class="note" style="margin:0 0 8px">${esc(r.f)}</p><p class="sub" style="margin:0 0 6px"><b>${esc(gName(g))}</b></p><p class="lvwait">${t('gtInD')}</p></div>
@@ -603,7 +606,7 @@ function gateScreen(g,kind,r){
 let ntS=null,ntOff=0,ntKey='',ntBusy=false;
 function ntStart(box,g){
   if(!box)return;
-  const url=lhBase()+'#test='+g;ntS=null;ntKey='';ntBusy=false;nvS={set:'',idx:-1};
+  const url=lhBase()+'#test='+lhCh(g);ntS=null;ntKey='';ntBusy=false;nvS={set:'',idx:-1};
   box.innerHTML=`<div class="ntgrid" id="ntgrid"><div class="ntl"><div style="text-align:center">${lhQr(url,170)}<p class="link">${esc(url)}</p><div class="qact"><button class="rvbtn" id="ntc">Copy link</button><button class="rvbtn" id="ntd" title="Download QR image" aria-label="Download QR image">${DLI}</button></div></div><div id="ntst"><p class="note">Loading…</p></div></div><div class="ntr" id="ntqbox"></div></div>`;
   $('ntc').onclick=()=>copyLink(url);$('ntd').onclick=()=>qrDownload(url,'KANQ-'+g+'-normal-test');
   ntLoop(g);clearInterval(ntTick);ntTick=setInterval(ntClock,500);
