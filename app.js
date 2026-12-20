@@ -295,22 +295,23 @@ const setsOf=g=>Object.keys(BANK).filter(k=>grpOf(k)===g);
 const STATES=['Odisha'];
 const DISTRICTS=['Angul','Balangir','Balasore','Bargarh','Bhadrak','Boudh','Cuttack','Deogarh','Dhenkanal','Gajapati','Ganjam','Jagatsinghpur','Jajpur','Jharsuguda','Kalahandi','Kandhamal','Kendrapara','Keonjhar','Khordha','Koraput','Malkangiri','Mayurbhanj','Nabarangpur','Nayagarh','Nuapada','Puri','Rayagada','Sambalpur','Subarnapur','Sundargarh'];
 function locParse(f){
-  const a=String(f||'').split(',').map(x=>x.trim()).filter(Boolean);let st=STATES[0],ds='';
+  const a=String(f||'').split(',').map(x=>x.trim()).filter(Boolean);let st='',ds='';
   const low=x=>String(x).toLowerCase();
   const st0=a.length&&STATES.find(x=>low(x)===low(a[a.length-1]));if(st0){st=st0;a.pop()}
-  const ds0=a.length&&DISTRICTS.find(x=>low(x)===low(a[a.length-1]));if(ds0){ds=ds0;a.pop()}
+  const ds0=a.length&&DISTRICTS.find(x=>low(x)===low(a[a.length-1]));if(ds0){ds=ds0;a.pop();if(!st)st=STATES[0]}
   return{st,ds,fac:a.join(', ')}
 }
-function locHtml(p,f,opt){
+function locHtml(p,f,opt){                                                  // State is a choice; the District list appears once a state is chosen
   const L=locParse(f),o=opt?` <small style="font-weight:400;color:var(--mute)">${t('lvOpt')}</small>`:'';
-  return `<label for="${p}s">${t('stt')}</label><select id="${p}s">${STATES.map(x=>`<option value="${x}"${x===L.st?' selected':''}>${x}</option>`).join('')}</select>
-  <label for="${p}d">${t('dst')}${o}</label><select id="${p}d"><option value="">${t('pickDst')}</option>${DISTRICTS.map(x=>`<option value="${x}"${x===L.ds?' selected':''}>${x}</option>`).join('')}</select>
+  return `<label for="${p}s">${t('stt')}${o}</label><select id="${p}s" data-loc="${p}"><option value="">${t('pickSt')}</option>${STATES.map(x=>`<option value="${x}"${x===L.st?' selected':''}>${x}</option>`).join('')}</select>
+  <div id="${p}dw" style="display:${L.st?'block':'none'}"><label for="${p}d">${t('dst')}${o}</label><select id="${p}d"><option value="">${t('pickDst')}</option>${DISTRICTS.map(x=>`<option value="${x}"${x===L.ds?' selected':''}>${x}</option>`).join('')}</select></div>
   <label for="${p}f">${t('facn')}${o}</label><input id="${p}f" type="text" value="${esc(L.fac)}">`
 }
+document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.loc)return;const p=el.dataset.loc,w=$(p+'dw');if(w)w.style.display=el.value?'block':'none';if(!el.value&&$(p+'d'))$(p+'d').value=''});
 function locGet(p,opt){                                                   // '' when something required is missing
   const st=$(p+'s').value,ds=$(p+'d').value,fc=$(p+'f').value.trim();
-  if(!opt)return ds&&fc?`${fc}, ${ds}, ${st}`:'';
-  return [fc,ds,(ds||fc)?st:''].filter(Boolean).join(', ')
+  if(!opt)return st&&ds&&fc?`${fc}, ${ds}, ${st}`:'';
+  return [fc,ds,ds?st:''].filter(Boolean).join(', ')
 }
 const secOf=g=>{const m=EXC.gm&&EXC.gm[g],v=m?Math.round(+m.secs):0;return v>=5&&v<=600?v:CFG.SECONDS};   // seconds per question of a group: set by the Super admin, else CFG.SECONDS
 const modeOf=g=>{const m=EXC.gm&&EXC.gm[g];if(m&&okMode(m.mode))return{mode:m.mode,set:String(m.set||'')};return g==='ky'?{mode:EXC.mode,set:EXC.set}:{mode:'random',set:''}};
