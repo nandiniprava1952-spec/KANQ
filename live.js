@@ -81,6 +81,9 @@ function liveJoin(code){
   <p class="err" id="e"></p><button class="btn" id="go">${t('lvBtn')}</button></div>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   $('hm').onclick=home;
+  let lkc='';const lk=async()=>{const c=g('lc').replace(/\D/g,''),G=({1:'ky',2:'ot',3:'nq'})[c.charAt(0)];if(c.length!==4||!G||c===lkc)return;lkc=c;     // the session's hosting district fills the form
+    try{const j=await lvGet('action=livefind&g='+G);if(j&&j.ok&&j.active&&j.code===c&&j.dist)locPreset('lo',j.dist)}catch(e){}};
+  $('lc').oninput=lk;lk();
   $('go').onclick=async()=>{
     const c=g('lc').replace(/\D/g,''),n=g('n'),d=g('d'),f=locGet('lo',true);
     if(c.length!==4||n.replace(/\s/g,'').length<1){$('e').textContent=t('lvNeed');if(c.length===4)$('n').focus();return}
@@ -218,7 +221,7 @@ function lvFinal(){
 /* ====================== HOST ======================
    Each test (Kayakalp / Other Training / NQAS OSCE) has its own live host PIN, so the Super admin need not be involved.
    lhMode 'host' = signed in with a host PIN (#host or #host=ky|ot|nq); 'admin' = Super admin running it from the Admin page. */
-let lhT=null,lhTick=null,lhTU=false,lhSt=null,lhKey='',lhBusy=false,lhG='ky',lhP='',lhMode='admin';
+let lhT=null,lhTick=null,lhTU=false,lhSt=null,lhKey='',lhBusy=false,lhG='ky',lhP='',lhMode='admin',LHD='';
 const lhPin=()=>lhP||(()=>{try{return sessionStorage.getItem(AP)||''}catch(e){return''}})();
 const lhPost=b=>lvPost(Object.assign({pin:lhPin(),g:lhG},b));
 const lhGet=g=>lvGet('action=livehost&g='+g+'&pin='+lvE(lhPin()));
@@ -233,13 +236,16 @@ function qrDownload(u,fn){                                                      
   catch(e){toast('Could not create the image')}
 }
 function lhQr(u,px){let v='';try{const q=qrcode(0,'M');q.addData(u);q.make();v=q.createSvgTag(4,0)}catch(e){}return `<div class="lvq" style="background:#fff;padding:6px;border-radius:8px;width:max-content;margin:6px auto"><div style="width:${px||130}px;height:${px||130}px">${v.replace('<svg','<svg style="width:100%;height:100%"')}</div></div>`}
+function hostBadge(){                                                       // top right, before Online/Offline: the district (or State) this host works for
+  const h=$('hdist');if(!h)return;h.textContent='📍 '+(LHD||'Odisha · State');h.style.display='inline-flex'
+}
 function lhBack(){lhMode==='host'?hostHome(lhG):adminLoad(lhPin())}
 
 /* sign in with a host PIN */
 function hostLogin(g,msg){
   cur=hostLogin;view();
   let st=null;try{st=JSON.parse(sessionStorage.getItem('kq_host'))}catch(e){}
-  if(st&&st.pin&&!msg&&(!g||st.g===g||st.role==='super')){lhP=st.pin;lhMode='host';hostHome(g||st.g);return}
+  if(st&&st.pin&&!msg&&(!g||st.g===g||st.role==='super')){lhP=st.pin;LHD=st.district||'';lhMode='host';hostHome(g||st.g);return}
   const nm=g?gName(g):'';
   app.innerHTML=`<h1>Test host${nm?' — '+esc(nm):''}</h1><p class="sub">Enter your host PIN to start and close this test: the normal test (QR) and live sessions.</p>
   <div class="card"><label for="hp">Host PIN</label><div class="pinrow"><input id="hp" type="password" autocomplete="off" autocapitalize="off"><button type="button" class="ibtn" id="hpv" aria-label="Show PIN">${EYE}</button></div>
@@ -257,14 +263,14 @@ function hostLogin(g,msg){
         if(!g){try{sessionStorage.setItem(AP,pin)}catch(e){}admin();return}
         G=g;
       }else if(g&&j.g!==g){$('he').textContent='This PIN hosts '+j.name+', not '+gName(g)+'.';$('hgo').disabled=false;return}
-      try{sessionStorage.setItem('kq_host',JSON.stringify({pin,g:G,role:j.role}))}catch(e){}
-      lhP=pin;lhMode='host';hostHome(G);
+      try{sessionStorage.setItem('kq_host',JSON.stringify({pin,g:G,role:j.role,district:j.district||''}))}catch(e){}
+      lhP=pin;LHD=j.district||'';lhMode='host';hostHome(G);
     }catch(e){$('he').textContent='Could not reach the server. Check the internet.';$('hgo').disabled=false}
   };
   $('hgo').onclick=go;$('hp').onkeydown=e=>{if(e.key==='Enter')go()};
 }
 async function hostHome(g){
-  cur=hostHome;view();app.style.maxWidth='980px';lhMode='host';lhG=g;
+  cur=hostHome;view();hostBadge();app.style.maxWidth='980px';lhMode='host';lhG=g;
   app.innerHTML=`<h1>Test host</h1><p class="sub"><b>${esc(gName(g))}</b></p>
   <h2 class="lvh2">Normal test — you start and close it (everyone works on their own phone)</h2><div class="card" id="ntbox"><p class="note">Loading…</p></div>
   <h2 class="lvh2">Live session — you control the questions</h2><div class="card" id="lvbox"><p class="note">Loading…</p></div>
@@ -272,7 +278,7 @@ async function hostHome(g){
   <div class="card" style="text-align:center">${lhQr(lhBase()+'#join='+g,170)}<p class="link">${esc(lhBase()+'#join='+g)}</p>
   <p class="note">Print or show this QR once. Whenever a session of this test is running, scanning it opens the join form with the code already filled in. Each session also shows its own 4-digit code and QR.</p></div>
   <button class="btn ghost" id="hout">Sign out</button>`;
-  $('hout').onclick=()=>{lhP='';try{sessionStorage.removeItem('kq_host')}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()};
+  $('hout').onclick=()=>{lhP='';LHD='';try{sessionStorage.removeItem('kq_host')}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname+location.search);home()};
   await Promise.all([syncBank(),syncExam()]);                      // newest questions and group assignments
   if(cur===hostHome){ntStart($('ntbox'),g);lhForm($('lvbox'),g)}
 }
@@ -347,7 +353,7 @@ async function lhForm(box,only){
 
 /* Super admin card: the form for all tests + host links and QR codes */
 function adminLive(){
-  const box=$('lvbox');if(!box)return;lhMode='admin';lhP='';
+  const box=$('lvbox');if(!box)return;lhMode='admin';lhP='';LHD='';
   lhForm(box,null);
   const base=lhBase();
   box.insertAdjacentHTML('beforeend',`<h3 class="gh">Separate hosts (the Super admin does not need to be involved)</h3>
@@ -363,7 +369,7 @@ function adminLive(){
 /* ---- the live host screen ---- */
 function liveHost(g){
   if(g)lhG=g;
-  cur=liveHost;view();app.style.maxWidth='980px';lhSt=null;lhKey='';lhBusy=false;lhTU=false;
+  cur=liveHost;view();if(lhMode==='host')hostBadge();app.style.maxWidth='980px';lhSt=null;lhKey='';lhBusy=false;lhTU=false;
   app.innerHTML='<p class="sub">Loading live session…</p>';
   lhLoop();lhTick=setInterval(lhTimer,250);
 }
@@ -443,6 +449,7 @@ const gtCached=g=>{try{return !!localStorage.getItem(GK+g)}catch(e){return false
 async function gateFetch(g,pid){
   const j=await Promise.race([lvGet('action=testgate&g='+g+(pid?'&pid='+lvE(pid):'')),new Promise((_,r)=>setTimeout(()=>r(new Error('slow')),5000))]);
   if(!j||!j.ok)throw new Error('bad');
+  GTD[g]=j.dist||'';
   try{j.gate?localStorage.setItem(GK+g,'1'):localStorage.removeItem(GK+g)}catch(e){}
   j.end=j.gate&&j.state==='open'?j.closesAt-(j.now-Date.now()):0;          // the host's end time on this phone's clock
   return j;
@@ -566,6 +573,7 @@ async function gtJoin(g){
     treg(g,{wid:j.wid,pid,n,d,f});delete app.dataset.gt;gateStep(g);toast('✓ '+t('gtInT'));
   }catch(x){e.textContent=t('lvNet');$('gj').disabled=false}
 }
+let GTD={};
 function gateScreen(g,kind,r){
   if(app.dataset.gt===kind)return;app.dataset.gt=kind;                       // draw once, keep polling quietly
   if(kind==='form'){
@@ -576,7 +584,7 @@ function gateScreen(g,kind,r){
     <p class="err" id="ge">${esc(gtNote)}</p><button class="btn" id="gj">${t('gtJoinBtn')}</button></div>
     <button class="btn ghost" id="gth">${t('toHome')}</button>`;
     if(gtPre){$('gn').value=gtPre.n||'';$('gd').value=gtPre.d||''}
-    gtNote='';$('gj').onclick=()=>gtJoin(g);
+    locPreset('gx',GTD[g]);gtNote='';$('gj').onclick=()=>gtJoin(g);
   }else if(kind==='in'){
     app.innerHTML=`<h1>${t('gtInT')}</h1><div class="card" style="text-align:center"><p style="font-size:44px;margin:4px 0">✅</p>
     <p class="sub" style="margin:0 0 4px"><b>${esc(r.n)}</b></p><p class="note" style="margin:0 0 8px">${esc(r.f)}</p><p class="sub" style="margin:0 0 6px"><b>${esc(gName(g))}</b></p><p class="lvwait">${t('gtInD')}</p></div>

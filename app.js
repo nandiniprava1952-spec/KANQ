@@ -219,7 +219,7 @@ function cover(){
   $('enter').onclick=()=>{try{sessionStorage.setItem('kq_seen',1)}catch(e){}home()};
   $('cinst').onclick=doInstall;paintBadge();
 }
-function view(){liveStopAll();setCover(false);app.style.cssText='';scrollTo(0,0)}
+function view(){liveStopAll();setCover(false);app.style.cssText='';scrollTo(0,0);const hd=$('hdist');if(hd)hd.style.display='none'}
 /* ---- module scope: a phone that arrived by a module's QR, started its exam or joined its live session can open the questions of THAT module only (12 hours) ---- */
 const SK='kq_scope',SG={ky:'m1',ot:'m3',nq:'m2'};
 function scopeGet(){try{const o=JSON.parse(localStorage.getItem(SK));if(o&&SG[o.g]&&Date.now()-o.t<43200000)return o.g}catch(e){}return''}
@@ -271,6 +271,7 @@ function landing(grp){
   <ul class="rules"><li>${t('r1',nqText(LG))}</li><li>${t('r2',secOf(LG))}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   $('hm').onclick=home;
+  if(navigator.onLine&&typeof lvGet==='function')lvGet('action=testgate&g='+LG).then(j=>{if(j&&j.ok&&j.dist)locPreset('fx',j.dist)}).catch(()=>{});     // the hosting district appears on its own
   $('go').onclick=async()=>{
     const n=g('n'),d=g('d'),f=locGet('fx');
     if(!n||!d||!f){$('e').textContent=t('err');return}
@@ -310,6 +311,12 @@ function locHtml(p,f,opt){                                                  // c
   <label for="${p}f">${t('facn')}${o}</label><input id="${p}f" type="text" value="${esc(L.fac)}">`
 }
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.loc)return;const p=el.dataset.loc,w=$(p+'dw');if(w)w.style.display=el.value==='district'?'block':'none';if(el.value!=='district'&&$(p+'d'))$(p+'d').value=''});
+function locPreset(p,dist){                                               // fill State/District from the host's district ('STATE' = state-level host) when the person has not chosen yet
+  if(!dist)return;const a=$(p+'s'),b=$(p+'d'),w=$(p+'dw');if(!a||!b||a.value)return;
+  if(dist==='STATE'){a.value='state';return}
+  if(!DISTRICTS.includes(dist))return;
+  a.value='district';b.value=dist;if(w)w.style.display='block'
+}
 function locGet(p,opt){                                                   // '' when something required is missing
   const lv=$(p+'s').value,ds=lv==='district'?$(p+'d').value:'',fc=$(p+'f').value.trim();
   if(!opt)return lv&&fc&&(lv!=='district'||ds)?[fc,ds,STATE].filter(Boolean).join(', '):'';
