@@ -647,7 +647,7 @@ async function adminLoad(pin){
     scopeClear();ALLR=j.rows||[];AD=SHOWDUP?ALLR:ALLR.filter(r=>!r.dup);ROLE=j.role==='super'?'super':'admin';ROLE_OLD=!j.role;AG=j.g||'';AGD=j.district||'';adminView();
   }catch(e){adminLock('Could not reach the results server. Check the internet and the script deployment.')}
 }
-let ADOPEN={fac:false,all:false,grp:false};                                   // Super admin: these two sections start minimized; the choice is kept while the page is open
+let ADOPEN={fac:false,all:false,grp:false,dt:false};                                   // Super admin: these two sections start minimized; the choice is kept while the page is open
 function adminView(){
   const SU=ROLE==='super';
   const dop=k=>(AGD||ADOPEN[k])?' open':'';          // minimized for the Super admin and the state admins; a district admin sees them open
@@ -680,8 +680,8 @@ function adminView(){
   <details id="dgrp"${ADOPEN.grp?' open':''}><summary class="dsum" style="font-size:17px;margin:6px 0 8px">Which group does each question set appear under?</summary>
   <div class="tw"><table class="tbl"><thead id="gth"></thead><tbody id="gtb"></tbody></table></div></details>
   <div id="gmodes"></div>
-  <h3 class="gh">District topics</h3><p class="note" style="text-align:left;margin-top:0">Fix the topic (set) a district gets in a test. Phones of that district take exactly this set, and its host can only start this set. “As per group setting” leaves the group's normal choice.</p>
-  <div class="tw"><div id="dtopics"></div></div>
+  <details id="ddt"${ADOPEN.dt?' open':''}><summary class="dsum" style="font-size:17px;margin:14px 0 8px">District topics</summary><p class="note" style="text-align:left;margin-top:0">Fix the topic (set) a district gets in a test. Phones of that district take exactly this set, and its host can only start this set. “As per group setting” leaves the group's normal choice.</p>
+  <div class="tw"><div id="dtopics"></div></div></details>
   <button class="btn" id="esv" disabled>Apply to all phones</button>
   <p class="err" id="ee" style="white-space:pre-line"></p><p class="note" id="em"></p></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Live session (like Slido)</h2>
@@ -725,7 +725,7 @@ Answer: 48 | forty eight</pre>
     $('ab').innerHTML=l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.designation)}</td><td>${esc(locParse(r.facility).fac||r.facility)}</td><td><b>${esc(locDist(r.facility))}</b></td><td>${esc(r.set)}</td><td>${esc(r.mcq)}</td><td>${esc(r.fib)}</td><td><b>${esc(r.total)}</b>/${esc(r.max)}</td><td style="font-weight:700;color:var(--${adPass(r)?'ok':'bad'})">${adPass(r)?'Pass':'Fail'}${r.dup?' <small>(repeat)</small>':''}</td><td>${esc(fdate(r.received))}</td><td>${r.id?`<button type="button" class="rvbtn" data-rv="${esc(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 10M3.5 18l1.5 1.5L7.5 16"/></svg>Review</button>`:'–'}</td></tr>`).join('')||'<tr><td colspan="12">No matching results</td></tr>';
     AV=l;$('ac').textContent=l.length+' shown (the downloads below contain exactly these rows)';
   };
-  if($('dgrp'))$('dgrp').ontoggle=()=>{ADOPEN.grp=$('dgrp').open};$('dfac').ontoggle=()=>{ADOPEN.fac=$('dfac').open};$('dall').ontoggle=()=>{ADOPEN.all=$('dall').open};
+  if($('ddt'))$('ddt').ontoggle=()=>{ADOPEN.dt=$('ddt').open};if($('dgrp'))$('dgrp').ontoggle=()=>{ADOPEN.grp=$('dgrp').open};$('dfac').ontoggle=()=>{ADOPEN.fac=$('dfac').open};$('dall').ontoggle=()=>{ADOPEN.all=$('dall').open};
   $('aq').oninput=draw;$('as').onchange=draw;$('aset').onchange=draw;$('adt').onchange=draw;if($('ads'))$('ads').onchange=draw;draw();
   $('ab').onclick=e=>{const b=e.target.closest('[data-rv]');if(b)adminReview(b.dataset.rv,b)};
   $('akb').onclick=async()=>{await syncBank();await syncExam();keyScreen()};
