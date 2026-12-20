@@ -292,26 +292,28 @@ const DEFAULT_GRP={G:'ot'};                                                     
 const grpOf=k=>{const v=EXC.groups&&EXC.groups[k];return v==='ot'||v==='nq'||v==='none'||v==='ky'?v:(DEFAULT_GRP[k]||'ky')};            // a set nobody has assigned stays under Kayakalp
 const setsOf=g=>Object.keys(BANK).filter(k=>grpOf(k)===g);
 /* ---------- location: State and District dropdowns + facility name; stored as one text "Facility name, District, State" ---------- */
-const STATES=['Odisha'];
+const STATE='Odisha';
 const DISTRICTS=['Angul','Balangir','Balasore','Bargarh','Bhadrak','Boudh','Cuttack','Deogarh','Dhenkanal','Gajapati','Ganjam','Jagatsinghpur','Jajpur','Jharsuguda','Kalahandi','Kandhamal','Kendrapara','Keonjhar','Khordha','Koraput','Malkangiri','Mayurbhanj','Nabarangpur','Nayagarh','Nuapada','Puri','Rayagada','Sambalpur','Subarnapur','Sundargarh'];
-function locParse(f){
-  const a=String(f||'').split(',').map(x=>x.trim()).filter(Boolean);let st='',ds='';
+function locParse(f){                                                       // lv: 'district' | 'state' | ''
+  const a=String(f||'').split(',').map(x=>x.trim()).filter(Boolean);let lv='',ds='';
   const low=x=>String(x).toLowerCase();
-  const st0=a.length&&STATES.find(x=>low(x)===low(a[a.length-1]));if(st0){st=st0;a.pop()}
-  const ds0=a.length&&DISTRICTS.find(x=>low(x)===low(a[a.length-1]));if(ds0){ds=ds0;a.pop();if(!st)st=STATES[0]}
-  return{st,ds,fac:a.join(', ')}
+  if(a.length&&low(a[a.length-1])===low(STATE)){a.pop();lv='state'}
+  const d0=a.length&&DISTRICTS.find(x=>low(x)===low(a[a.length-1]));if(d0){ds=d0;a.pop();lv='district'}
+  return{lv,ds,fac:a.join(', ')}
 }
-function locHtml(p,f,opt){                                                  // State is a choice; the District list appears once a state is chosen
+const locDist=f=>{const L=locParse(f);return L.ds||(L.lv==='state'?'State level':'')};
+const locLabel=f=>{const L=locParse(f);return L.ds?L.ds+' · '+(L.fac||'—'):L.lv==='state'?'State level · '+(L.fac||'—'):String(f||'')};   // host screens: the district first
+function locHtml(p,f,opt){                                                  // choice: State level or District level; the District list appears when District is chosen
   const L=locParse(f),o=opt?` <small style="font-weight:400;color:var(--mute)">${t('lvOpt')}</small>`:'';
-  return `<label for="${p}s">${t('stt')}${o}</label><select id="${p}s" data-loc="${p}"><option value="">${t('pickSt')}</option>${STATES.map(x=>`<option value="${x}"${x===L.st?' selected':''}>${x}</option>`).join('')}</select>
-  <div id="${p}dw" style="display:${L.st?'block':'none'}"><label for="${p}d">${t('dst')}${o}</label><select id="${p}d"><option value="">${t('pickDst')}</option>${DISTRICTS.map(x=>`<option value="${x}"${x===L.ds?' selected':''}>${x}</option>`).join('')}</select></div>
+  return `<label for="${p}s">${t('stt')}${o}</label><select id="${p}s" data-loc="${p}"><option value="">${t('pickSt')}</option><option value="state"${L.lv==='state'?' selected':''}>${t('lvS')}</option><option value="district"${L.lv==='district'?' selected':''}>${t('lvD')}</option></select>
+  <div id="${p}dw" style="display:${L.lv==='district'?'block':'none'}"><label for="${p}d">${t('dst')}${o}</label><select id="${p}d"><option value="">${t('pickDst')}</option>${DISTRICTS.map(x=>`<option value="${x}"${x===L.ds?' selected':''}>${x}</option>`).join('')}</select></div>
   <label for="${p}f">${t('facn')}${o}</label><input id="${p}f" type="text" value="${esc(L.fac)}">`
 }
-document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.loc)return;const p=el.dataset.loc,w=$(p+'dw');if(w)w.style.display=el.value?'block':'none';if(!el.value&&$(p+'d'))$(p+'d').value=''});
+document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.loc)return;const p=el.dataset.loc,w=$(p+'dw');if(w)w.style.display=el.value==='district'?'block':'none';if(el.value!=='district'&&$(p+'d'))$(p+'d').value=''});
 function locGet(p,opt){                                                   // '' when something required is missing
-  const st=$(p+'s').value,ds=$(p+'d').value,fc=$(p+'f').value.trim();
-  if(!opt)return st&&ds&&fc?`${fc}, ${ds}, ${st}`:'';
-  return [fc,ds,ds?st:''].filter(Boolean).join(', ')
+  const lv=$(p+'s').value,ds=lv==='district'?$(p+'d').value:'',fc=$(p+'f').value.trim();
+  if(!opt)return lv&&fc&&(lv!=='district'||ds)?[fc,ds,STATE].filter(Boolean).join(', '):'';
+  return [fc,ds,(lv==='state'||ds)?STATE:''].filter(Boolean).join(', ')
 }
 const secOf=g=>{const m=EXC.gm&&EXC.gm[g],v=m?Math.round(+m.secs):0;return v>=5&&v<=600?v:CFG.SECONDS};   // seconds per question of a group: set by the Super admin, else CFG.SECONDS
 const modeOf=g=>{const m=EXC.gm&&EXC.gm[g];if(m&&okMode(m.mode))return{mode:m.mode,set:String(m.set||'')};return g==='ky'?{mode:EXC.mode,set:EXC.set}:{mode:'random',set:''}};
@@ -652,7 +654,7 @@ function adminView(){
   <select id="as" aria-label="Sort"><option value="new">Newest first</option><option value="hi">Highest score</option><option value="lo">Lowest score</option><option value="nm">Name A–Z</option></select>
   <select id="aset" aria-label="Set"><option value="">All sets</option>${[...new Set(AD.map(r=>String(r.set||'')))].sort().map(x=>`<option value="${esc(x)}">Set ${esc(x)}</option>`).join('')}</select>
   <select id="adt" aria-label="Date"><option value="">All dates</option>${[...new Set(AD.map(r=>dayOf(r.received)))].map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></div>
-  <div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Designation</th><th>Facility / District</th><th>Set</th><th>MCQ</th><th>Fill</th><th>Total</th><th>Result</th><th>Received</th><th>Answers</th></tr></thead><tbody id="ab"></tbody></table></div>
+  <div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Designation</th><th>Facility</th><th>District</th><th>Set</th><th>MCQ</th><th>Fill</th><th>Total</th><th>Result</th><th>Received</th><th>Answers</th></tr></thead><tbody id="ab"></tbody></table></div>
   <p class="note" id="ac"></p>
   ${ALLR.some(r=>r.dup)?`<label class="note" style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px"><input type="checkbox" id="adup" ${SHOWDUP?'checked':''} style="margin-top:3px"><span>Show repeat attempts (${ALLR.filter(r=>r.dup).length}): the same name and facility sent a second attempt of the same test on the same day. Only the first attempt counts in the numbers above.</span></label>`:''}
   <div class="row2"><button class="btn" id="adx">Download Excel (.xlsx)</button><button class="btn ghost" id="adl">Download CSV</button></div>
@@ -704,7 +706,7 @@ Answer: 48 | forty eight</pre>
     const fs=$('aset').value,fd=$('adt').value;
     let l=AD.filter(r=>(!q||[r.name,r.facility,r.designation,r.set].join(' ').toLowerCase().includes(q))&&(!fs||String(r.set||'')===fs)&&(!fd||dayOf(r.received)===fd));
     l=[...l].sort(s==='hi'?(a,b)=>num(b.total)-num(a.total):s==='lo'?(a,b)=>num(a.total)-num(b.total):s==='nm'?(a,b)=>String(a.name).localeCompare(String(b.name)):(a,b)=>new Date(b.received)-new Date(a.received));
-    $('ab').innerHTML=l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.designation)}</td><td>${esc(r.facility)}</td><td>${esc(r.set)}</td><td>${esc(r.mcq)}</td><td>${esc(r.fib)}</td><td><b>${esc(r.total)}</b>/${esc(r.max)}</td><td style="font-weight:700;color:var(--${adPass(r)?'ok':'bad'})">${adPass(r)?'Pass':'Fail'}${r.dup?' <small>(repeat)</small>':''}</td><td>${esc(fdate(r.received))}</td><td>${r.id?`<button type="button" class="rvbtn" data-rv="${esc(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 10M3.5 18l1.5 1.5L7.5 16"/></svg>Review</button>`:'–'}</td></tr>`).join('')||'<tr><td colspan="11">No matching results</td></tr>';
+    $('ab').innerHTML=l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.designation)}</td><td>${esc(locParse(r.facility).fac||r.facility)}</td><td><b>${esc(locDist(r.facility))}</b></td><td>${esc(r.set)}</td><td>${esc(r.mcq)}</td><td>${esc(r.fib)}</td><td><b>${esc(r.total)}</b>/${esc(r.max)}</td><td style="font-weight:700;color:var(--${adPass(r)?'ok':'bad'})">${adPass(r)?'Pass':'Fail'}${r.dup?' <small>(repeat)</small>':''}</td><td>${esc(fdate(r.received))}</td><td>${r.id?`<button type="button" class="rvbtn" data-rv="${esc(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 10M3.5 18l1.5 1.5L7.5 16"/></svg>Review</button>`:'–'}</td></tr>`).join('')||'<tr><td colspan="12">No matching results</td></tr>';
     AV=l;$('ac').textContent=l.length+' shown (the downloads below contain exactly these rows)';
   };
   $('aq').oninput=draw;$('as').onchange=draw;$('aset').onchange=draw;$('adt').onchange=draw;draw();
@@ -960,8 +962,8 @@ function keyScreen(set){
 }
 let AV=[];                                                                  // the rows currently shown in the admin table
 const dayOf=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})};
-const XH=['Received','Name','Designation','Facility / District','Set','MCQ score','Fill blanks score','Total','Out of','Percent','Result','Submitted (participant device)','Repeat attempt'];
-const xrows=()=>(AV.length||!AD.length?AV:AD).map(r=>[fdate(r.received),r.name,r.designation,r.facility,r.set,num(r.mcq),num(r.fib),num(r.total),num(r.max),Math.round(pct(r)*10)/10,adPass(r)?'Pass':'Fail',r.submitted,r.dup?'Yes':'']);
+const XH=['Received','Name','Designation','Facility / District','District','Set','MCQ score','Fill blanks score','Total','Out of','Percent','Result','Submitted (participant device)','Repeat attempt'];
+const xrows=()=>(AV.length||!AD.length?AV:AD).map(r=>[fdate(r.received),r.name,r.designation,r.facility,locDist(r.facility),r.set,num(r.mcq),num(r.fib),num(r.total),num(r.max),Math.round(pct(r)*10)/10,adPass(r)?'Pass':'Fail',r.submitted,r.dup?'Yes':'']);
 const xstamp=()=>new Date().toISOString().slice(0,10);
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function csv(){
