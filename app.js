@@ -279,14 +279,14 @@ function landing(grp){
     if(navigator.onLine){$('go').disabled=true;await Promise.race([Promise.all([syncExam(),syncBank()]),new Promise(r=>setTimeout(r,2500))]);$('go').disabled=false}   // pick up the admin's latest choice (max 2.5 s)
     const gs=await gateStart(LG);if(!gs){$('go').disabled=false;return}
     scopeSet(LG);                                                              // from now on this phone belongs to this module          // host-controlled test: waiting / closed / needs internet
-    const p=makePaper(LG);S={stage:'exam',n,d,f,p,i:0,a:{},dl:Date.now()+secOf(LG)*1000,sec:secOf(LG),t0:Date.now(),end:gs.end||0};save();run();
+    const p=makePaper(LG,f);S={stage:'exam',n,d,f,p,i:0,a:{},dl:Date.now()+secOf(LG)*1000,sec:secOf(LG),t0:Date.now(),end:gs.end||0};save();run();
   };
 }
 
 /* ---------- question bank: built-in sets (data.js) or sets published by the admin ---------- */
 const QB='kq_bank';let BANK=D,BANKV='';
 /* ---------- which set participants get: chosen by admin (random / one set / mixed); default = random ---------- */
-const EK='kq_examcfg';let EXC={mode:CFG.MODE==='pool'?'pool':'random',set:'',ver:'',groups:{},gm:{}};
+const EK='kq_examcfg';let EXC={mode:CFG.MODE==='pool'?'pool':'random',set:'',ver:'',groups:{},gm:{},dt:{}};
 /* ---------- training groups (home-screen tabs); the admin decides which sets appear under which group ---------- */
 const GROUPS=[{id:'ky',ic:'KY',n:'Kayakalp Assessor Exam'},{id:'ot',ic:'OT',n:'Other Training'},{id:'nq',ic:'NQ',n:'NQAS OSCE'}];let LG='ky';
 const gName=id=>(GROUPS.find(x=>x.id===id)||GROUPS[0]).n;
@@ -333,7 +333,7 @@ function nqText(g){                                                   // "30", "
   const z=[...new Set(ks.map(qSize))].sort((a,b)=>a-b);return z.length>1?z[0]+'–'+z[z.length-1]:String(z[0]||NQ);
 }
 const okMode=m=>m==='random'||m==='set'||m==='pool';
-function setExam(c){if(c&&okMode(c.mode)){EXC={mode:c.mode,set:String(c.set||''),ver:String(c.ver||''),groups:(c.groups&&typeof c.groups==='object')?c.groups:{},gm:(c.gm&&typeof c.gm==='object')?c.gm:{}};try{localStorage.setItem(EK,JSON.stringify(EXC))}catch(e){}}}
+function setExam(c){if(c&&okMode(c.mode)){EXC={mode:c.mode,set:String(c.set||''),ver:String(c.ver||''),groups:(c.groups&&typeof c.groups==='object')?c.groups:{},gm:(c.gm&&typeof c.gm==='object')?c.gm:{},dt:(c.dt&&typeof c.dt==='object')?c.dt:{}};try{localStorage.setItem(EK,JSON.stringify(EXC))}catch(e){}}}
 try{setExam(JSON.parse(localStorage.getItem(EK)))}catch(e){}
 async function syncExam(){
   if(!CFG.SUBMIT_URL||!navigator.onLine)return;
@@ -383,8 +383,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncBank(
 
 /* ---------- exam engine (unchanged behaviour) ---------- */
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function makePaper(g){
-  g=g||'ky';let ks=setsOf(g).filter(k=>BANK[k]);if(!ks.length)ks=Object.keys(BANK);const m=modeOf(g);let id,mcq,fib;
+function dtSet(g,f){const ds=f?locParse(f).ds:'',a=ds&&EXC.dt&&EXC.dt[ds]&&EXC.dt[ds][g];return a&&BANK[a]&&BANK[a].mcq.length?a:''}      // topic fixed by the Super admin for this district and test
+function makePaper(g,f){
+  g=g||'ky';let ks=setsOf(g).filter(k=>BANK[k]);if(!ks.length)ks=Object.keys(BANK);const as=dtSet(g,f);if(as&&!ks.includes(as))ks=[...ks,as];const m=as?{mode:'set',set:as}:modeOf(g);let id,mcq,fib;
   if(m.mode==='pool'){id='Mixed';const pm=shuffle(ks.flatMap(k=>BANK[k].mcq)),pf=shuffle(ks.flatMap(k=>BANK[k].fib)),nf=Math.min(5,pf.length),nm=Math.min(NQ-nf,pm.length);mcq=pm.slice(0,nm);fib=pf.slice(0,Math.min(pf.length,NQ-nm))}
   else{id=(m.mode==='set'&&ks.includes(m.set))?m.set:ks[Math.floor(Math.random()*ks.length)];mcq=shuffle([...BANK[id].mcq]);fib=shuffle([...BANK[id].fib])}
   return{id,g,items:[...mcq.map(m=>({t:'m',q:m.q,o:shuffle(m.o.map((x,i)=>({x,ok:i===m.a})))})),...fib.map(f=>({t:'f',q:f.q,a:f.a,alt:f.alt||[]}))]};
@@ -646,26 +647,31 @@ async function adminLoad(pin){
     scopeClear();ALLR=j.rows||[];AD=SHOWDUP?ALLR:ALLR.filter(r=>!r.dup);ROLE=j.role==='super'?'super':'admin';ROLE_OLD=!j.role;AG=j.g||'';AGD=j.district||'';adminView();
   }catch(e){adminLock('Could not reach the results server. Check the internet and the script deployment.')}
 }
+let ADOPEN={fac:false,all:false};                                   // Super admin: these two sections start minimized; the choice is kept while the page is open
 function adminView(){
   const SU=ROLE==='super';
+  const dop=k=>(AGD||ADOPEN[k])?' open':'';          // minimized for the Super admin and the state admins; a district admin sees them open
   const n=AD.length,avg=n?AD.reduce((s,r)=>s+num(r.total),0)/n:0,mx=n?Math.max(...AD.map(r=>num(r.total))):0,mn=n?Math.min(...AD.map(r=>num(r.total))):0;
   const grp={};
   AD.forEach(r=>{const raw=String(r.facility||'').trim()||'(blank)',k=raw.toLowerCase().replace(/\s+/g,' ');(grp[k]=grp[k]||{name:raw,n:0,sum:0,p:0,ps:0});const g=grp[k];g.n++;if(adPass(r))g.ps++;g.sum+=num(r.total);g.p+=pct(r)});
   const fac=Object.values(grp).sort((a,b)=>b.p/b.n-a.p/a.n);
   app.innerHTML=`<h1>Results</h1><p class="sub">${n} attempt${n===1?'':'s'} recorded · <b>${SU?'Super admin':'Admin (view only)'+(AG?' · '+esc(gName(AG)):'')+(AGD?' · District: '+esc(AGD):'')}</b></p>${ROLE_OLD?'<p class="note" style="text-align:left">The results script is an old version. Paste the new Kayakalp_Results_Code.gs into Apps Script and deploy a New version to switch on Admin / Super admin levels.</p>':''}
   <div class="stats"><div><b>${n}</b><span>Attempts</span></div><div><b>${n?f1(avg):'–'}</b><span>Average score</span></div><div><b>${n?mx:'–'}</b><span>Highest</span></div><div><b>${n?mn:'–'}</b><span>Lowest</span></div><div><b>${n?Math.round(AD.filter(adPass).length/n*100)+'%':'–'}</b><span>Pass rate (${CFG.PASS_PCT}%)</span></div></div>
-  <h2 style="font-size:20px;margin:22px 0 8px">Facility-wise average</h2>
+  <details id="dfac"${dop('fac')}><summary class="dsum">Facility-wise average</summary>
   <div class="tw"><table class="tbl"><thead><tr><th>Facility / District</th><th>Attempts</th><th>Avg score</th><th>Avg %</th><th>Passed</th></tr></thead><tbody>
   ${fac.map(g=>`<tr><td>${esc(g.name)}</td><td>${g.n}</td><td>${f1(g.sum/g.n)}</td><td>${f1(g.p/g.n)}%</td><td>${g.ps} / ${g.n}</td></tr>`).join('')||'<tr><td colspan="5">No data yet</td></tr>'}</tbody></table></div>
-  <h2 style="font-size:20px;margin:22px 0 8px">All results</h2>
+  </details>
+  <details id="dall"${dop('all')}><summary class="dsum">All results</summary>
   <div class="atools"><input id="aq" type="text" placeholder="Search name, facility, designation…" autocomplete="off">
   <select id="as" aria-label="Sort"><option value="new">Newest first</option><option value="hi">Highest score</option><option value="lo">Lowest score</option><option value="nm">Name A–Z</option></select>
   <select id="aset" aria-label="Set"><option value="">All sets</option>${[...new Set(AD.map(r=>String(r.set||'')))].sort().map(x=>`<option value="${esc(x)}">Set ${esc(x)}</option>`).join('')}</select>
+  ${AGD?'':`<select id="ads" aria-label="District"><option value="">All districts</option>${[...new Set(AD.map(r=>locDist(r.facility)).filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>`}
   <select id="adt" aria-label="Date"><option value="">All dates</option>${[...new Set(AD.map(r=>dayOf(r.received)))].map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></div>
   <div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Designation</th><th>Facility</th><th>District</th><th>Set</th><th>MCQ</th><th>Fill</th><th>Total</th><th>Result</th><th>Received</th><th>Answers</th></tr></thead><tbody id="ab"></tbody></table></div>
   <p class="note" id="ac"></p>
   ${ALLR.some(r=>r.dup)?`<label class="note" style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px"><input type="checkbox" id="adup" ${SHOWDUP?'checked':''} style="margin-top:3px"><span>Show repeat attempts (${ALLR.filter(r=>r.dup).length}): the same name and facility sent a second attempt of the same test on the same day. Only the first attempt counts in the numbers above.</span></label>`:''}
   <div class="row2"><button class="btn" id="adx">Download Excel (.xlsx)</button><button class="btn ghost" id="adl">Download CSV</button></div>
+  </details>
   <h2 style="font-size:20px;margin:22px 0 8px">Answer keys</h2>
   <div class="card"><p class="note" style="margin-top:0">All questions of every set with the correct answers, set by set, for discussion after the test.</p>
   <button class="btn" id="akb">View answer keys (all sets)</button></div>
@@ -674,6 +680,8 @@ function adminView(){
   <p class="note" style="text-align:left;margin-bottom:6px"><b>Which group does each question set appear under?</b></p>
   <div class="tw"><table class="tbl"><thead><tr><th>Set</th><th>Questions</th><th>Appears under</th><th>Rename / Delete</th></tr></thead><tbody id="gtb"></tbody></table></div>
   <div id="gmodes"></div>
+  <h3 class="gh">District topics</h3><p class="note" style="text-align:left;margin-top:0">Fix the topic (set) a district gets in a test. Phones of that district take exactly this set, and its host can only start this set. “As per group setting” leaves the group's normal choice.</p>
+  <div class="tw"><div id="dtopics"></div></div>
   <button class="btn" id="esv" disabled>Apply to all phones</button>
   <p class="err" id="ee" style="white-space:pre-line"></p><p class="note" id="em"></p></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Live session (like Slido)</h2>
@@ -711,13 +719,14 @@ Answer: 48 | forty eight</pre>
   <button class="btn ghost" id="aout">Lock &amp; exit admin</button>`;
   const draw=()=>{
     const q=$('aq').value.trim().toLowerCase(),s=$('as').value;
-    const fs=$('aset').value,fd=$('adt').value;
-    let l=AD.filter(r=>(!q||[r.name,r.facility,r.designation,r.set].join(' ').toLowerCase().includes(q))&&(!fs||String(r.set||'')===fs)&&(!fd||dayOf(r.received)===fd));
+    const fs=$('aset').value,fd=$('adt').value,fx=$('ads')?$('ads').value:'';
+    let l=AD.filter(r=>(!q||[r.name,r.facility,r.designation,r.set].join(' ').toLowerCase().includes(q))&&(!fs||String(r.set||'')===fs)&&(!fd||dayOf(r.received)===fd)&&(!fx||locDist(r.facility)===fx));
     l=[...l].sort(s==='hi'?(a,b)=>num(b.total)-num(a.total):s==='lo'?(a,b)=>num(a.total)-num(b.total):s==='nm'?(a,b)=>String(a.name).localeCompare(String(b.name)):(a,b)=>new Date(b.received)-new Date(a.received));
     $('ab').innerHTML=l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.designation)}</td><td>${esc(locParse(r.facility).fac||r.facility)}</td><td><b>${esc(locDist(r.facility))}</b></td><td>${esc(r.set)}</td><td>${esc(r.mcq)}</td><td>${esc(r.fib)}</td><td><b>${esc(r.total)}</b>/${esc(r.max)}</td><td style="font-weight:700;color:var(--${adPass(r)?'ok':'bad'})">${adPass(r)?'Pass':'Fail'}${r.dup?' <small>(repeat)</small>':''}</td><td>${esc(fdate(r.received))}</td><td>${r.id?`<button type="button" class="rvbtn" data-rv="${esc(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 10M3.5 18l1.5 1.5L7.5 16"/></svg>Review</button>`:'–'}</td></tr>`).join('')||'<tr><td colspan="12">No matching results</td></tr>';
     AV=l;$('ac').textContent=l.length+' shown (the downloads below contain exactly these rows)';
   };
-  $('aq').oninput=draw;$('as').onchange=draw;$('aset').onchange=draw;$('adt').onchange=draw;draw();
+  $('dfac').ontoggle=()=>{ADOPEN.fac=$('dfac').open};$('dall').ontoggle=()=>{ADOPEN.all=$('dall').open};
+  $('aq').oninput=draw;$('as').onchange=draw;$('aset').onchange=draw;$('adt').onchange=draw;if($('ads'))$('ads').onchange=draw;draw();
   $('ab').onclick=e=>{const b=e.target.closest('[data-rv]');if(b)adminReview(b.dataset.rv,b)};
   $('akb').onclick=async()=>{await syncBank();await syncExam();keyScreen()};
   if(SU){adminExam();adminQ();adminLive()}
@@ -729,8 +738,10 @@ let qRepaint=null;let examRepaint=null;                                     // l
 function adminExam(){
   const vs=v=>{v=Math.round(+v);return v>=5&&v<=600?v:0};
   const mk=m=>({mode:m.mode,set:m.set||'',secs:vs(m.secs)});
-  const norm=()=>({groups:Object.fromEntries(Object.keys(BANK).map(k=>[k,grpOf(k)])),gm:Object.fromEntries(GROUPS.map(G=>[G.id,mk(Object.assign({},modeOf(G.id),{secs:(EXC.gm&&EXC.gm[G.id]||{}).secs}))]))});
-  const canon=o=>JSON.stringify(Object.keys(o.groups||{}).sort().map(k=>[k,o.groups[k]]))+JSON.stringify(GROUPS.map(G=>mk((o.gm||{})[G.id]||{mode:'random'})));
+  const dtMap=f=>{const o={};Object.keys(EXC.dt||{}).forEach(dn=>{const e={};Object.keys(EXC.dt[dn]).forEach(g=>{const v=f(EXC.dt[dn][g]);if(v)e[g]=v});if(Object.keys(e).length)o[dn]=e});return o};
+  const cleanDt=(dt,gr)=>{const o={};DISTRICTS.forEach(dn=>{const e={};['ky','ot','nq'].forEach(g=>{const st=dt&&dt[dn]&&dt[dn][g];if(st&&gr[st]===g)e[g]=st});if(Object.keys(e).length)o[dn]=e});return o};
+  const norm=()=>({dt:cleanDt(EXC.dt,Object.fromEntries(Object.keys(BANK).map(k=>[k,grpOf(k)]))),groups:Object.fromEntries(Object.keys(BANK).map(k=>[k,grpOf(k)])),gm:Object.fromEntries(GROUPS.map(G=>[G.id,mk(Object.assign({},modeOf(G.id),{secs:(EXC.gm&&EXC.gm[G.id]||{}).secs}))]))});
+  const canon=o=>JSON.stringify(Object.keys(o.groups||{}).sort().map(k=>[k,o.groups[k]]))+JSON.stringify(GROUPS.map(G=>mk((o.gm||{})[G.id]||{mode:'random'})))+JSON.stringify(cleanDt(o.dt,o.groups||{}));
   let dr=norm();
   const ee=m=>{$('ee').textContent=m||'';$('em').textContent=''},em=m=>{$('em').textContent=m||'';$('ee').textContent=''};
   const fix=()=>{
@@ -760,6 +771,8 @@ function adminExam(){
     $('gmodes').querySelectorAll('.secin').forEach(i=>i.oninput=()=>{const raw=i.value.trim(),v=vs(raw);dr.gm[i.dataset.g].secs=v;ee(raw&&!v?'Seconds per question must be a whole number from 5 to 600.':'');$('esv').disabled=canon(dr)===canon(norm())});
     $('gmodes').querySelectorAll('.rvf').forEach(r=>r.querySelectorAll('button').forEach(b=>b.onclick=()=>{
       const g=r.dataset.g,x=optsFor(g,Object.keys(dr.groups).filter(k=>dr.groups[k]===g)).find(y=>y.k===b.dataset.k);dr.gm[g]={mode:x.m,set:x.s,secs:dr.gm[g].secs||0};ee('');paint()}));
+    $('dtopics').innerHTML=`<table class="tbl"><thead><tr><th>District</th>${GROUPS.map(G=>`<th>${esc(G.n)}</th>`).join('')}</tr></thead><tbody>${DISTRICTS.map(dn=>`<tr><td>${dn}</td>${GROUPS.map(G=>{const ks=Object.keys(dr.groups).filter(k=>dr.groups[k]===G.id).sort(),cu=(dr.dt&&dr.dt[dn]&&dr.dt[dn][G.id])||'';return `<td><select class="dts" data-d="${dn}" data-g="${G.id}"><option value="">As per group setting</option>${ks.map(k=>`<option value="${esc(k)}"${k===cu?' selected':''}>Set ${esc(k)}</option>`).join('')}</select></td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+    $('dtopics').querySelectorAll('.dts').forEach(x=>x.onchange=()=>{dr.dt=dr.dt||{};const e=dr.dt[x.dataset.d]=dr.dt[x.dataset.d]||{};if(x.value)e[x.dataset.g]=x.value;else delete e[x.dataset.g];if(!Object.keys(e).length)delete dr.dt[x.dataset.d];ee('');$('esv').disabled=canon(dr)===canon(norm())});
     $('esv').disabled=canon(dr)===canon(norm());
   };
   let ren=null,busyR=false;
@@ -786,7 +799,7 @@ function adminExam(){
       if(!j)j={ok:false,error:'Could not reach the server. Check the internet and try again.'}}
     if(!j.ok){busyR=false;ee(j.error||'Could not rename.');return}
     applyBank(nb,j.version);
-    let c;try{c=await post2({action:'saveConfig',mode:gm.ky.mode,set:gm.ky.set,groups:g,gm})}catch(e){c=null}
+    let c;try{c=await post2({action:'saveConfig',mode:gm.ky.mode,set:gm.ky.set,groups:g,gm,dt:dtMap(s=>s===old?nw:s)})}catch(e){c=null}
     busyR=false;ren=null;
     if(c&&c.ok&&c.groups){setExam(c);dr=norm();paint();if(qRepaint)qRepaint();em('Renamed ✓ Set '+old+' is now Set '+nw+'. Its group and exam-set choice moved with it. Phones pick this up the next time they are online. Tests already in progress are not affected.')}
     else{dr=norm();paint();if(qRepaint)qRepaint();ee('Set '+old+' was renamed to '+nw+', but its group and exam-set choice could not be updated. Check the group of Set '+nw+' above, then click “Apply to all phones”.')}
@@ -809,7 +822,7 @@ function adminExam(){
       if(!j)j={ok:false,error:'Could not reach the server. Check the internet and try again.'}}
     if(!j.ok){busyR=false;ee(j.error||'Could not delete.');return}
     applyBank(nb,j.version);
-    let c;try{c=await post2({action:'saveConfig',mode:gm.ky.mode,set:gm.ky.set,groups:g,gm})}catch(e){c=null}
+    let c;try{c=await post2({action:'saveConfig',mode:gm.ky.mode,set:gm.ky.set,groups:g,gm,dt:dtMap(s=>s===old?'':s)})}catch(e){c=null}
     busyR=false;ren=null;
     if(c&&c.ok&&c.groups){setExam(c);dr=norm();paint();if(qRepaint)qRepaint();em('Deleted ✓ Set '+old+' is gone. '+(GROUPS.some(G=>cfg.gm[G.id].set===old)?'A group that used only this set now gives a random set. ':'')+'Phones pick this up the next time they are online. Tests already in progress are not affected.')}
     else{dr=norm();paint();if(qRepaint)qRepaint();ee('Set '+old+' was deleted, but the group settings could not be saved. Check the groups above, then click “Apply to all phones”.')}
@@ -822,7 +835,7 @@ function adminExam(){
     try{const g=await(await fetch(CFG.SUBMIT_URL+'?action=config',{cache:'no-store'})).json();if(!g||!g.ok)throw 0}
     catch(e){ee('The results script has not been updated yet. Paste the new Kayakalp_Results_Code.gs into Apps Script and deploy a New version first.');b.disabled=false;return}
     let j;
-    try{j=await fetch(CFG.SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'saveConfig',pin:sessionStorage.getItem(AP)||'',mode:dr.gm.ky.mode,set:dr.gm.ky.set,groups:dr.groups,gm:dr.gm})}).then(r=>r.json())}
+    try{j=await fetch(CFG.SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'saveConfig',pin:sessionStorage.getItem(AP)||'',mode:dr.gm.ky.mode,set:dr.gm.ky.set,groups:dr.groups,gm:dr.gm,dt:cleanDt(dr.dt,dr.groups)})}).then(r=>r.json())}
     catch(e){
       try{const g=await(await fetch(CFG.SUBMIT_URL+'?action=config',{cache:'no-store'})).json();if(g&&g.ok&&g.groups&&canon(g)===canon(dr))j=g}catch(e2){}
       if(!j)j={ok:false,error:'Could not reach the server. Check the internet and try again.'};

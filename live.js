@@ -289,12 +289,13 @@ async function hostHome(g){
 /* the form: choose the set, what participants see, a time limit, Start. only = one test (host) or null (Super admin: all tests) */
 async function lhForm(box,only){
   if(!box)return;
-  const gl=GROUPS.filter(G=>!only||G.id===only).map(G=>({g:G.id,n:G.n,ks:setsOf(G.id).filter(k=>BANK[k]&&BANK[k].mcq.length)}));
+  const dsa=G=>{const a=LHD&&EXC.dt&&EXC.dt[LHD]&&EXC.dt[LHD][G];return a&&BANK[a]&&BANK[a].mcq.length?a:''};      // topic fixed by the Super admin for this district
+  const gl=GROUPS.filter(G=>!only||G.id===only).map(G=>({g:G.id,n:G.n,lock:!!dsa(G.id),ks:dsa(G.id)?[dsa(G.id)]:setsOf(G.id).filter(k=>BANK[k]&&BANK[k].mcq.length)}));
   const withSets=gl.filter(x=>x.ks.length);
   const mcq=k=>BANK[k].mcq.length,fib=k=>BANK[k].fib.length;
   box.innerHTML=`<div id="lvrun"></div>
   <p class="note" style="margin-top:0;text-align:left">Run a test as a <b>live session</b>, like Slido: you show a code, people join on their phones (a name is required), and everyone sees the same question together — the next one appears automatically when the timer ends, or when you tap Next. Results are saved to the Results tab when you finish.</p>
-  ${withSets.length?`<label for="lvset">Test</label><select id="lvset" class="gsel">${withSets.map(x=>`<optgroup label="${esc(x.n)}">${x.ks.map(k=>`<option value="${esc(k)}">Set ${esc(k)} · ${mcq(k)} MCQ${fib(k)?` (${fib(k)} fill-in question${fib(k)>1?'s':''} skipped)`:''}</option>`).join('')}</optgroup>`).join('')}</select>`
+  ${withSets.length?`<label for="lvset">Test${gl.some(x=>x.lock)?' <small style="font-weight:400;color:var(--mute)">· topic fixed by the Super admin for '+esc(LHD)+'</small>':''}</label><select id="lvset" class="gsel">${withSets.map(x=>`<optgroup label="${esc(x.n)}">${x.ks.map(k=>`<option value="${esc(k)}">Set ${esc(k)} · ${mcq(k)} MCQ${fib(k)?` (${fib(k)} fill-in question${fib(k)>1?'s':''} skipped)`:''}</option>`).join('')}</optgroup>`).join('')}</select>`
     :`<p class="err">${only?'No set with multiple-choice questions is assigned to this test yet. Ask the Super admin to add one (Admin → Training groups &amp; exam sets).':'No set with multiple-choice questions is assigned to a group yet.'}</p>`}
   <div id="lvrng"></div>
   <p class="note" style="text-align:left;margin:16px 0 2px"><b>Timer &amp; moving on</b></p>
@@ -563,7 +564,7 @@ function treg(g,v){
 }
 function gtAuto(g,r,j){                                                           // the host started: open the paper for a person who has already joined
   LG=g;scopeSet(g);
-  const p=makePaper(g);S={stage:'exam',n:r.n,d:r.d,f:r.f,p,i:0,a:{},dl:Date.now()+secOf(g)*1000,sec:secOf(g),t0:Date.now(),end:j.end||0};save();run();
+  const p=makePaper(g,r.f);S={stage:'exam',n:r.n,d:r.d,f:r.f,p,i:0,a:{},dl:Date.now()+secOf(g)*1000,sec:secOf(g),t0:Date.now(),end:j.end||0};save();run();
 }
 async function gtJoin(g){
   const n=($('gn').value||'').trim(),d=($('gd').value||'').trim(),f=locGet('gx'),e=$('ge');
