@@ -678,7 +678,7 @@ function adminView(){
   ${SU?`<h2 style="font-size:20px;margin:22px 0 8px">Training groups &amp; exam sets</h2>
   <div class="card"><p class="note" id="esrc" style="margin-top:0;text-align:left;white-space:pre-line"></p>
   <p class="note" style="text-align:left;margin-bottom:6px"><b>Which group does each question set appear under?</b></p>
-  <div class="tw"><table class="tbl"><thead><tr><th>Set</th><th>Questions</th><th>Appears under</th><th>Rename / Delete</th></tr></thead><tbody id="gtb"></tbody></table></div>
+  <div class="tw"><table class="tbl"><thead id="gth"></thead><tbody id="gtb"></tbody></table></div>
   <div id="gmodes"></div>
   <h3 class="gh">District topics</h3><p class="note" style="text-align:left;margin-top:0">Fix the topic (set) a district gets in a test. Phones of that district take exactly this set, and its host can only start this set. “As per group setting” leaves the group's normal choice.</p>
   <div class="tw"><div id="dtopics"></div></div>
@@ -756,8 +756,10 @@ function adminExam(){
     fix();
     $('esrc').textContent='Now:\n'+GROUPS.map(G=>{const ks=setsOf(G.id),m=modeOf(G.id);
       return '• '+G.n+' — '+(ks.length?(m.mode==='set'&&ks.includes(m.set)?'Set '+m.set+' for everyone':m.mode==='pool'?'a mixed paper':'a random set')+' (sets '+ks.join(', ')+')':'no sets, the tab shows “Soon”')}).join('\n');
-    $('gtb').innerHTML=Object.keys(BANK).map(k=>`<tr><td>Set ${esc(k)}</td><td>${qSize(k)}</td><td><select class="gsel" data-set="${esc(k)}" aria-label="Group for Set ${esc(k)}">${[...GROUPS.map(G=>[G.id,G.n]),['none','Not used']].map(([v,l])=>`<option value="${v}"${dr.groups[k]===v?' selected':''}>${l}</option>`).join('')}</select></td><td>${rnCell(k)}</td></tr>`).join('');
-    $('gtb').querySelectorAll('select').forEach(s=>s.onchange=()=>{dr.groups[s.dataset.set]=s.value;ee('');paint()});
+    const GC=[...GROUPS.map(G=>[G.id,G.n]),['none','Not used']];                       // one column per group, like the District topics table
+    $('gth').innerHTML=`<tr><th>Set</th><th>Questions</th>${GC.map(([v,l])=>`<th style="text-align:center">${esc(l)}</th>`).join('')}<th>Rename / Delete</th></tr>`;
+    $('gtb').innerHTML=Object.keys(BANK).map(k=>`<tr><td>Set ${esc(k)}</td><td>${qSize(k)}</td>${GC.map(([v,l])=>`<td style="text-align:center"><input type="radio" class="grad" name="gr_${esc(k)}" value="${v}" data-set="${esc(k)}" aria-label="Set ${esc(k)}: ${esc(l)}"${dr.groups[k]===v?' checked':''}></td>`).join('')}<td>${rnCell(k)}</td></tr>`).join('');
+    $('gtb').querySelectorAll('input.grad').forEach(r=>r.onchange=()=>{if(r.checked){dr.groups[r.dataset.set]=r.value;ee('');paint()}});
     $('gtb').querySelectorAll('.rnb').forEach(b=>b.onclick=()=>{ren=b.dataset.set;ee('');paint();const i=$('gtb').querySelector('.rnin');if(i){i.focus();i.select()}});
     $('gtb').querySelectorAll('.rdl').forEach(b=>b.onclick=()=>doDelete(b.dataset.set));
     $('gtb').querySelectorAll('.rns').forEach(b=>b.onclick=()=>doRename(b.dataset.set,$('gtb').querySelector('.rnin').value));
