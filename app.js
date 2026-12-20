@@ -971,14 +971,21 @@ async function loadKeys(){
   if(!CFG.SUBMIT_URL||!navigator.onLine){KEYS={err:'You are offline, so these answer keys may not be the latest the Super admin published.'};return}
   try{
     const j=await(await fetch(CFG.SUBMIT_URL+'?action=answerkeys&pin='+encodeURIComponent(sessionStorage.getItem(AP)||''),{cache:'no-store'})).json();
-    KEYS=j&&j.ok?{sets:j.sets,groups:j.groups||{},g:j.g||'',ver:j.version||''}:{err:(j&&j.error)||'Could not load the answer keys.'};
+    KEYS=j&&j.ok?{sets:j.sets,groups:j.groups||{},g:j.g||'',ver:j.version||'',dist:j.district||'',dt:j.dt||{},gm:j.gm||{}}:{err:(j&&j.error)||'Could not load the answer keys.'};
   }catch(e){KEYS={err:'Could not load the latest answer keys. Paste the new Kayakalp_Results_Code.gs into Apps Script and deploy a New version. Showing the copy saved on this phone.'}}
 }
 function keySrc(){
   if(KEYS&&!KEYS.err){
     const gOf=k=>{const v=KEYS.groups[k];return v==='ot'||v==='nq'||v==='none'||v==='ky'?v:(DEFAULT_GRP[k]||'ky')};
     const bank=KEYS.sets||D;
-    const ks=Object.keys(bank).filter(k=>{const g=gOf(k);return(g!=='none'||ROLE==='super')&&(!KEYS.g||g===KEYS.g)});
+    let allow=null;
+    if(!KEYS.sets&&KEYS.dist){                                    // built-in sets: a district sees only what its own people get
+      allow={};['ky','ot','nq'].forEach(g=>{const f=KEYS.dt[g],m=KEYS.gm[g];
+        if(f&&bank[f]&&gOf(f)===g){allow[f]=1;return}
+        if(m&&m.mode==='set'&&bank[m.set]&&gOf(m.set)===g){allow[m.set]=1;return}
+        Object.keys(bank).forEach(k=>{if(gOf(k)===g)allow[k]=1})});
+    }
+    const ks=Object.keys(bank).filter(k=>{const g=gOf(k);return(g!=='none'||ROLE==='super')&&(!KEYS.g||g===KEYS.g)&&(!allow||allow[k])});
     return{bank,ks,note:KEYS.sets?'Set by the Super admin'+(KEYS.ver&&KEYS.ver!=='0'?' · published '+fdate(Number(KEYS.ver)):''):'Built-in questions (the Super admin has not published any sets yet)',warn:false};
   }
   return{bank:BANK,ks:AG?setsOf(AG):Object.keys(BANK),note:KEYS?KEYS.err:'',warn:!!KEYS};
