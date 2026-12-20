@@ -686,7 +686,7 @@ function adminView(){
   <p class="err" id="ee" style="white-space:pre-line"></p><p class="note" id="em"></p></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Live session (like Slido)</h2>
   <div class="card" id="lvbox"></div>
-  <h2 style="font-size:20px;margin:22px 0 8px">Question sets <small style=font-weight:400;font-size:12px;opacity:.7> · app update 61</small></h2>
+  <h2 style="font-size:20px;margin:22px 0 8px">Question sets <small style=font-weight:400;font-size:12px;opacity:.7> · app update 62</small></h2>
   <div class="card">
     <p class="note" id="qsrc"></p>
     <p class="note"><b>Upload any file</b> — Excel, CSV, Word, PDF, text, HTML or JSON. A set can have <b>any number of questions (1 to 100)</b>, in any mix of multiple-choice and fill-in-the-blank. The app finds the questions, options and answers by itself and shows a preview before anything is published.</p>
@@ -728,7 +728,7 @@ Answer: 48 | forty eight</pre>
   if($('ddt'))$('ddt').ontoggle=()=>{ADOPEN.dt=$('ddt').open};if($('dgrp'))$('dgrp').ontoggle=()=>{ADOPEN.grp=$('dgrp').open};$('dfac').ontoggle=()=>{ADOPEN.fac=$('dfac').open};$('dall').ontoggle=()=>{ADOPEN.all=$('dall').open};
   $('aq').oninput=draw;$('as').onchange=draw;$('aset').onchange=draw;$('adt').onchange=draw;if($('ads'))$('ads').onchange=draw;draw();
   $('ab').onclick=e=>{const b=e.target.closest('[data-rv]');if(b)adminReview(b.dataset.rv,b)};
-  $('akb').onclick=async()=>{await syncBank();await syncExam();keyScreen()};
+  $('akb').onclick=async()=>{const b=$('akb'),t0=b.textContent;b.disabled=true;b.textContent='Loading…';await loadKeys();b.disabled=false;b.textContent=t0;keyScreen()};
   if(SU){adminExam();adminQ();adminLive()}
   if($('adup'))$('adup').onchange=e=>{SHOWDUP=e.target.checked;AD=SHOWDUP?ALLR:ALLR.filter(r=>!r.dup);adminView()};
   $('adl').onclick=csv;$('adx').onclick=xlsx;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
@@ -964,12 +964,32 @@ async function adminReview(id,btn){
     reviewScreen();
   }catch(e){toast('Could not reach the server.');btn.disabled=false;btn.innerHTML=old}
 }
-let KS='';
+let KS='',KEYS=null;
+/* Answer keys are fetched from the script with the admin's PIN, so Admin / District admins always see what the Super admin published (not a stale copy on this phone). */
+async function loadKeys(){
+  KEYS=null;
+  if(!CFG.SUBMIT_URL||!navigator.onLine){KEYS={err:'You are offline, so these answer keys may not be the latest the Super admin published.'};return}
+  try{
+    const j=await(await fetch(CFG.SUBMIT_URL+'?action=answerkeys&pin='+encodeURIComponent(sessionStorage.getItem(AP)||''),{cache:'no-store'})).json();
+    KEYS=j&&j.ok?{sets:j.sets,groups:j.groups||{},g:j.g||'',ver:j.version||''}:{err:(j&&j.error)||'Could not load the answer keys.'};
+  }catch(e){KEYS={err:'Could not load the latest answer keys. Paste the new Kayakalp_Results_Code.gs into Apps Script and deploy a New version. Showing the copy saved on this phone.'}}
+}
+function keySrc(){
+  if(KEYS&&!KEYS.err){
+    const gOf=k=>{const v=KEYS.groups[k];return v==='ot'||v==='nq'||v==='none'||v==='ky'?v:(DEFAULT_GRP[k]||'ky')};
+    const bank=KEYS.sets||D;
+    const ks=Object.keys(bank).filter(k=>{const g=gOf(k);return(g!=='none'||ROLE==='super')&&(!KEYS.g||g===KEYS.g)});
+    return{bank,ks,note:KEYS.sets?'Set by the Super admin'+(KEYS.ver&&KEYS.ver!=='0'?' · published '+fdate(Number(KEYS.ver)):''):'Built-in questions (the Super admin has not published any sets yet)',warn:false};
+  }
+  return{bank:BANK,ks:AG?setsOf(AG):Object.keys(BANK),note:KEYS?KEYS.err:'',warn:!!KEYS};
+}
 function keyScreen(set){
   cur=keyScreen;view();app.style.maxWidth='820px';
-  const ks=AG?setsOf(AG):Object.keys(BANK),L='ABCD';KS=ks.includes(set)?set:ks.includes(KS)?KS:ks[0];
-  const B=BANK[KS]||{mcq:[],fib:[]},nm=B.mcq.length;
+  const SRC=keySrc(),ks=SRC.ks,L='ABCD';KS=ks.includes(set)?set:ks.includes(KS)?KS:ks[0];
+  const B=SRC.bank[KS]||{mcq:[],fib:[]},nm=B.mcq.length;
   app.innerHTML=`<h1>Answer key</h1><p class="sub">Correct answers for discussion · ${ks.length} set${ks.length===1?'':'s'}</p>
+  ${SRC.note?`<p class="${SRC.warn?'err':'note'}" style="text-align:left;margin-top:0">${esc(SRC.note)}</p>`:''}
+  ${ks.length?'':'<p class="note" style="text-align:left">No answer keys are available for your view yet.</p>'}
   <div class="rvf noprint" id="kt">${ks.map(k=>`<button type="button" data-k="${esc(k)}" class="${k===KS?'on':''}">Set ${esc(k)}</button>`).join('')}</div>
   ${nm?`<h2 class="kh">Set ${esc(KS)} · ${nm} multiple-choice</h2>
   <div class="rvl">${B.mcq.map((m,i)=>`<div class="rvi"><div class="rvn na">${i+1}</div><div class="rvb"><div class="rvq">${esc(m.q)}</div>

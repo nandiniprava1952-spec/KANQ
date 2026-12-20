@@ -36,6 +36,7 @@ Admin: Results table > **Review** button on each attempt opens the same full rev
 
 ## Answer keys (admin)
 Admin page > Answer keys > *View answer keys*: every set with all questions, options and the correct answers (fill-in-the-blank answers include accepted alternatives), set tabs, and a Print / save as PDF button. Uses the questions currently in use (built-in or published).
+**Admin, state admins and district admins** open it with their own PIN: the app asks the script (`?action=answerkeys`) for the keys the **Super admin published**, so they always see the latest set-by-set keys, not an old copy on the phone. A state admin sees only the sets of their test; a district admin sees every set in use (sets marked *Not used* are hidden); the Super admin sees all. View only. Needs the updated `Kayakalp_Results_Code.gs` deployed as a *New version* (without it the old on-phone copy is shown with a warning).
 
 ## Theme
 Teal is the main colour; saffron is the accent (`--sf:#ff9933` for fills/stripes, `--acc` for saffron text, both set at the top of `index.html`). Change those two variables to retune it.
