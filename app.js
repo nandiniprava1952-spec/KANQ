@@ -265,14 +265,14 @@ function landing(grp){
   <p class="sub">${t('lsub')}</p>
   <div class="card"><label for="n">${t('name')}</label><input id="n" type="text" autocomplete="name">
   <label for="d">${t('desig')}</label><input id="d" type="text">
-  <label for="f">${t('fac')}</label><input id="f" type="text">
+  ${locHtml('fx')}
   <p class="err" id="e"></p>
   <button class="btn" id="go">${t('go')}</button>
   <ul class="rules"><li>${t('r1',nqText(LG))}</li><li>${t('r2',secOf(LG))}</li><li>${t('r3')}</li><li>${t('r4')}</li></ul></div>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   $('hm').onclick=home;
   $('go').onclick=async()=>{
-    const n=g('n'),d=g('d'),f=g('f');
+    const n=g('n'),d=g('d'),f=locGet('fx');
     if(!n||!d||!f){$('e').textContent=t('err');return}
     if(navigator.onLine){$('go').disabled=true;await Promise.race([Promise.all([syncExam(),syncBank()]),new Promise(r=>setTimeout(r,2500))]);$('go').disabled=false}   // pick up the admin's latest choice (max 2.5 s)
     const gs=await gateStart(LG);if(!gs){$('go').disabled=false;return}
@@ -291,6 +291,27 @@ const gName=id=>(GROUPS.find(x=>x.id===id)||GROUPS[0]).n;
 const DEFAULT_GRP={G:'ot'};                                                                    // built-in Set G (MCH / immunization training MCQs) starts under Other Training
 const grpOf=k=>{const v=EXC.groups&&EXC.groups[k];return v==='ot'||v==='nq'||v==='none'||v==='ky'?v:(DEFAULT_GRP[k]||'ky')};            // a set nobody has assigned stays under Kayakalp
 const setsOf=g=>Object.keys(BANK).filter(k=>grpOf(k)===g);
+/* ---------- location: State and District dropdowns + facility name; stored as one text "Facility name, District, State" ---------- */
+const STATES=['Odisha'];
+const DISTRICTS=['Angul','Balangir','Balasore','Bargarh','Bhadrak','Boudh','Cuttack','Deogarh','Dhenkanal','Gajapati','Ganjam','Jagatsinghpur','Jajpur','Jharsuguda','Kalahandi','Kandhamal','Kendrapara','Keonjhar','Khordha','Koraput','Malkangiri','Mayurbhanj','Nabarangpur','Nayagarh','Nuapada','Puri','Rayagada','Sambalpur','Subarnapur','Sundargarh'];
+function locParse(f){
+  const a=String(f||'').split(',').map(x=>x.trim()).filter(Boolean);let st=STATES[0],ds='';
+  const low=x=>String(x).toLowerCase();
+  const st0=a.length&&STATES.find(x=>low(x)===low(a[a.length-1]));if(st0){st=st0;a.pop()}
+  const ds0=a.length&&DISTRICTS.find(x=>low(x)===low(a[a.length-1]));if(ds0){ds=ds0;a.pop()}
+  return{st,ds,fac:a.join(', ')}
+}
+function locHtml(p,f,opt){
+  const L=locParse(f),o=opt?` <small style="font-weight:400;color:var(--mute)">${t('lvOpt')}</small>`:'';
+  return `<label for="${p}s">${t('stt')}</label><select id="${p}s">${STATES.map(x=>`<option value="${x}"${x===L.st?' selected':''}>${x}</option>`).join('')}</select>
+  <label for="${p}d">${t('dst')}${o}</label><select id="${p}d"><option value="">${t('pickDst')}</option>${DISTRICTS.map(x=>`<option value="${x}"${x===L.ds?' selected':''}>${x}</option>`).join('')}</select>
+  <label for="${p}f">${t('facn')}${o}</label><input id="${p}f" type="text" value="${esc(L.fac)}">`
+}
+function locGet(p,opt){                                                   // '' when something required is missing
+  const st=$(p+'s').value,ds=$(p+'d').value,fc=$(p+'f').value.trim();
+  if(!opt)return ds&&fc?`${fc}, ${ds}, ${st}`:'';
+  return [fc,ds,(ds||fc)?st:''].filter(Boolean).join(', ')
+}
 const secOf=g=>{const m=EXC.gm&&EXC.gm[g],v=m?Math.round(+m.secs):0;return v>=5&&v<=600?v:CFG.SECONDS};   // seconds per question of a group: set by the Super admin, else CFG.SECONDS
 const modeOf=g=>{const m=EXC.gm&&EXC.gm[g];if(m&&okMode(m.mode))return{mode:m.mode,set:String(m.set||'')};return g==='ky'?{mode:EXC.mode,set:EXC.set}:{mode:'random',set:''}};
 const qSize=k=>BANK[k]?BANK[k].mcq.length+BANK[k].fib.length:NQ;
@@ -581,7 +602,7 @@ function result(){
 /* ---------- admin: PIN, results table, facility averages, CSV (open with #admin, or tap the version on the cover 5 times) ---------- */
 const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYEOFF='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-const AP='kq_admin_pin';let ALLR=[],SHOWDUP=false,AD=[],ROLE='',ROLE_OLD=false,AG='';       // ROLE: 'super' = full control, 'admin' = view only
+const AP='kq_admin_pin';let ALLR=[],SHOWDUP=false,AD=[],ROLE='',ROLE_OLD=false,AG='',AGD='';       // ROLE: 'super' = full control, 'admin' = view only
 const num=x=>Number(x)||0,adPass=r=>isPass(num(r.total),num(r.max)||30),pct=r=>num(r.total)/(num(r.max)||30)*100,f1=x=>(Math.round(x*10)/10).toFixed(1);
 const fdate=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})};
 function adminLock(msg){
@@ -611,7 +632,7 @@ async function adminLoad(pin){
     const j=await r.json();
     if(!j.ok){try{sessionStorage.removeItem(AP)}catch(e){}adminLock(j.error||'Could not load results.');return}
     try{sessionStorage.setItem(AP,pin)}catch(e){}
-    scopeClear();ALLR=j.rows||[];AD=SHOWDUP?ALLR:ALLR.filter(r=>!r.dup);ROLE=j.role==='super'?'super':'admin';ROLE_OLD=!j.role;AG=j.g||'';adminView();
+    scopeClear();ALLR=j.rows||[];AD=SHOWDUP?ALLR:ALLR.filter(r=>!r.dup);ROLE=j.role==='super'?'super':'admin';ROLE_OLD=!j.role;AG=j.g||'';AGD=j.district||'';adminView();
   }catch(e){adminLock('Could not reach the results server. Check the internet and the script deployment.')}
 }
 function adminView(){
@@ -620,7 +641,7 @@ function adminView(){
   const grp={};
   AD.forEach(r=>{const raw=String(r.facility||'').trim()||'(blank)',k=raw.toLowerCase().replace(/\s+/g,' ');(grp[k]=grp[k]||{name:raw,n:0,sum:0,p:0,ps:0});const g=grp[k];g.n++;if(adPass(r))g.ps++;g.sum+=num(r.total);g.p+=pct(r)});
   const fac=Object.values(grp).sort((a,b)=>b.p/b.n-a.p/a.n);
-  app.innerHTML=`<h1>Results</h1><p class="sub">${n} attempt${n===1?'':'s'} recorded · <b>${SU?'Super admin':'Admin (view only)'+(AG?' · '+esc(gName(AG)):'')}</b></p>${ROLE_OLD?'<p class="note" style="text-align:left">The results script is an old version. Paste the new Kayakalp_Results_Code.gs into Apps Script and deploy a New version to switch on Admin / Super admin levels.</p>':''}
+  app.innerHTML=`<h1>Results</h1><p class="sub">${n} attempt${n===1?'':'s'} recorded · <b>${SU?'Super admin':'Admin (view only)'+(AG?' · '+esc(gName(AG)):'')+(AGD?' · District: '+esc(AGD):'')}</b></p>${ROLE_OLD?'<p class="note" style="text-align:left">The results script is an old version. Paste the new Kayakalp_Results_Code.gs into Apps Script and deploy a New version to switch on Admin / Super admin levels.</p>':''}
   <div class="stats"><div><b>${n}</b><span>Attempts</span></div><div><b>${n?f1(avg):'–'}</b><span>Average score</span></div><div><b>${n?mx:'–'}</b><span>Highest</span></div><div><b>${n?mn:'–'}</b><span>Lowest</span></div><div><b>${n?Math.round(AD.filter(adPass).length/n*100)+'%':'–'}</b><span>Pass rate (${CFG.PASS_PCT}%)</span></div></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Facility-wise average</h2>
   <div class="tw"><table class="tbl"><thead><tr><th>Facility / District</th><th>Attempts</th><th>Avg score</th><th>Avg %</th><th>Passed</th></tr></thead><tbody>
