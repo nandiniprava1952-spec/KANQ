@@ -224,6 +224,13 @@ const lhPost=b=>lvPost(Object.assign({pin:lhPin(),g:lhG},b));
 const lhGet=g=>lvGet('action=livehost&g='+g+'&pin='+lvE(lhPin()));
 const lhOpts=o=>[o.c&&'correct answer after each question',o.k&&'how many chose each option',].filter(Boolean);
 const lhBase=()=>location.origin+location.pathname;
+function qrDownload(u,fn){                                                          // save the QR code of a link as a PNG image (white border, 10 px per module)
+  try{const q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount(),m=4,px=10,sz=(n+2*m)*px,c=document.createElement('canvas');c.width=c.height=sz;
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,sz,sz);x.fillStyle='#000';
+    for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*px,(r+m)*px,px,px);
+    c.toBlob(b=>{if(!b){toast('Could not create the image');return}const a=document.createElement('a'),url=URL.createObjectURL(b);a.href=url;a.download=fn+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)},'image/png')}
+  catch(e){toast('Could not create the image')}
+}
 function lhQr(u,px){let v='';try{const q=qrcode(0,'M');q.addData(u);q.make();v=q.createSvgTag(4,0)}catch(e){}return `<div class="lvq" style="background:#fff;padding:6px;border-radius:8px;width:max-content;margin:6px auto"><div style="width:${px||130}px;height:${px||130}px">${v.replace('<svg','<svg style="width:100%;height:100%"')}</div></div>`}
 function lhBack(){lhMode==='host'?hostHome(lhG):adminLoad(lhPin())}
 
@@ -345,10 +352,11 @@ function adminLive(){
   box.insertAdjacentHTML('beforeend',`<h3 class="gh">Separate hosts (the Super admin does not need to be involved)</h3>
   <p class="note" style="text-align:left;margin-top:0">Each test has its own <b>live host PIN</b> (set in the script as <code>HOST_PIN_KY</code>, <code>HOST_PIN_OT</code>, <code>HOST_PIN_NQ</code>). A host signs in with the <b>host link / QR</b>, can <b>start and close the normal test</b> of that test (with a time limit) and run its live sessions — nothing else (no results, no settings) — and several tests can run at the same time. The <b>participant QR</b> stays the same for every session of a test: people scan it, and it joins whatever is live.</p>
   <div class="lvlinks">${GROUPS.map(G=>`<div class="sharebox"><b>${esc(G.n)}</b>
-    <div class="row2" style="align-items:start"><div><p class="note" style="margin:8px 0 0">Host sign-in</p>${lhQr(base+'#host='+G.id,120)}<button class="rvbtn" data-copy="${esc(base+'#host='+G.id)}">Copy link</button></div>
-    <div><p class="note" style="margin:8px 0 0">Live: participants join</p>${lhQr(base+'#join='+G.id,120)}<button class="rvbtn" data-copy="${esc(base+'#join='+G.id)}">Copy link</button></div></div>
-    <div style="margin-top:10px"><p class="note" style="margin:8px 0 0">Normal test: participants scan to start (the host opens it)</p>${lhQr(base+'#test='+G.id,120)}<button class="rvbtn" data-copy="${esc(base+'#test='+G.id)}">Copy link</button></div></div>`).join('')}</div>`);
+    <div class="row2" style="align-items:start"><div><p class="note" style="margin:8px 0 0">Host sign-in</p>${lhQr(base+'#host='+G.id,120)}<div class="qact"><button class="rvbtn" data-copy="${esc(base+'#host='+G.id)}">Copy link</button><button class="rvbtn" data-dl="${esc(base+'#host='+G.id)}" data-fn="KANQ-${G.id}-host-signin" title="Download QR image" aria-label="Download QR image">⇓</button></div></div>
+    <div><p class="note" style="margin:8px 0 0">Live: participants join</p>${lhQr(base+'#join='+G.id,120)}<div class="qact"><button class="rvbtn" data-copy="${esc(base+'#join='+G.id)}">Copy link</button><button class="rvbtn" data-dl="${esc(base+'#join='+G.id)}" data-fn="KANQ-${G.id}-live-join" title="Download QR image" aria-label="Download QR image">⇓</button></div></div></div>
+    <div style="margin-top:10px"><p class="note" style="margin:8px 0 0">Normal test: participants scan to start (the host opens it)</p>${lhQr(base+'#test='+G.id,120)}<div class="qact"><button class="rvbtn" data-copy="${esc(base+'#test='+G.id)}">Copy link</button><button class="rvbtn" data-dl="${esc(base+'#test='+G.id)}" data-fn="KANQ-${G.id}-normal-test" title="Download QR image" aria-label="Download QR image">⇓</button></div></div></div>`).join('')}</div>`);
   box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyLink(b.dataset.copy));
+  box.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>qrDownload(b.dataset.dl,b.dataset.fn));
 }
 
 /* ---- the live host screen ---- */
@@ -587,8 +595,8 @@ let ntS=null,ntOff=0,ntKey='',ntBusy=false;
 function ntStart(box,g){
   if(!box)return;
   const url=lhBase()+'#test='+g;ntS=null;ntKey='';ntBusy=false;nvS={set:'',idx:-1};
-  box.innerHTML=`<div class="ntgrid" id="ntgrid"><div class="ntl"><div style="text-align:center">${lhQr(url,170)}<p class="link">${esc(url)}</p><button class="rvbtn" id="ntc">Copy link</button></div><div id="ntst"><p class="note">Loading…</p></div></div><div class="ntr" id="ntqbox"></div></div>`;
-  $('ntc').onclick=()=>copyLink(url);
+  box.innerHTML=`<div class="ntgrid" id="ntgrid"><div class="ntl"><div style="text-align:center">${lhQr(url,170)}<p class="link">${esc(url)}</p><div class="qact"><button class="rvbtn" id="ntc">Copy link</button><button class="rvbtn" id="ntd" title="Download QR image" aria-label="Download QR image">⇓</button></div></div><div id="ntst"><p class="note">Loading…</p></div></div><div class="ntr" id="ntqbox"></div></div>`;
+  $('ntc').onclick=()=>copyLink(url);$('ntd').onclick=()=>qrDownload(url,'KANQ-'+g+'-normal-test');
   ntLoop(g);clearInterval(ntTick);ntTick=setInterval(ntClock,500);
 }
 let ntG='';
