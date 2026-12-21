@@ -690,6 +690,18 @@ function ntvTick(){
   const rem=ms-(el%ms),r=$('ntring');if(!r)return;
   r.querySelector('.fg').style.strokeDashoffset=276.46*(1-rem/ms);r.querySelector('b').textContent=Math.ceil(rem/1000);r.classList.toggle('low',rem<=8000);
 }
+/* host, test closed: the "Correct answers" page = the existing Answer key screen with this test's own sets (a district host sees its own District topic) */
+async function ntKeys(g,btn){
+  if(btn)btn.disabled=true;
+  if(navigator.onLine)await Promise.race([syncBank(),new Promise(r=>setTimeout(r,2500))]);          // the questions as last published
+  let ks=setsOf(g).filter(k=>BANK[k]);
+  const m=modeOf(g);if(m.mode==='set'&&ks.includes(m.set))ks=[m.set];
+  const dts=(LHD?[LHD]:Object.keys(EXC.dt||{})).map(d=>EXC.dt&&EXC.dt[d]&&EXC.dt[d][g]).filter(k=>k&&BANK[k]&&BANK[k].mcq.length);
+  ks=LHD&&dts.length?[...new Set(dts)]:[...new Set([...ks,...dts])];
+  const back=()=>lhMode==='host'?hostHome(g):lhBack();
+  keyScreen(ks[0],{title:'Correct answers',backTxt:'Back to the host screen',back,
+    src:{bank:BANK,ks,note:gName(g)+' · the questions of this test with their correct answers'+(ks.length>1?' · each person got one of these sets':''),warn:false}});
+}
 async function ntCtl(g,op,btn,mins,extra){
   if(ntBusy)return;ntBusy=true;if(btn)btn.disabled=true;
   try{const j=await lvPost(Object.assign({action:'testCtl',pin:lhPin(),g,op,mins},extra||{}));if(!j.ok)toast(j.error||'Failed');else if(op==='prepare'&&j.state!=='wait')toast('The waiting room could not be opened — the test is already '+(j.state||'running')+'.')}catch(e){toast('No connection — try again')}
@@ -722,7 +734,9 @@ function ntDraw(g){
   else if(s.state==='open')h=`<p class="lvmsg ok">Test is open</p><div class="lvbig" id="ntcd" style="text-align:center">--:--</div><p class="note" style="text-align:center">Closes automatically · <b>${s.submitted||0}</b> submitted so far</p><div class="row2"><button class="btn ghost" id="nte">+5 minutes</button><button class="btn ghost" id="ntx">Close test now</button></div><div id="ntnm"></div>`;
   else h=`<p class="lvmsg no">Test is closed</p><p class="note" style="text-align:center"><b>${s.submitted||0}</b> submitted. People who scan now see “This test is closed”.</p>${ntResults(s)}${minBox}<button class="btn" id="ntw">Open waiting room (people join first)</button><button class="btn ghost" id="nts">Start again now</button><button class="btn ghost" id="ntr">Open for everyone (no time limit)</button>
     <button class="btn ghost" id="ntrv">${s.rv?'✓ Answer review is ON for participants — tap to turn off':'Answer review'}</button>
-    <p class="note" style="text-align:center;margin:4px 0 0">${s.rv?'Participants who took this test can now see which answers were right or wrong, and the correct answers.':'Lets participants see which of their answers were right or wrong, and the correct answers. Only after the test is closed.'}</p>`;
+    <p class="note" style="text-align:center;margin:4px 0 0">${s.rv?'Participants who took this test can now see which answers were right or wrong, and the correct answers.':'Lets participants see which of their answers were right or wrong, and the correct answers. Only after the test is closed.'}</p>
+    <button class="btn ghost" id="ntky">Correct answers (answer key)</button>
+    <p class="note" style="text-align:center;margin:4px 0 0">The questions of this test with their correct answers, for you to discuss. Only you see this page.</p>`;
   box.innerHTML=h;
   ntvDraw(g);
   const mins=()=>{const m=parseInt($('ntmin').value,10);if(!(m>=1&&m<=600)){toast('Enter minutes from 1 to 600');return 0}return m};
@@ -734,6 +748,7 @@ function ntDraw(g){
   arm('ntx','close','Tap again to close the test');
   arm('ntr','release','Tap again — anyone can then start the test');
   arm('ntl','lock','Tap again to lock the test');
+  on('ntky',b=>ntKeys(g,b));
   on('ntrv',b=>{                                              // turning it ON reveals the answers, so it takes two taps; OFF is one tap
     if(s.rv){ntCtl(g,'review',b,0,{on:false});return}
     if(b.dataset.s){ntCtl(g,'review',b,0,{on:true});return}

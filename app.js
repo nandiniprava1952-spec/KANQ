@@ -1002,13 +1002,13 @@ function keySrc(){
   const fb=AGD?Object.values((EXC.dt&&EXC.dt[AGD])||{}).filter(k=>BANK[k]):AG?setsOf(AG):Object.keys(BANK);   // a district only ever sees its own District topic set(s)
   return{bank:BANK,ks:fb,note:KEYS?KEYS.err:'Checking for the latest answer keys…',warn:!!KEYS};
 }
-function keyScreen(set){
+function keyScreen(set,ov){                                                  // ov = the host's version (own sets, own title and Back button)
   cur=keyScreen;view();app.style.maxWidth='820px';
-  const SRC=keySrc(),ks=SRC.ks,L='ABCD';KS=ks.includes(set)?set:ks.includes(KS)?KS:ks[0];
+  const SRC=ov?ov.src:keySrc(),ks=SRC.ks,L='ABCD';KS=ks.includes(set)?set:ks.includes(KS)?KS:ks[0];
   const B=SRC.bank[KS]||{mcq:[],fib:[]},nm=B.mcq.length;
-  app.innerHTML=`<h1>Answer key</h1><p class="sub">Correct answers for discussion · ${ks.length} set${ks.length===1?'':'s'}</p>
+  app.innerHTML=`<h1>${esc(ov&&ov.title||'Answer key')}</h1><p class="sub">Correct answers for discussion · ${ks.length} set${ks.length===1?'':'s'}</p>
   ${SRC.note?`<p class="${SRC.warn?'err':'note'}" style="text-align:left;margin-top:0">${esc(SRC.note)}</p>`:''}
-  ${ks.length||!KEYS?'':`<p class="note" style="text-align:left">${KEYS&&!KEYS.err&&KEYS.dist?'The Super admin has not assigned a District topic (set) to '+esc(KEYS.dist)+' yet, so there is no answer key to show.':'No answer keys are available for your view yet.'}</p>`}
+  ${ks.length||!KEYS||ov?'':`<p class="note" style="text-align:left">${KEYS&&!KEYS.err&&KEYS.dist?'The Super admin has not assigned a District topic (set) to '+esc(KEYS.dist)+' yet, so there is no answer key to show.':'No answer keys are available for your view yet.'}</p>`}
   <div class="rvf noprint" id="kt">${ks.map(k=>`<button type="button" data-k="${esc(k)}" class="${k===KS?'on':''}">Set ${esc(k)}</button>`).join('')}</div>
   ${nm?`<h2 class="kh">Set ${esc(KS)} · ${nm} multiple-choice</h2>
   <div class="rvl">${B.mcq.map((m,i)=>`<div class="rvi"><div class="rvn na">${i+1}</div><div class="rvb"><div class="rvq">${esc(m.q)}</div>
@@ -1017,10 +1017,10 @@ function keyScreen(set){
   <div class="rvl">${B.fib.map((f,i)=>`<div class="rvi"><div class="rvn na">${nm+i+1}</div><div class="rvb"><div class="rvq">${esc(f.q)}</div>
     <div class="rva ok">Answer: <b>${esc(f.a)}</b></div>${f.alt&&f.alt.length?`<div class="kalt">Also accepted: ${f.alt.map(esc).join(', ')}</div>`:''}</div></div>`).join('')}</div>`:''}
   <button class="btn ghost noprint" id="kpr">Print / save as PDF</button>
-  <button class="btn ghost noprint" id="kbk">Back to results</button>`;
-  app.querySelectorAll('#kt button').forEach(b=>b.onclick=()=>keyScreen(b.dataset.k));
+  <button class="btn ghost noprint" id="kbk">${esc(ov?ov.backTxt:'Back to results')}</button>`;
+  app.querySelectorAll('#kt button').forEach(b=>b.onclick=()=>keyScreen(b.dataset.k,ov));
   $('kpr').onclick=()=>{try{print()}catch(e){toast('Printing is not available here.')}};
-  $('kbk').onclick=()=>{cur=admin;view();app.style.maxWidth='980px';adminView()};
+  $('kbk').onclick=()=>{if(ov){ov.back();return}cur=admin;view();app.style.maxWidth='980px';adminView()};
 }
 let AV=[];                                                                  // the rows currently shown in the admin table
 const dayOf=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})};
