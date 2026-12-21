@@ -324,6 +324,7 @@ function locGet(p,opt){                                                   // '' 
   return [fc,ds,(lv==='state'||ds)?STATE:''].filter(Boolean).join(', ')
 }
 const secOf=g=>{const m=EXC.gm&&EXC.gm[g],v=m?Math.round(+m.secs):0;return v>=5&&v<=600?v:CFG.SECONDS};   // seconds per question of a group: set by the Super admin, else CFG.SECONDS
+const rvOk=g=>{const m=EXC.gm&&EXC.gm[g];return !!(m&&m.rv===true)};                // answer review for participants: only where the Super admin has allowed it for that test
 const modeOf=g=>{const m=EXC.gm&&EXC.gm[g];if(m&&okMode(m.mode))return{mode:m.mode,set:String(m.set||'')};return g==='ky'?{mode:EXC.mode,set:EXC.set}:{mode:'random',set:''}};
 const qSize=k=>BANK[k]?BANK[k].mcq.length+BANK[k].fib.length:NQ;
 function nqText(g){                                                   // "30", "40" or "30–40" - how many questions the test will have
@@ -594,6 +595,10 @@ function reviewScreen(){
   app.querySelectorAll('.rvf button').forEach(b=>b.onclick=()=>{RV.f=b.dataset.f;app.querySelectorAll('.rvf button').forEach(x=>x.classList.toggle('on',x===b));draw()});
   $('rvback').onclick=RV.back;draw();scrollTo(0,0);
 }
+function rvBtn(gf,go){                                       // paints the participant "Answer review" button only if the Super admin allowed it for this test; re-checks the setting once online
+  const paint=()=>{const w=$('rvw');if(!w)return;let g='';try{g=gf()}catch(e){}w.innerHTML=g&&rvOk(g)?`<button class="btn" id="rvb">${RVI}${t('rev')}</button>`:'';const b=$('rvb');if(b)b.onclick=go};
+  paint();syncExam().then(paint).catch(()=>{});
+}
 function result(){
   cur=result;view();const r=S.res;
   scopeClear();                                                                // test finished: this phone is free to open another module
@@ -603,9 +608,11 @@ function result(){
   <p class="note" style="text-align:center;margin:8px 0 0">${t('pm',Math.ceil(CFG.PASS_PCT*r.max/100),r.max,CFG.PASS_PCT)}</p>
   <dl class="slip"><dt>${t('cName')}</dt><dd>${esc(S.n)}</dd><dt>${t('cDes')}</dt><dd>${esc(S.d)}</dd><dt>${t('cFac')}</dt><dd>${esc(S.f)}</dd><dt>${t('cSet')}</dt><dd>${esc(S.p.id)}</dd>${qCounts().m?`<dt>${t('cMcq')}</dt><dd>${r.m} / ${qCounts().m}</dd>`:''}${qCounts().f?`<dt>${t('cFib')}</dt><dd>${r.f} / ${qCounts().f}</dd>`:''}<dt>${t('cSub')}</dt><dd>${esc(r.end)}</dd></dl>
   <div class="sync" id="sync"></div></div>
+  <div id="rvw"></div>
   <button class="btn ghost" id="rs">${t('newP')}</button>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   paintSync();
+  rvBtn(()=>S&&S.p&&S.p.g,()=>{RV={rows:reviewRows(),sub:S.n+'  ·  '+r.total+' / '+r.max,back:result,backTxt:t('bkRes'),wide:false,f:'all'};reviewScreen()});
   const clear=()=>{try{localStorage.removeItem(K)}catch(e){}S=null};
   const b=$('rs');b.onclick=()=>{if(b.dataset.s){const g0=S&&S.p&&S.p.g;clear();landing(g0)}else{b.dataset.s=1;b.textContent=t('clr')}};
   $('hm').onclick=()=>{if(outbox().length&&S&&outbox().some(p=>p.id===S.t0)){toast(t('willSend'));}clear();home()};
@@ -686,7 +693,7 @@ function adminView(){
   <p class="err" id="ee" style="white-space:pre-line"></p><p class="note" id="em"></p></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Live session (like Slido)</h2>
   <div class="card" id="lvbox"></div>
-  <h2 style="font-size:20px;margin:22px 0 8px">Question sets <small style=font-weight:400;font-size:12px;opacity:.7> · app update 62</small></h2>
+  <h2 style="font-size:20px;margin:22px 0 8px">Question sets <small style=font-weight:400;font-size:12px;opacity:.7> · app update 63</small></h2>
   <div class="card">
     <p class="note" id="qsrc"></p>
     <p class="note"><b>Upload any file</b> — Excel, CSV, Word, PDF, text, HTML or JSON. A set can have <b>any number of questions (1 to 100)</b>, in any mix of multiple-choice and fill-in-the-blank. The app finds the questions, options and answers by itself and shows a preview before anything is published.</p>
@@ -737,16 +744,16 @@ Answer: 48 | forty eight</pre>
 let qRepaint=null;let examRepaint=null;                                     // lets the question-set card refresh the Exam set buttons
 function adminExam(){
   const vs=v=>{v=Math.round(+v);return v>=5&&v<=600?v:0};
-  const mk=m=>({mode:m.mode,set:m.set||'',secs:vs(m.secs)});
+  const mk=m=>({mode:m.mode,set:m.set||'',secs:vs(m.secs),rv:!!m.rv});
   const dtMap=f=>{const o={};Object.keys(EXC.dt||{}).forEach(dn=>{const e={};Object.keys(EXC.dt[dn]).forEach(g=>{const v=f(EXC.dt[dn][g]);if(v)e[g]=v});if(Object.keys(e).length)o[dn]=e});return o};
   const cleanDt=(dt,gr)=>{const o={};DISTRICTS.forEach(dn=>{const e={};['ky','ot','nq'].forEach(g=>{const st=dt&&dt[dn]&&dt[dn][g];if(st&&gr[st]===g)e[g]=st});if(Object.keys(e).length)o[dn]=e});return o};
-  const norm=()=>({dt:cleanDt(EXC.dt,Object.fromEntries(Object.keys(BANK).map(k=>[k,grpOf(k)]))),groups:Object.fromEntries(Object.keys(BANK).map(k=>[k,grpOf(k)])),gm:Object.fromEntries(GROUPS.map(G=>[G.id,mk(Object.assign({},modeOf(G.id),{secs:(EXC.gm&&EXC.gm[G.id]||{}).secs}))]))});
+  const norm=()=>({dt:cleanDt(EXC.dt,Object.fromEntries(Object.keys(BANK).map(k=>[k,grpOf(k)]))),groups:Object.fromEntries(Object.keys(BANK).map(k=>[k,grpOf(k)])),gm:Object.fromEntries(GROUPS.map(G=>[G.id,mk(Object.assign({},modeOf(G.id),{secs:(EXC.gm&&EXC.gm[G.id]||{}).secs,rv:rvOk(G.id)}))]))});
   const canon=o=>JSON.stringify(Object.keys(o.groups||{}).sort().map(k=>[k,o.groups[k]]))+JSON.stringify(GROUPS.map(G=>mk((o.gm||{})[G.id]||{mode:'random'})))+JSON.stringify(cleanDt(o.dt,o.groups||{}));
   let dr=norm();
   const ee=m=>{$('ee').textContent=m||'';$('em').textContent=''},em=m=>{$('em').textContent=m||'';$('ee').textContent=''};
   const fix=()=>{
     Object.keys(BANK).forEach(k=>{if(!dr.groups[k])dr.groups[k]='ky'});Object.keys(dr.groups).forEach(k=>{if(!BANK[k])delete dr.groups[k]});
-    GROUPS.forEach(G=>{const g=G.id;const ks=Object.keys(dr.groups).filter(k=>dr.groups[k]===g),m=dr.gm[g];if(m.mode==='set'&&!ks.includes(m.set))dr.gm[g]={mode:'random',set:'',secs:m.secs||0}});
+    GROUPS.forEach(G=>{const g=G.id;const ks=Object.keys(dr.groups).filter(k=>dr.groups[k]===g),m=dr.gm[g];if(m.mode==='set'&&!ks.includes(m.set))dr.gm[g]={mode:'random',set:'',secs:m.secs||0,rv:!!m.rv}});
   };
   const optsFor=(g,ks)=>[{k:'random',m:'random',s:'',l:'Random',d:'Each person gets a random one of '+ks.length+' set'+(ks.length>1?'s':'')+' ('+ks.map(esc).join(', ')+'), so neighbours see different questions.'},
     ...ks.map(k=>({k:'set:'+k,m:'set',s:k,l:'Set '+esc(k),d:'Everyone gets Set '+esc(k)+' ('+BANK[k].mcq.length+' MCQ + '+BANK[k].fib.length+' fill in the blank). Questions and options are still shuffled for each person.'})),
@@ -769,10 +776,11 @@ function adminExam(){
       const ks=Object.keys(dr.groups).filter(k=>dr.groups[k]===G.id);
       if(!ks.length)return `<h3 class="gh">${G.n}</h3><p class="note" style="text-align:left;margin-top:0">No sets assigned. This tab shows “Soon” on phones.</p>`;
       const o=optsFor(G.id,ks),cu=o.find(x=>x.k===key(dr.gm[G.id]));
-      return `<h3 class="gh">${G.n}</h3><div class="rvf" data-g="${G.id}">${o.map(x=>`<button type="button" data-k="${esc(x.k)}" class="${cu&&x.k===cu.k?'on':''}">${x.l}</button>`).join('')}</div><p class="note" style="text-align:left">${cu?cu.d:''}</p><label class="note" style="display:block;text-align:left;margin:0 0 10px">Seconds per question (5–600; empty = ${CFG.SECONDS}) <input type="text" inputmode="numeric" class="secin" data-g="${G.id}" value="${dr.gm[G.id].secs||''}" maxlength="3" style="width:5em"></label>`}).join('');
+      return `<h3 class="gh">${G.n}</h3><div class="rvf" data-g="${G.id}">${o.map(x=>`<button type="button" data-k="${esc(x.k)}" class="${cu&&x.k===cu.k?'on':''}">${x.l}</button>`).join('')}</div><p class="note" style="text-align:left">${cu?cu.d:''}</p><label class="note" style="display:block;text-align:left;margin:0 0 10px">Seconds per question (5–600; empty = ${CFG.SECONDS}) <input type="text" inputmode="numeric" class="secin" data-g="${G.id}" value="${dr.gm[G.id].secs||''}" maxlength="3" style="width:5em"></label><label class="note" style="display:block;text-align:left;margin:0 0 10px"><input type="checkbox" class="rvck" data-g="${G.id}"${dr.gm[G.id].rv?' checked':''}> Let participants view their <b>answer review</b> after the test (their answers and the correct answers). Off = they see only their score.</label>`}).join('');
     $('gmodes').querySelectorAll('.secin').forEach(i=>i.oninput=()=>{const raw=i.value.trim(),v=vs(raw);dr.gm[i.dataset.g].secs=v;ee(raw&&!v?'Seconds per question must be a whole number from 5 to 600.':'');$('esv').disabled=canon(dr)===canon(norm())});
+    $('gmodes').querySelectorAll('.rvck').forEach(c=>c.onchange=()=>{dr.gm[c.dataset.g].rv=c.checked;ee('');$('esv').disabled=canon(dr)===canon(norm())});
     $('gmodes').querySelectorAll('.rvf').forEach(r=>r.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-      const g=r.dataset.g,x=optsFor(g,Object.keys(dr.groups).filter(k=>dr.groups[k]===g)).find(y=>y.k===b.dataset.k);dr.gm[g]={mode:x.m,set:x.s,secs:dr.gm[g].secs||0};ee('');paint()}));
+      const g=r.dataset.g,x=optsFor(g,Object.keys(dr.groups).filter(k=>dr.groups[k]===g)).find(y=>y.k===b.dataset.k);dr.gm[g]={mode:x.m,set:x.s,secs:dr.gm[g].secs||0,rv:!!dr.gm[g].rv};ee('');paint()}));
     $('dtopics').innerHTML=`<table class="tbl"><thead><tr><th>District</th>${GROUPS.map(G=>`<th>${esc(G.n)}</th>`).join('')}</tr></thead><tbody>${DISTRICTS.map(dn=>`<tr><td>${dn}</td>${GROUPS.map(G=>{const ks=Object.keys(dr.groups).filter(k=>dr.groups[k]===G.id).sort(),cu=(dr.dt&&dr.dt[dn]&&dr.dt[dn][G.id])||'';return `<td><select class="dts" data-d="${dn}" data-g="${G.id}"><option value="">As per group setting</option>${ks.map(k=>`<option value="${esc(k)}"${k===cu?' selected':''}>Set ${esc(k)}</option>`).join('')}</select></td>`}).join('')}</tr>`).join('')}</tbody></table>`;
     $('dtopics').querySelectorAll('.dts').forEach(x=>x.onchange=()=>{dr.dt=dr.dt||{};const e=dr.dt[x.dataset.d]=dr.dt[x.dataset.d]||{};if(x.value)e[x.dataset.g]=x.value;else delete e[x.dataset.g];if(!Object.keys(e).length)delete dr.dt[x.dataset.d];ee('');$('esv').disabled=canon(dr)===canon(norm())});
     $('esv').disabled=canon(dr)===canon(norm());
@@ -793,7 +801,7 @@ function adminExam(){
     const nb={};Object.keys(BANK).forEach(k=>{nb[k===old?nw:k]=BANK[k]});
     const cfg=norm(),g={},gm={};
     Object.keys(cfg.groups).forEach(k=>{g[k===old?nw:k]=cfg.groups[k]});
-    GROUPS.forEach(G=>{const x=G.id,m=cfg.gm[x];gm[x]={mode:m.mode,set:m.mode==='set'&&m.set===old?nw:m.set,secs:m.secs||0}});
+    GROUPS.forEach(G=>{const x=G.id,m=cfg.gm[x];gm[x]={mode:m.mode,set:m.mode==='set'&&m.set===old?nw:m.set,secs:m.secs||0,rv:!!m.rv}});
     let j;
     try{j=await post2({action:'saveQuestions',sets:nb})}
     catch(e){try{const q=await(await fetch(CFG.SUBMIT_URL+'?action=questions',{cache:'no-store'})).json();
@@ -816,7 +824,7 @@ function adminExam(){
     const nb={};Object.keys(BANK).forEach(k=>{if(k!==old)nb[k]=BANK[k]});
     const cfg=norm(),g={},gm={};
     Object.keys(cfg.groups).forEach(k=>{if(k!==old)g[k]=cfg.groups[k]});
-    GROUPS.forEach(G=>{const x=G.id,m=cfg.gm[x];gm[x]=m.mode==='set'&&m.set===old?{mode:'random',set:'',secs:m.secs||0}:{mode:m.mode,set:m.set,secs:m.secs||0}});
+    GROUPS.forEach(G=>{const x=G.id,m=cfg.gm[x];gm[x]=m.mode==='set'&&m.set===old?{mode:'random',set:'',secs:m.secs||0,rv:!!m.rv}:{mode:m.mode,set:m.set,secs:m.secs||0,rv:!!m.rv}});
     let j;
     try{j=await post2({action:'saveQuestions',sets:nb})}
     catch(e){try{const q=await(await fetch(CFG.SUBMIT_URL+'?action=questions',{cache:'no-store'})).json();

@@ -178,3 +178,7 @@ Host opens the **waiting room** and shows the QR / link. Participants scan, fill
 ## One person, one phone
 - **Waiting room:** the same name + facility cannot join from two phones; the second phone is told so. The host can tap **Remove** next to a name; that phone is asked to join again (its details are kept in the form).
 - **Results:** if the same name + facility sends a second attempt of the same test on the same day, the sheet marks it **Repeat** (column M). Admin counts only the first attempt; a tick box shows the repeats, and the Excel/CSV downloads have a "Repeat attempt" column. Needs the updated `Kayakalp_Results_Code.gs` (paste it, keep your PINs, deploy a new version).
+
+
+## Answer review for participants (Super admin switch)
+Under **Admin → Training groups & exam sets** each test (Kayakalp Assessor Exam, Other Training, NQAS OSCE) has a checkbox: *Let participants view their answer review after the test*. It is **off by default**. When on, the result screen of that test (normal test and live session) shows an **Answer review** button with the participant's answers and the correct answers; when off, participants see only their score. Admin / district review of attempts is unaffected. Click **Apply to all phones** after changing it; phones pick it up when online.
