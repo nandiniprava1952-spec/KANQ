@@ -172,6 +172,10 @@ main h1::after{content:"";display:block;width:44px;height:4px;border-radius:4px;
 @media(min-width:760px){.ntgrid.two{grid-template-columns:minmax(230px,320px) minmax(0,1fr);align-items:start}}
 .ntvc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
 .ntr .opt{cursor:default}
+button,.btn,.opt,select,summary,label,a,input[type=checkbox],input[type=radio]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}   /* no 300 ms double-tap wait, no grey flash */
+button{transition:transform .07s ease,filter .07s ease}
+button:not(:disabled):active{transform:scale(.97);filter:brightness(.92)}                    /* every button answers the instant it is touched */
+button:disabled{opacity:.6;cursor:progress}
 </style>
 </head>
 <body>

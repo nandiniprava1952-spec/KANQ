@@ -276,8 +276,8 @@ function landing(grp){
   $('go').onclick=async()=>{
     const n=g('n'),d=g('d'),f=locGet('fx');
     if(!n||!d||!f){$('e').textContent=t('err');return}
-    if(navigator.onLine){$('go').disabled=true;await Promise.race([Promise.all([syncExam(),syncBank()]),new Promise(r=>setTimeout(r,2500))]);$('go').disabled=false}   // pick up the admin's latest choice (max 2.5 s)
-    const gs=await gateStart(LG);if(!gs){$('go').disabled=false;return}
+    const gb=$('go'),gt=gb.textContent;gb.disabled=true;gb.textContent='…';                  // instant feedback; the sync and the host-gate check run together (not one after the other)
+    const gs=(await Promise.all([freshSync(1500),gateStart(LG)]))[1];if(!gs){gb.disabled=false;gb.textContent=gt;return}
     scopeSet(LG);                                                              // from now on this phone belongs to this module          // host-controlled test: waiting / closed / needs internet
     const p=makePaper(LG,f);S={stage:'exam',n,d,f,p,i:0,a:{},dl:Date.now()+secOf(LG)*1000,sec:secOf(LG),t0:Date.now(),end:gs.end||0};save();run();
   };
@@ -339,6 +339,11 @@ try{setExam(JSON.parse(localStorage.getItem(EK)))}catch(e){}
 async function syncExam(){
   if(!CFG.SUBMIT_URL||!navigator.onLine)return;
   try{const j=await(await fetch(CFG.SUBMIT_URL+'?action=config',{cache:'no-store'})).json();if(j&&j.ok)setExam(j)}catch(e){}
+}
+let SYNCT=0;
+function freshSync(ms){                                    // newest paper choice + questions; skipped when synced in the last minute; never waits longer than ms
+  if(!navigator.onLine||Date.now()-SYNCT<60000)return Promise.resolve();
+  return Promise.race([Promise.all([syncExam(),syncBank()]).then(()=>{SYNCT=Date.now()}).catch(()=>{}),new Promise(r=>setTimeout(r,ms||1500))]);
 }
 const exLabel=c=>c.mode==='set'?'Set '+c.set+' for everyone':c.mode==='pool'?'a mixed paper from all sets':'a random set for each person';
 /*QHELP-START*/
@@ -693,7 +698,7 @@ function adminView(){
   <p class="err" id="ee" style="white-space:pre-line"></p><p class="note" id="em"></p></div>
   <h2 style="font-size:20px;margin:22px 0 8px">Live session (like Slido)</h2>
   <div class="card" id="lvbox"></div>
-  <h2 style="font-size:20px;margin:22px 0 8px">Question sets <small style=font-weight:400;font-size:12px;opacity:.7> · app update 63</small></h2>
+  <h2 style="font-size:20px;margin:22px 0 8px">Question sets <small style=font-weight:400;font-size:12px;opacity:.7> · app update 64</small></h2>
   <div class="card">
     <p class="note" id="qsrc"></p>
     <p class="note"><b>Upload any file</b> — Excel, CSV, Word, PDF, text, HTML or JSON. A set can have <b>any number of questions (1 to 100)</b>, in any mix of multiple-choice and fill-in-the-blank. The app finds the questions, options and answers by itself and shows a preview before anything is published.</p>
@@ -735,7 +740,7 @@ Answer: 48 | forty eight</pre>
   if($('ddt'))$('ddt').ontoggle=()=>{ADOPEN.dt=$('ddt').open};if($('dgrp'))$('dgrp').ontoggle=()=>{ADOPEN.grp=$('dgrp').open};$('dfac').ontoggle=()=>{ADOPEN.fac=$('dfac').open};$('dall').ontoggle=()=>{ADOPEN.all=$('dall').open};
   $('aq').oninput=draw;$('as').onchange=draw;$('aset').onchange=draw;$('adt').onchange=draw;if($('ads'))$('ads').onchange=draw;draw();
   $('ab').onclick=e=>{const b=e.target.closest('[data-rv]');if(b)adminReview(b.dataset.rv,b)};
-  $('akb').onclick=async()=>{const b=$('akb'),t0=b.textContent;b.disabled=true;b.textContent='Loading…';await loadKeys();b.disabled=false;b.textContent=t0;keyScreen()};
+  $('akb').onclick=()=>{KEYS=null;keyScreen();loadKeys().then(()=>{if(cur===keyScreen)keyScreen(KS)})};   // opens at once, then swaps in the keys the Super admin published
   if(SU){adminExam();adminQ();adminLive()}
   if($('adup'))$('adup').onchange=e=>{SHOWDUP=e.target.checked;AD=SHOWDUP?ALLR:ALLR.filter(r=>!r.dup);adminView()};
   $('adl').onclick=csv;$('adx').onclick=xlsx;$('arf').onclick=()=>adminLoad(sessionStorage.getItem(AP));$('aout').onclick=leaveAdmin;
@@ -993,7 +998,8 @@ function keySrc(){
     const ks=Object.keys(bank).filter(k=>{const g=gOf(k);return(g!=='none'||ROLE==='super')&&(!KEYS.g||g===KEYS.g)&&(!allow||allow[k])});
     return{bank,ks,note:KEYS.sets?'Set by the Super admin'+(KEYS.ver&&KEYS.ver!=='0'?' · published '+fdate(Number(KEYS.ver)):''):'Built-in questions (the Super admin has not published any sets yet)',warn:false};
   }
-  return{bank:BANK,ks:AG?setsOf(AG):Object.keys(BANK),note:KEYS?KEYS.err:'',warn:!!KEYS};
+  const fb=AGD?Object.values((EXC.dt&&EXC.dt[AGD])||{}).filter(k=>BANK[k]):AG?setsOf(AG):Object.keys(BANK);   // a district only ever sees its own District topic set(s)
+  return{bank:BANK,ks:fb,note:KEYS?KEYS.err:'Checking for the latest answer keys…',warn:!!KEYS};
 }
 function keyScreen(set){
   cur=keyScreen;view();app.style.maxWidth='820px';
@@ -1001,7 +1007,7 @@ function keyScreen(set){
   const B=SRC.bank[KS]||{mcq:[],fib:[]},nm=B.mcq.length;
   app.innerHTML=`<h1>Answer key</h1><p class="sub">Correct answers for discussion · ${ks.length} set${ks.length===1?'':'s'}</p>
   ${SRC.note?`<p class="${SRC.warn?'err':'note'}" style="text-align:left;margin-top:0">${esc(SRC.note)}</p>`:''}
-  ${ks.length?'':`<p class="note" style="text-align:left">${KEYS&&!KEYS.err&&KEYS.dist?'The Super admin has not assigned a District topic (set) to '+esc(KEYS.dist)+' yet, so there is no answer key to show.':'No answer keys are available for your view yet.'}</p>`}
+  ${ks.length||!KEYS?'':`<p class="note" style="text-align:left">${KEYS&&!KEYS.err&&KEYS.dist?'The Super admin has not assigned a District topic (set) to '+esc(KEYS.dist)+' yet, so there is no answer key to show.':'No answer keys are available for your view yet.'}</p>`}
   <div class="rvf noprint" id="kt">${ks.map(k=>`<button type="button" data-k="${esc(k)}" class="${k===KS?'on':''}">Set ${esc(k)}</button>`).join('')}</div>
   ${nm?`<h2 class="kh">Set ${esc(KS)} · ${nm} multiple-choice</h2>
   <div class="rvl">${B.mcq.map((m,i)=>`<div class="rvi"><div class="rvn na">${i+1}</div><div class="rvb"><div class="rvq">${esc(m.q)}</div>

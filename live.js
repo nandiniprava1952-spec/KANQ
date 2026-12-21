@@ -523,7 +523,7 @@ async function gateStart(g){                                               // ca
 async function openTest(g){
   if(scopeBlock(g)){scopeScreen();return}
   cur=openTest;view();delete app.dataset.gt;app.innerHTML='<p class="lvwait">…</p>';
-  if(navigator.onLine)await Promise.race([Promise.all([syncExam(),syncBank()]),new Promise(r=>setTimeout(r,2500))]);   // newest questions / paper choice
+  if(setsOf(g).length)freshSync();else await freshSync(2000);                                 // questions already on the phone: open at once, refresh in the background
   if(cur!==openTest)return;
   if(!setsOf(g).length){home();toast(t('closedT'));return}
   gateStep(g);
