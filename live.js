@@ -69,7 +69,7 @@ const lvNow=()=>Date.now()+lvOff;
 const lvPct=(a,b)=>b?Math.round(a/b*100):0;
 
 /* stop every live loop; called by view() and cover() in app.js when the person leaves a live screen */
-function liveStopAll(){clearTimeout(lvT);clearInterval(lvTick);lvT=lvTick=null;clearTimeout(lhT);clearInterval(lhTick);lhT=lhTick=null;clearTimeout(gtT);gtT=null;clearTimeout(ntT);clearInterval(ntTick);ntT=ntTick=null;clearTimeout(hgT);hgT=null}
+function liveStopAll(){clearTimeout(rvwT);rvwT=null;clearTimeout(lvT);clearInterval(lvTick);lvT=lvTick=null;clearTimeout(lhT);clearInterval(lhTick);lhT=lhTick=null;clearTimeout(gtT);gtT=null;clearTimeout(ntT);clearInterval(ntTick);ntT=ntTick=null;clearTimeout(hgT);hgT=null}
 
 /* ---------- participant: join ---------- */
 function liveJoin(code){
@@ -450,6 +450,18 @@ function lhDraw(){
    No gate (host control off) = the test works as before. A phone that has seen a gate and is offline cannot start (it cannot ask the host). */
 const GK='kq_gate_';
 const gtCached=g=>{try{return !!localStorage.getItem(GK+g)}catch(e){return false}};
+/* participant, result screen of a host-controlled test: while the person looks at the score, ask the host's gate every 6 s whether the host has turned the
+   answer review on (only possible after the test is closed). The review itself is on this phone already. */
+let RVG=false,rvwT=null;
+function rvWatch(gf,paint){
+  clearTimeout(rvwT);RVG=false;
+  const loop=async()=>{
+    if(!$('rvw'))return;                                              // left the result screen
+    try{const j=await gateFetch(gf());const on=!!(j.gate&&j.state==='closed'&&j.rv);if(on!==RVG){RVG=on;paint()}}catch(e){}
+    rvwT=setTimeout(loop,6000);
+  };
+  loop();
+}
 async function gateFetch(g,pid){
   const j=await Promise.race([lvGet('action=testgate&g='+g+(pid?'&pid='+lvE(pid):'')),new Promise((_,r)=>setTimeout(()=>r(new Error('slow')),5000))]);
   if(!j||!j.ok)throw new Error('bad');
@@ -619,7 +631,7 @@ async function ntLoop(g){
     const j=await lvGet('action=testhost&g='+g+'&pin='+lvE(lhPin()));
     if(!j.ok){const b=$('ntst');if(b)b.innerHTML=`<p class="err">${esc(j.error||'Could not load.')}</p>`;ntKey='';ntT=setTimeout(()=>ntLoop(g),6000);return}
     ntOff=j.now-Date.now();ntS=j;
-    const key=JSON.stringify([j.gate,j.free,j.state,j.id,j.closesAt,j.submitted,j.results&&j.results.scores.length]);
+    const key=JSON.stringify([j.gate,j.free,j.state,j.rv,j.id,j.closesAt,j.submitted,j.results&&j.results.scores.length]);
     if(key!==ntKey||!$('ntst').children.length){ntKey=key;ntDraw(g)}
     ntNames()
   }catch(e){}
@@ -678,9 +690,9 @@ function ntvTick(){
   const rem=ms-(el%ms),r=$('ntring');if(!r)return;
   r.querySelector('.fg').style.strokeDashoffset=276.46*(1-rem/ms);r.querySelector('b').textContent=Math.ceil(rem/1000);r.classList.toggle('low',rem<=8000);
 }
-async function ntCtl(g,op,btn,mins){
+async function ntCtl(g,op,btn,mins,extra){
   if(ntBusy)return;ntBusy=true;if(btn)btn.disabled=true;
-  try{const j=await lvPost({action:'testCtl',pin:lhPin(),g,op,mins});if(!j.ok)toast(j.error||'Failed');else if(op==='prepare'&&j.state!=='wait')toast('The waiting room could not be opened — the test is already '+(j.state||'running')+'.')}catch(e){toast('No connection — try again')}
+  try{const j=await lvPost(Object.assign({action:'testCtl',pin:lhPin(),g,op,mins},extra||{}));if(!j.ok)toast(j.error||'Failed');else if(op==='prepare'&&j.state!=='wait')toast('The waiting room could not be opened — the test is already '+(j.state||'running')+'.')}catch(e){toast('No connection — try again')}
   ntBusy=false;ntKey='';ntLoop(g);
 }
 /* host: results of a CLOSED normal test (top 10 with names, average, Passed / Not passed). Shown to the host only. */
@@ -708,7 +720,9 @@ function ntDraw(g){
   else if(!s.gate)h=`<p class="lvmsg na">🔒 Locked for participants</p><p class="note" style="text-align:center">The test shows a padlock on the home screen and the QR waits. Open a waiting room, start the test now, or open it for everyone.</p>${minBox}<button class="btn" id="nts">Start test now</button><button class="btn ghost" id="ntw">Open waiting room first</button><button class="btn ghost" id="ntr">Open for everyone (no time limit)</button>`;
   else if(s.state==='wait')h=`<p class="lvmsg na">Waiting room is open</p><p class="note" style="text-align:center">People who scan the QR fill in their details and tap Join; their names appear below. When you tap Start, their questions open by themselves.</p>${minBox}<button class="btn" id="nts">Start test now</button><button class="btn ghost" id="ntr">Open for everyone (no time limit)</button><button class="btn ghost" id="ntl">Lock the test</button><div id="ntnm"></div>`;
   else if(s.state==='open')h=`<p class="lvmsg ok">Test is open</p><div class="lvbig" id="ntcd" style="text-align:center">--:--</div><p class="note" style="text-align:center">Closes automatically · <b>${s.submitted||0}</b> submitted so far</p><div class="row2"><button class="btn ghost" id="nte">+5 minutes</button><button class="btn ghost" id="ntx">Close test now</button></div><div id="ntnm"></div>`;
-  else h=`<p class="lvmsg no">Test is closed</p><p class="note" style="text-align:center"><b>${s.submitted||0}</b> submitted. People who scan now see “This test is closed”.</p>${ntResults(s)}${minBox}<button class="btn" id="ntw">Open waiting room (people join first)</button><button class="btn ghost" id="nts">Start again now</button><button class="btn ghost" id="ntr">Open for everyone (no time limit)</button>`;
+  else h=`<p class="lvmsg no">Test is closed</p><p class="note" style="text-align:center"><b>${s.submitted||0}</b> submitted. People who scan now see “This test is closed”.</p>${ntResults(s)}${minBox}<button class="btn" id="ntw">Open waiting room (people join first)</button><button class="btn ghost" id="nts">Start again now</button><button class="btn ghost" id="ntr">Open for everyone (no time limit)</button>
+    <button class="btn ghost" id="ntrv">${s.rv?'✓ Answer review is ON for participants — tap to turn off':'Answer review'}</button>
+    <p class="note" style="text-align:center;margin:4px 0 0">${s.rv?'Participants who took this test can now see which answers were right or wrong, and the correct answers.':'Lets participants see which of their answers were right or wrong, and the correct answers. Only after the test is closed.'}</p>`;
   box.innerHTML=h;
   ntvDraw(g);
   const mins=()=>{const m=parseInt($('ntmin').value,10);if(!(m>=1&&m<=600)){toast('Enter minutes from 1 to 600');return 0}return m};
@@ -720,5 +734,11 @@ function ntDraw(g){
   arm('ntx','close','Tap again to close the test');
   arm('ntr','release','Tap again — anyone can then start the test');
   arm('ntl','lock','Tap again to lock the test');
+  on('ntrv',b=>{                                              // turning it ON reveals the answers, so it takes two taps; OFF is one tap
+    if(s.rv){ntCtl(g,'review',b,0,{on:false});return}
+    if(b.dataset.s){ntCtl(g,'review',b,0,{on:true});return}
+    const lab=b.innerHTML;b.dataset.s=1;b.textContent='Tap again to show the answer review to participants';
+    setTimeout(()=>{if(b.isConnected){delete b.dataset.s;b.innerHTML=lab}},4000);
+  });
   ntClock();
 }

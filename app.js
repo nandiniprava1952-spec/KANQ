@@ -600,9 +600,10 @@ function reviewScreen(){
   app.querySelectorAll('.rvf button').forEach(b=>b.onclick=()=>{RV.f=b.dataset.f;app.querySelectorAll('.rvf button').forEach(x=>x.classList.toggle('on',x===b));draw()});
   $('rvback').onclick=RV.back;draw();scrollTo(0,0);
 }
-function rvBtn(gf,go){                                       // paints the participant "Answer review" button only if the Super admin allowed it for this test; re-checks the setting once online
-  const paint=()=>{const w=$('rvw');if(!w)return;let g='';try{g=gf()}catch(e){}w.innerHTML=g&&rvOk(g)?`<button class="btn" id="rvb">${RVI}${t('rev')}</button>`:'';const b=$('rvb');if(b)b.onclick=go};
+function rvBtn(gf,go,gate){                                       // paints the participant "Answer review" button only if the Super admin allowed it for this test; re-checks the setting once online
+  const paint=()=>{const w=$('rvw');if(!w)return;let g='';try{g=gf()}catch(e){}w.innerHTML=g&&(rvOk(g)||(gate&&typeof RVG!=='undefined'&&RVG))?`<button class="btn" id="rvb">${RVI}${t('rev')}</button>`:'';const b=$('rvb');if(b)b.onclick=go};
   paint();syncExam().then(paint).catch(()=>{});
+  if(gate&&typeof rvWatch==='function')rvWatch(gf,paint);                      // host-controlled test: the host can switch the review on after closing
 }
 function result(){
   cur=result;view();const r=S.res;
@@ -617,7 +618,7 @@ function result(){
   <button class="btn ghost" id="rs">${t('newP')}</button>
   <button class="btn ghost" id="hm">${t('toHome')}</button>`;
   paintSync();
-  rvBtn(()=>S&&S.p&&S.p.g,()=>{RV={rows:reviewRows(),sub:S.n+'  ·  '+r.total+' / '+r.max,back:result,backTxt:t('bkRes'),wide:false,f:'all'};reviewScreen()});
+  rvBtn(()=>S&&S.p&&S.p.g,()=>{RV={rows:reviewRows(),sub:S.n+'  ·  '+r.total+' / '+r.max,back:result,backTxt:t('bkRes'),wide:false,f:'all'};reviewScreen()},true);
   const clear=()=>{try{localStorage.removeItem(K)}catch(e){}S=null};
   const b=$('rs');b.onclick=()=>{if(b.dataset.s){const g0=S&&S.p&&S.p.g;clear();landing(g0)}else{b.dataset.s=1;b.textContent=t('clr')}};
   $('hm').onclick=()=>{if(outbox().length&&S&&outbox().some(p=>p.id===S.t0)){toast(t('willSend'));}clear();home()};
