@@ -309,15 +309,15 @@ function resolveMcq(ans,o){                                   // -> option index
 const RE_SET=/^(?:question\s+)?(?:paper\s+)?set\s*[:\-\u2013\u2014]?\s*([A-Za-z0-9]{1,12})\s*(?:[:\-\u2013\u2014].{0,40})?$/i;
 const RE_KEYHEAD=/^(?:answer\s*keys?|answers?|key|correct\s+answers?)\s*(?:\([^)]{0,60}\)|[:\-\u2013]?)\s*$/i;   // "Answer Key", "Answers:", "Answer Key (For Facilitator Use)"
 const RE_Q=/^\s*(?:Q(?:uestion)?\s*\.?\s*)?(\d{1,3})\s*[.):\]\-\u2013]\s*(.*)$/i;
-const RE_ANS=/^\s*(?:correct\s+(?:answer|option)|answer|ans|key)\s*(?:[:\-\u2013=.)]|is\b)\s*(.+)$/i;
+const RE_ANS=/^\s*(?:correct\s+(?:answer|option)|answer|ans|key|(?:\u0B38\u0B20\u0B3F\u0B15\u0B4D\s+)?\u0B09\u0B24\u0B4D\u0B24\u0B30|(?:\u0938\u0939\u0940\s+)?\u0909\u0924\u094D\u0924\u0930)\s*(?:[:\-\u2013=.)]|is\b)\s*(.+)$/i;
 const RE_ALT=/^\s*(?:alt(?:ernat(?:e|ive)s?)?(?:\s+answers?)?|also\s+accept)\s*[:\-\u2013=]\s*(.+)$/i;
 const MARK=/\s*(?:\u2713|\u2714|\u2611|\(\s*correct\s*\)|\[\s*correct\s*\])\s*$/i;
-function inlineSplit(l){                                       // "text A) x B) y C) z D) w" -> {pre, opts}
+function inlineSplit(l,from=0){                                       // "text A) x B) y C) z D) w" -> {pre, opts}
   const re=/(^|\s)\(?([A-Da-d])[.)]\s+/g,pos=[];let m;
   while((m=re.exec(l))){pos.push({i:m.index+m[1].length,end:re.lastIndex,k:m[2].toLowerCase()})}
   for(let s=0;s<pos.length;s++){
-    if(pos[s].k!=='a')continue;
-    const seq=[pos[s]];for(let j=s+1;j<pos.length&&seq.length<4;j++)if(pos[j].k==='abcd'[seq.length])seq.push(pos[j]);
+    if(pos[s].k!=='abcd'[from])continue;
+    const seq=[pos[s]];for(let j=s+1;j<pos.length&&from+seq.length<4;j++)if(pos[j].k==='abcd'[from+seq.length])seq.push(pos[j]);
     if(seq.length>=2){
       return{pre:l.slice(0,seq[0].i).trim(),opts:seq.map((p,k)=>l.slice(p.end,k+1<seq.length?seq[k+1].i:l.length).trim())};
     }
@@ -349,7 +349,7 @@ function parseText(lines,defSet){
     if(cur&&(m=RE_ANS.exec(l))){const parts=m[1].split(/\s*\|\s*/);cur.ans=S(parts[0]);if(parts.length>1)cur.alt.push(...parts.slice(1).map(S).filter(Boolean));continue}
     if(cur&&(m=RE_ALT.exec(l))){cur.alt.push(...m[1].split(/\s*[|;]\s*/).map(S).filter(Boolean));continue}
     // option on its own line?
-    if(cur&&(m=/^\(?([A-Da-d])[.)\]:]\s*(.*)$/.exec(l))&&'abcd'.indexOf(m[1].toLowerCase())===cur.o.length){const il=inlineSplit(l);if(il&&il.pre===''){il.opts.forEach(addOpt)}else addOpt(m[2]);continue}
+    if(cur&&(m=/^\(?([A-Da-d])[.)\]:]\s*(.*)$/.exec(l))&&'abcd'.indexOf(m[1].toLowerCase())===cur.o.length){const il=inlineSplit(l,cur.o.length);if(il&&il.pre===''){il.opts.forEach(addOpt)}else addOpt(m[2]);continue}
     if(cur&&(m=/^\(([1-4])\)\s*(.*)$/.exec(l))&&+m[1]===cur.o.length+1){addOpt(m[2]);continue}
     if(cur&&cur.o.length>=1&&(m=/^([1-4])\)\s+(.*)$/.exec(l))&&+m[1]===cur.o.length+1){addOpt(m[2]);continue}
     // a numbered line that is not the next question and follows a complete MCQ is a stray heading: ignore it
